@@ -11,9 +11,5 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             _context = context;
         }
 
-        public Role SetDefault()
-        {
-            return _context.Roles.FirstOrDefault(r => r.Name.Equals("Employee"));            
-        }
     }
 }

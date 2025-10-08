@@ -1,11 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
-using SEP490_G161_Fall2025_HRMS.Interfaces.Services;
-using SEP490_G161_Fall2025_HRMS.Interfaces.UnitOfWork;
 using SEP490_G161_Fall2025_HRMS.Models;
 using SEP490_G161_Fall2025_HRMS.Repositories;
-using SEP490_G161_Fall2025_HRMS.Services;
-using SEP490_G161_Fall2025_HRMS.UnitOfWorks;
 namespace SEP490_G161_Fall2025_HRMS
 {
     public class Program
@@ -20,12 +16,14 @@ namespace SEP490_G161_Fall2025_HRMS
 
             builder.Services.AddScoped<IUserRepository, UserRepository>();
             builder.Services.AddScoped<IRoleRepository, RoleRepository>();
-            builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-            builder.Services.AddScoped<IUserService, UserService>();
-            builder.Services.AddScoped<IRoleService, RoleService>();
 
 
-            builder.Services.AddControllers();
+            builder.Services.AddControllers()
+                .AddJsonOptions(opt =>
+                {
+                    opt.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+                    opt.JsonSerializerOptions.WriteIndented = true;
+                });
             // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();

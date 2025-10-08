@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
-using SEP490_G161_Fall2025_HRMS.Interfaces.Services;
+using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 
 namespace SEP490_G161_Fall2025_HRMS.Controllers
 {
@@ -8,8 +9,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
     [Route("api/[controller]")]
     public class UsersController : Controller
     {
-        private readonly IUserService _service;
-        public UsersController(IUserService service)
+        private readonly IUserRepository _service;
+        public UsersController(IUserRepository service)
         {
             _service = service;
         }
@@ -25,7 +26,16 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             {
                 return Unauthorized(MessageProvider.GetContent("MSG02"));
             }
-            return Ok(user);
+            UserDto userDto = new UserDto
+            {
+                UserId = user.UserId,
+                Username = user.Username,
+                Email = user.Email,
+                Status = user.Status,
+                CreatedAt = user.CreatedAt,
+                RoleName = user.Roles.FirstOrDefault().Name
+            };
+            return Ok(userDto);
         }
         [HttpPost]
         public async Task<IActionResult> AddNewUser(string username, string password)
