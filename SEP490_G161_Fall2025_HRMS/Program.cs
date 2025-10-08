@@ -1,4 +1,6 @@
 
+using Microsoft.EntityFrameworkCore;
+using SEP490_G161_Fall2025_HRMS.Models;
 namespace SEP490_G161_Fall2025_HRMS
 {
     public class Program
@@ -8,6 +10,9 @@ namespace SEP490_G161_Fall2025_HRMS
             var builder = WebApplication.CreateBuilder(args);
 
             // Add services to the container.
+            builder.Services.AddDbContext<HrmContext>(options =>
+                    options.UseSqlServer(builder.Configuration.GetConnectionString("MyCnn")));
+
 
             builder.Services.AddControllers();
             // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
