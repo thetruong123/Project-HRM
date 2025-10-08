@@ -19,6 +19,18 @@
     {
       "Code": "MSG05",
       "Content": "Password must contain at least 8 characters, including at least 1 uppercase letter, 1 lowercase letter, 1 number and 1 special character"
+    },
+    {
+      "Code": "MSG06",
+      "Content": "User Not Found!"
+    },
+    {
+      "Code": "MSG07",
+      "Content": "Role Not Found!"
+    },
+    {
+      "Code": "MSG08",
+      "Content": "User's role updated successfully."
     }
   ]
 }

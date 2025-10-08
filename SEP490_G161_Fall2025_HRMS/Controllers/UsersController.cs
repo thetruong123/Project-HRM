@@ -54,6 +54,18 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
-
+        [HttpPut("SetRole")]
+        public async Task<IActionResult> SetRole(int userId, int roleId)
+        {
+            try
+            {
+                _service.SetRole(userId, roleId);
+                return Ok(MessageProvider.GetContent("MSG08"));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
     }
 }

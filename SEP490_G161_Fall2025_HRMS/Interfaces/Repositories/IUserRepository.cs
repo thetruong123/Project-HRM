@@ -7,5 +7,6 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
         User? Login(string username, string passwordHash);
         void AddNewUser(string username, string password);
         bool Exist(string username);
+        void SetRole(int userId, int roleId);
     }
 }

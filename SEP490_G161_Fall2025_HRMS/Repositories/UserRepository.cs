@@ -2,6 +2,7 @@
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Models;
+using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
 
 namespace SEP490_G161_Fall2025_HRMS.Repositories
@@ -14,13 +15,13 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             _context = context;
         }
         // Add methods for CRUD operations here
-        public User? Login(string username, string password)
+        public User? Login([Required] string email, [Required] string password)
         {
             var passwordHash = HashPasswordSHA512(password);
             return _context.Users.Include(u => u.Roles)
-                .FirstOrDefault(u => u.Username == username && u.PasswordHash == passwordHash);
+                .FirstOrDefault(u => u.Email == email && u.PasswordHash == passwordHash);
         }
-        public void AddNewUser(string username, string password)
+        public void AddNewUser([Required]string username, [Required] string password,string email)
         {
             try
             {
@@ -33,11 +34,15 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     throw new Exception(MessageProvider.GetContent("MSG05"));
                 }
                 var defaultRole = _context.Roles.FirstOrDefault(r => r.Name == "Employee");
-
+                //Defalt = username + gmail.com
+                if(email == null)
+                {
+                    email = username + "@gmail.com";
+                }
                 User newUser = new User()
                 {
                     Username = username,
-                    Email = username + "@gmail.com",
+                    Email = email,
                     PasswordHash = HashPasswordSHA512(password),
                     Status = "Active",
                     CreatedAt = DateTime.Now,
@@ -56,7 +61,30 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         {
             return _context.Users.Any(u => u.Username == username);
         }
+        public void SetRole(int userId, int roleId)
+        {
+            var user = _context.Users.FirstOrDefault(u => u.UserId == userId);
+            if (user == null)
+            {
+                throw new Exception(MessageProvider.GetContent("MSG06"));
+            }
+            var newRole = _context.Roles.FirstOrDefault(r => r.RoleId == roleId);
+            if (newRole == null)
+            {
+                throw new Exception(MessageProvider.GetContent("MSG07"));
+            }
+            try
+            {
+                user.Roles.Clear();
+                user.Roles.Add(newRole);
+                _context.SaveChanges();
 
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("");
+            }
+        }
 
         //SHA-512 Standard Encryption
         private string HashPasswordSHA512(string password)

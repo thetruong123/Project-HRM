@@ -1,4 +1,5 @@
-﻿using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
+﻿using SEP490_G161_Fall2025_HRMS.Helpers;
+using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Models;
 
 namespace SEP490_G161_Fall2025_HRMS.Repositories
@@ -11,5 +12,6 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             _context = context;
         }
 
+       
     }
 }
