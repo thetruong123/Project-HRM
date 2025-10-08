@@ -1,6 +1,11 @@
-
 using Microsoft.EntityFrameworkCore;
+using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
+using SEP490_G161_Fall2025_HRMS.Interfaces.Services;
+using SEP490_G161_Fall2025_HRMS.Interfaces.UnitOfWork;
 using SEP490_G161_Fall2025_HRMS.Models;
+using SEP490_G161_Fall2025_HRMS.Repositories;
+using SEP490_G161_Fall2025_HRMS.Services;
+using SEP490_G161_Fall2025_HRMS.UnitOfWorks;
 namespace SEP490_G161_Fall2025_HRMS
 {
     public class Program
@@ -12,6 +17,12 @@ namespace SEP490_G161_Fall2025_HRMS
             // Add services to the container.
             builder.Services.AddDbContext<HrmContext>(options =>
                     options.UseSqlServer(builder.Configuration.GetConnectionString("MyCnn")));
+
+            builder.Services.AddScoped<IUserRepository, UserRepository>();
+            builder.Services.AddScoped<IRoleRepository, RoleRepository>();
+            builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+            builder.Services.AddScoped<IUserService, UserService>();
+            builder.Services.AddScoped<IRoleService, RoleService>();
 
 
             builder.Services.AddControllers();
