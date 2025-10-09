@@ -347,3 +347,4 @@ C:\Users\PC\Downloads\HRMS_Solution\SEP490_G161_Fall2025_HRMS\obj\Debug\net8.0\r
 C:\Users\PC\Downloads\HRMS_Solution\SEP490_G161_Fall2025_HRMS\obj\Debug\net8.0\SEP490_G161_Fall2025_HRMS.pdb
 C:\Users\PC\Downloads\HRMS_Solution\SEP490_G161_Fall2025_HRMS\obj\Debug\net8.0\SEP490_G161_Fall2025_HRMS.genruntimeconfig.cache
 C:\Users\PC\Downloads\HRMS_Solution\SEP490_G161_Fall2025_HRMS\obj\Debug\net8.0\ref\SEP490_G161_Fall2025_HRMS.dll
+C:\Users\PC\Downloads\HRMS_Solution\SEP490_G161_Fall2025_HRMS\obj\Debug\net8.0\SEP490_G161_Fall2025_HRMS.sourcelink.json
