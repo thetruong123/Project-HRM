@@ -18,41 +18,43 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         {
             _service = service;
         }
-        [HttpGet("login")]
-        public async Task<IActionResult> Login(string email, string password)
+        [HttpPost("login")]
+      
+        public async Task<IActionResult> Login([FromForm] string email, [FromForm] string password)
         {
-            if(email == null || password == null)
+            if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
             {
                 return BadRequest(MessageProvider.GetContent("MSG01"));
             }
+
             var user = _service.Login(email, password);
             if (user == null)
             {
                 return Unauthorized(MessageProvider.GetContent("MSG02"));
             }
-            
+
             var claims = new List<Claim>
-                {
-                    new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
-                    new Claim(ClaimTypes.Name, user.Username),
-                    new Claim(ClaimTypes.Email, user.Email ?? ""),
-                    new Claim(ClaimTypes.Role, user.Roles.FirstOrDefault()?.Name ?? "")
-                };
+    {
+        new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
+        new Claim(ClaimTypes.Name, user.Username),
+        new Claim(ClaimTypes.Email, user.Email ?? ""),
+        new Claim(ClaimTypes.Role, user.Roles.FirstOrDefault()?.Name ?? "")
+    };
 
-            var claimsIdentity = new ClaimsIdentity(
-                claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            
-            await HttpContext.SignInAsync(
-                CookieAuthenticationDefaults.AuthenticationScheme,
-                new ClaimsPrincipal(claimsIdentity),
-                new AuthenticationProperties
-                {
-                    IsPersistent = true,
-                    ExpiresUtc = DateTime.UtcNow.AddHours(2)
-                });
+            var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(claimsIdentity));
 
-            return Ok();
+            return Ok(new
+            {
+                user.UserId,
+                user.Username,
+                user.Email,
+                RoleName = user.Roles.FirstOrDefault()?.Name ?? "",
+                user.CreatedAt,
+                user.Status
+            });
         }
+
         [HttpPost("logout")]
         [Authorize]
         public async Task<IActionResult> Logout()
