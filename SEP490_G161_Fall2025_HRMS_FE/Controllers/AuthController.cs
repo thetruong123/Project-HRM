@@ -70,7 +70,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                         Expires = DateTimeOffset.Now.AddHours(2)
                     });
 
-                    return RedirectToAction("Index", "Home");
+                    return RedirectToAction("Index", "AdminDashboard");
                 }
                 else if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                 {

@@ -1,0 +1,358 @@
+﻿<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HRMS - Admin Dashboard (Sample)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+    <style>
+        :root {
+            --sidebar-bg: #1E293B; /* slate */
+            --brand: #3B82F6; /* blue */
+            --card-radius: 12px;
+            --muted: #6B7280;
+        }
+
+        html, body {
+            height: 100%;
+            background: #F8FAFC;
+            font-family: Inter, Roboto, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial
+        }
+
+        .app {
+            display: flex;
+            min-height: 100vh
+        }
+
+        .sidebar {
+            width: 260px;
+            background: var(--sidebar-bg);
+            color: #fff;
+            flex-shrink: 0
+        }
+
+            .sidebar .nav-link {
+                color: rgba(255,255,255,0.9)
+            }
+
+                .sidebar .nav-link.active {
+                    background: rgba(255,255,255,0.06);
+                    font-weight: 600
+                }
+
+        .topbar {
+            height: 64px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 18px;
+            background: #fff;
+            border-bottom: 1px solid #E6EEF7
+        }
+
+        .content {
+            flex: 1;
+            padding: 20px
+        }
+
+        .card-ghost {
+            border-radius: var(--card-radius);
+            box-shadow: 0 6px 18px rgba(15,23,42,0.06)
+        }
+
+        .summary-card {
+            min-height: 80px
+        }
+
+        .chart-box {
+            height: 320px
+        }
+
+        .table-wrap {
+            max-height: 320px;
+            overflow: auto
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover
+        }
+
+        /* Dark mode */
+        .dark {
+            --bg: #0B1220;
+            --panel: #0f1724;
+            --text: #E6EEF7
+        }
+
+            .dark body {
+                background: #071029
+            }
+
+        @@media (max-width:991px) {
+            .sidebar
+
+        {
+            display: none
+        }
+
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <aside class="sidebar d-flex flex-column p-3">
+            <a href="#" class="d-flex align-items-center mb-3 text-white text-decoration-none">
+                <i class="fa fa-cubes me-2" style="font-size:20px"></i>
+                <span class="fs-5 fw-semibold">HRMS Admin</span>
+            </a>
+            <hr style="border-top:1px solid rgba(255,255,255,0.08)" />
+            <ul class="nav nav-pills flex-column mb-auto">
+                <li class="nav-item"><a href="#" class="nav-link active"><i class="fa fa-home me-2"></i> Dashboard</a></li>
+                <li><a href="#" class="nav-link"><i class="fa fa-users me-2"></i> Quản lý nhân viên</a></li>
+                <li><a href="#" class="nav-link"><i class="fa fa-building me-2"></i> Phòng ban</a></li>
+                <li><a href="#" class="nav-link"><i class="fa fa-calendar-check me-2"></i> Chấm công</a></li>
+                <li><a href="#" class="nav-link"><i class="fa fa-money-bill-wave me-2"></i> Bảng lương</a></li>
+                <li><a href="#" class="nav-link"><i class="fa fa-plane-departure me-2"></i> Nghỉ phép</a></li>
+                <li><a href="#" class="nav-link"><i class="fa fa-chart-line me-2"></i> Báo cáo</a></li>
+                <li><a href="#" class="nav-link"><i class="fa fa-cog me-2"></i> Cài đặt</a></li>
+            </ul>
+            <hr style="border-top:1px solid rgba(255,255,255,0.08);margin-top:auto" />
+            <div class="small text-white-50">Phiên bản mẫu</div>
+        </aside>
+
+        <main class="flex-fill">
+            <div class="topbar d-flex justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <button class="btn btn-sm btn-outline-secondary d-lg-none" id="toggleSidebar"><i class="fa fa-bars"></i></button>
+                    <input id="qsearch" class="form-control form-control-sm" style="width:340px" placeholder="Tìm kiếm nhân viên, phòng ban..." />
+                </div>
+
+                <div class="d-flex align-items-center gap-3">
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary" id="btnExport">Xuất</button>
+                        <div class="dropdown-menu p-2" aria-labelledby="btnExport">
+                            <button class="dropdown-item" id="exportCSV">Xuất CSV</button>
+                            <button class="dropdown-item" id="exportPDF">Xuất PDF</button>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-sm btn-outline-secondary" id="toggleDark">Dark</button>
+                    <div class="dropdown">
+                        <a class="d-flex align-items-center text-decoration-none" href="#" data-bs-toggle="dropdown">
+                            <img src="https://i.pravatar.cc/40?img=12" class="avatar me-2" alt="avatar" /> <span>Admin</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="#">Hồ sơ</a></li>
+                            <li><a class="dropdown-item" href="#">Đổi mật khẩu</a></li>
+                            <li><hr class="dropdown-divider" /></li>
+                            <li><a class="dropdown-item" href="#">Đăng xuất</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <!-- Summary cards -->
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6 col-md-4 col-xl-2">
+                        <div class="card card-ghost summary-card p-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="text-muted small">Tổng nhân viên</div>
+                                    <div class="fs-4 fw-bold" id="totalEmployees">512</div>
+                                </div>
+                                <div class="text-end"><i class="fa fa-users fa-2x text-primary"></i></div>
+                            </div>
+                            <div class="small text-success mt-2">+2.3% so với tháng trước</div>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6 col-md-4 col-xl-2">
+                        <div class="card card-ghost summary-card p-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="text-muted small">Đang nghỉ</div>
+                                    <div class="fs-4 fw-bold" id="onLeave">14</div>
+                                </div>
+                                <div class="text-end"><i class="fa fa-plane-departure fa-2x text-warning"></i></div>
+                            </div>
+                            <div class="small text-muted mt-2">Số đơn cần xử lý: <span class="fw-semibold">3</span></div>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6 col-md-4 col-xl-2">
+                        <div class="card card-ghost summary-card p-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="text-muted small">Tỷ lệ đúng giờ</div>
+                                    <div class="fs-4 fw-bold" id="onTimeRate">96%</div>
+                                </div>
+                                <div class="text-end"><i class="fa fa-clock fa-2x text-success"></i></div>
+                            </div>
+                            <div class="small text-muted mt-2">Tháng hiện tại</div>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6 col-md-4 col-xl-3">
+                        <div class="card card-ghost summary-card p-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="text-muted small">Chi phí nhân sự (tháng)</div>
+                                    <div class="fs-4 fw-bold" id="payrollCost">3.2B VND</div>
+                                </div>
+                                <div class="text-end"><i class="fa fa-money-bill-wave fa-2x text-danger"></i></div>
+                            </div>
+                            <div class="small text-muted mt-2">Dự báo tháng tới: 3.5B</div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-xl-3">
+                        <div class="card card-ghost p-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="text-muted small">Tỷ lệ nghỉ việc (YTD)</div>
+                                    <div class="fs-4 fw-bold" id="turnover">2.4%</div>
+                                </div>
+                                <div class="text-end"><i class="fa fa-chart-line fa-2x text-info"></i></div>
+                            </div>
+                            <div class="small text-muted mt-2">Cảnh báo: Phòng Kinh doanh tăng 1.1%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts row -->
+                <div class="row g-3 mb-3">
+                    <div class="col-lg-6">
+                        <div class="card card-ghost p-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="fw-semibold">Cơ cấu nhân sự theo phòng ban</div>
+                                <small class="text-muted">Cập nhật 1 phút trước</small>
+                            </div>
+                            <div class="chart-box">
+                                <canvas id="deptPie"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="card card-ghost p-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="fw-semibold">Chi phí lương 12 tháng</div>
+                                <div>
+                                    <select id="yearSelect" class="form-select form-select-sm">
+                                        <option>2025</option>
+                                        <option selected>2024</option>
+                                        <option>2023</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="chart-box">
+                                <canvas id="payrollBar"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tables row -->
+                <div class="row g-3">
+                    <div class="col-lg-6">
+                        <div class="card card-ghost p-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="fw-semibold">Top 5 nhân viên nghỉ phép nhiều nhất</div>
+                                <small class="text-muted">Tháng hiện tại</small>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="table table-hover table-sm" id="tableTopLeave">
+                                    <thead class="table-light"><tr><th>#</th><th>Tên</th><th>Phòng</th><th>Ngày nghỉ</th></tr></thead>
+                                    <tbody>
+                                        <tr><td>1</td><td>Nguyễn A</td><td>Kinh doanh</td><td>6</td></tr>
+                                        <tr><td>2</td><td>Trần B</td><td>IT</td><td>5</td></tr>
+                                        <tr><td>3</td><td>Võ C</td><td>Nhân sự</td><td>4</td></tr>
+                                        <tr><td>4</td><td>Phạm D</td><td>Kế toán</td><td>3</td></tr>
+                                        <tr><td>5</td><td>Hoàng E</td><td>Marketing</td><td>3</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="card card-ghost p-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="fw-semibold">Yêu cầu IT Helpdesk đang chờ</div>
+                                <small class="text-muted">Ưu tiên cao</small>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="table table-hover table-sm" id="tableHelpdesk">
+                                    <thead class="table-light"><tr><th>#</th><th>Tiêu đề</th><th>Người tạo</th><th>Trạng thái</th></tr></thead>
+                                    <tbody>
+                                        <tr><td>1</td><td>Không đăng nhập VPN</td><td>Trần B</td><td><span class="badge bg-warning text-dark">Đang xử lý</span></td></tr>
+                                        <tr><td>2</td><td>Máy in lỗi</td><td>Nguyễn A</td><td><span class="badge bg-danger">Mới</span></td></tr>
+                                        <tr><td>3</td><td>Yêu cầu cấp quyền</td><td>Phạm D</td><td><span class="badge bg-success">Đã xử lý</span></td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+        // Sample chart data
+        const deptData = {labels:['Kinh doanh','IT','Nhân sự','Kế toán','Marketing'],datasets:[{data:[120,90,70,50,82],backgroundColor:['#3B82F6','#10B981','#F59E0B','#EF4444','#8B5CF6']}]};
+        const payrollData = {labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],datasets:[{label:'Chi phí (triệu VND)',data:[250,280,260,300,320,310,330,340,350,360,370,380],tension:0.2,backgroundColor:'rgba(59,130,246,0.15)',borderColor:'#3B82F6',fill:true}]};
+
+        const pie = new Chart(document.getElementById('deptPie'),{type:'pie',data:deptData,options:{plugins:{legend:{position:'bottom'}}}});
+        const bar = new Chart(document.getElementById('payrollBar'),{type:'bar',data:payrollData,options:{scales:{y:{beginAtZero:true}}}});
+
+        // Dark mode
+        const toggleDark = document.getElementById('toggleDark');
+        toggleDark.addEventListener('click',()=>{
+          document.documentElement.classList.toggle('dark');
+          if(document.documentElement.classList.contains('dark')) toggleDark.innerText='Light'; else toggleDark.innerText='Dark';
+        });
+
+        // Sidebar toggle for mobile
+        document.getElementById('toggleSidebar').addEventListener('click',()=>{
+          const sb = document.querySelector('.sidebar'); sb.style.display = sb.style.display==='none'?'flex':'none';
+        });
+
+        // Export CSV simple
+        document.getElementById('exportCSV').addEventListener('click',()=>{
+          const rows = [['Tên','Phòng','Ngày nghỉ'],['Nguyễn A','Kinh doanh',6],['Trần B','IT',5]];
+          let csv = rows.map(r=>r.map(c=>`"${c}"`).join(',')).join('\n');
+          const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download='report.csv'; a.click();
+        });
+
+        // Export PDF simple (capture summary area)
+        document.getElementById('exportPDF').addEventListener('click',async ()=>{
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({orientation:'landscape'});
+          doc.setFontSize(14); doc.text('Báo cáo HRMS - tóm tắt',14,20);
+          doc.text('Tổng nhân viên: ' + document.getElementById('totalEmployees').innerText,14,36);
+          doc.text('Đang nghỉ: ' + document.getElementById('onLeave').innerText,14,46);
+          doc.save('hrms_summary.pdf');
+        });
+
+        // Quick search (client-side filter for demo)
+        document.getElementById('qsearch').addEventListener('input',e=>{
+          const q = e.target.value.toLowerCase();
+          document.querySelectorAll('#tableTopLeave tbody tr').forEach(tr=>{
+            tr.style.display = tr.innerText.toLowerCase().includes(q)?'':'none';
+          });
+        });
+    </script>
+</body>
+</html>
