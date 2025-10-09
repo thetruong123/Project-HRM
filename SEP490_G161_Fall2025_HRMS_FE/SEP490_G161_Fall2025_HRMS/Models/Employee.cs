@@ -1,0 +1,75 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace SEP490_G161_Fall2025_HRMS.Models;
+
+public partial class Employee
+{
+    public int EmpId { get; set; }
+
+    public int? UserId { get; set; }
+
+    public string? EmpNo { get; set; }
+
+    public string? FirstName { get; set; }
+
+    public string? LastName { get; set; }
+
+    public DateOnly? Dob { get; set; }
+
+    public string? Gender { get; set; }
+
+    public int? DeptId { get; set; }
+
+    public string? Position { get; set; }
+
+    public int? ManagerId { get; set; }
+
+    public DateOnly? HireDate { get; set; }
+
+    public string? Status { get; set; }
+
+    public virtual ICollection<Attendance> Attendances { get; set; } = new List<Attendance>();
+
+    public virtual ICollection<Department> Departments { get; set; } = new List<Department>();
+
+    public virtual Department? Dept { get; set; }
+
+    public virtual ICollection<EmployeeKpi> EmployeeKpiEmps { get; set; } = new List<EmployeeKpi>();
+
+    public virtual ICollection<EmployeeKpi> EmployeeKpiReviewedByNavigations { get; set; } = new List<EmployeeKpi>();
+
+    public virtual ICollection<HelpDeskLog> HelpDeskLogs { get; set; } = new List<HelpDeskLog>();
+
+    public virtual ICollection<HelpDeskTicket> HelpDeskTicketEmps { get; set; } = new List<HelpDeskTicket>();
+
+    public virtual ICollection<HelpDeskTicket> HelpDeskTicketIthandlers { get; set; } = new List<HelpDeskTicket>();
+
+    public virtual ICollection<Employee> InverseManager { get; set; } = new List<Employee>();
+
+    public virtual ICollection<Leaf> LeafApprovers { get; set; } = new List<Leaf>();
+
+    public virtual ICollection<Leaf> LeafEmps { get; set; } = new List<Leaf>();
+
+    public virtual Employee? Manager { get; set; }
+
+    public virtual ICollection<OvertimeRecord> OvertimeRecords { get; set; } = new List<OvertimeRecord>();
+
+    public virtual ICollection<OvertimeRequest> OvertimeRequestApprovers { get; set; } = new List<OvertimeRequest>();
+
+    public virtual ICollection<OvertimeRequest> OvertimeRequestEmps { get; set; } = new List<OvertimeRequest>();
+
+    public virtual ICollection<Payroll> Payrolls { get; set; } = new List<Payroll>();
+
+    public virtual ICollection<Penalty> PenaltyApprovedByNavigations { get; set; } = new List<Penalty>();
+
+    public virtual ICollection<Penalty> PenaltyEmps { get; set; } = new List<Penalty>();
+
+    public virtual ICollection<Reward> RewardApprovedByNavigations { get; set; } = new List<Reward>();
+
+    public virtual ICollection<Reward> RewardEmps { get; set; } = new List<Reward>();
+
+    public virtual ICollection<TrainingParticipant> TrainingParticipants { get; set; } = new List<TrainingParticipant>();
+
+    public virtual User? User { get; set; }
+}
