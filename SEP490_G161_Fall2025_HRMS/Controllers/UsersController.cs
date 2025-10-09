@@ -18,14 +18,14 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         {
             _service = service;
         }
-        [HttpGet]
-        public async Task<IActionResult> Login(string username, string password)
+        [HttpGet("login")]
+        public async Task<IActionResult> Login(string email, string password)
         {
-            if(username == null || password == null)
+            if(email == null || password == null)
             {
                 return BadRequest(MessageProvider.GetContent("MSG01"));
             }
-            var user = _service.Login(username, password);
+            var user = _service.Login(email, password);
             if (user == null)
             {
                 return Unauthorized(MessageProvider.GetContent("MSG02"));
@@ -53,9 +53,16 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
             return Ok();
         }
+        [HttpPost("logout")]
+        [Authorize]
+        public async Task<IActionResult> Logout()
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return Ok(new { message = MessageProvider.GetContent("MSG09") });
+        }        
+        [HttpPost("add-new-user")]
         [Authorize(Roles = "Admin")]
-        [HttpPost]
-        public async Task<IActionResult> AddNewUser(string username, string password)
+        public async Task<IActionResult> AddNewUser(string username, string password,string email = null)
         {
             if (username == null || password == null)
             {
@@ -63,7 +70,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
             try
             {
-                _service.AddNewUser(username, password);
+                _service.AddNewUser(username, password,email);
                 return Ok(MessageProvider.GetContent("MSG03"));
             }
             catch (Exception ex)
@@ -85,5 +92,6 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
+
     }
 }

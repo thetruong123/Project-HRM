@@ -31,6 +31,10 @@
     {
       "Code": "MSG08",
       "Content": "User's role updated successfully."
+    },
+    {
+      "Code": "MSG09",
+      "Content": "Logged out successfully."
     }
   ]
 }
