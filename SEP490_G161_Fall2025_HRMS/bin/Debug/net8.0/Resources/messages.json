@@ -1,0 +1,40 @@
+﻿{
+  "Messages": [
+    {
+      "Code": "MSG01",
+      "Content": "Username and password are required."
+    },
+    {
+      "Code": "MSG02",
+      "Content": "Invalid username or password."
+    },
+    {
+      "Code": "MSG03",
+      "Content": "New user created successfully."
+    },
+    {
+      "Code": "MSG04",
+      "Content": "Username already exists"
+    },
+    {
+      "Code": "MSG05",
+      "Content": "Password must contain at least 8 characters, including at least 1 uppercase letter, 1 lowercase letter, 1 number and 1 special character"
+    },
+    {
+      "Code": "MSG06",
+      "Content": "User Not Found!"
+    },
+    {
+      "Code": "MSG07",
+      "Content": "Role Not Found!"
+    },
+    {
+      "Code": "MSG08",
+      "Content": "User's role updated successfully."
+    },
+    {
+      "Code": "MSG09",
+      "Content": "Logged out successfully."
+    }
+  ]
+}
