@@ -11,9 +11,10 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class UsersController : Controller
+    public class UsersController : ControllerBase
     {
         private readonly IUserRepository _service;
+        
         public UsersController(IUserRepository service)
         {
             _service = service;
@@ -27,32 +28,32 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(MessageProvider.GetContent("MSG01"));
             }
 
-            var user = _service.Login(email, password);
+            var user = await _service.Login(email, password);
             if (user == null)
             {
                 return Unauthorized(MessageProvider.GetContent("MSG02"));
             }
 
             var claims = new List<Claim>
-    {
-        new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
-        new Claim(ClaimTypes.Name, user.Username),
-        new Claim(ClaimTypes.Email, user.Email ?? ""),
-        new Claim(ClaimTypes.Role, user.Roles.FirstOrDefault()?.Name ?? "")
-    };
+                {
+                    new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
+                    new Claim(ClaimTypes.Name, user.Username),
+                    new Claim(ClaimTypes.Email, user.Email ?? ""),
+                    new Claim(ClaimTypes.Role, user.Roles.FirstOrDefault()?.Name ?? "")
+                };
 
-            var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(claimsIdentity));
+             var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(claimsIdentity));
 
-            return Ok(new
-            {
-                user.UserId,
-                user.Username,
-                user.Email,
-                RoleName = user.Roles.FirstOrDefault()?.Name ?? "",
-                user.CreatedAt,
-                user.Status
-            });
+             return Ok(new UserDto
+                {
+                    UserId = user.UserId,
+                    Username = user.Username,
+                    Email = user.Email,
+                    RoleName = user.Roles.FirstOrDefault()?.Name ?? "",
+                    CreatedAt = user.CreatedAt,
+                    Status = user.Status                
+                });
         }
 
         [HttpPost("logout")]
@@ -72,7 +73,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
             try
             {
-                _service.AddNewUser(username, password,email);
+                await _service.AddNewUser(username, password,email);
                 return Ok(MessageProvider.GetContent("MSG03"));
             }
             catch (Exception ex)
@@ -85,9 +86,9 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         public async Task<IActionResult> SetRole(int userId, int roleId)
         {
             try
-            {
-                _service.SetRole(userId, roleId);
-                return Ok(MessageProvider.GetContent("MSG08"));
+            { 
+                await _service.SetRole(userId, roleId);
+                return Ok(MessageProvider.GetContent("MSG08",userId));
             }
             catch (Exception ex)
             {
