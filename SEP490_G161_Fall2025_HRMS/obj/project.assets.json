@@ -4910,23 +4910,23 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\PC\\.nuget\\packages\\": {},
+    "C:\\Users\\rimok\\.nuget\\packages\\": {},
     "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\PC\\Downloads\\HRMS_Solution\\SEP490_G161_Fall2025_HRMS\\SEP490_G161_Fall2025_HRMS.csproj",
+      "projectUniqueName": "C:\\Users\\rimok\\OneDrive\\Documents\\GitHub\\g161_sep490_fal25\\SEP490_G161_Fall2025_HRMS\\SEP490_G161_Fall2025_HRMS.csproj",
       "projectName": "SEP490_G161_Fall2025_HRMS",
-      "projectPath": "C:\\Users\\PC\\Downloads\\HRMS_Solution\\SEP490_G161_Fall2025_HRMS\\SEP490_G161_Fall2025_HRMS.csproj",
-      "packagesPath": "C:\\Users\\PC\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\PC\\Downloads\\HRMS_Solution\\SEP490_G161_Fall2025_HRMS\\obj\\",
+      "projectPath": "C:\\Users\\rimok\\OneDrive\\Documents\\GitHub\\g161_sep490_fal25\\SEP490_G161_Fall2025_HRMS\\SEP490_G161_Fall2025_HRMS.csproj",
+      "packagesPath": "C:\\Users\\rimok\\.nuget\\packages\\",
+      "outputPath": "C:\\Users\\rimok\\OneDrive\\Documents\\GitHub\\g161_sep490_fal25\\SEP490_G161_Fall2025_HRMS\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
       ],
       "configFilePaths": [
-        "C:\\Users\\PC\\AppData\\Roaming\\NuGet\\NuGet.Config",
+        "C:\\Users\\rimok\\AppData\\Roaming\\NuGet\\NuGet.Config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
       ],
@@ -5005,7 +5005,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.304/PortableRuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.305/PortableRuntimeIdentifierGraph.json"
       }
     }
   },
