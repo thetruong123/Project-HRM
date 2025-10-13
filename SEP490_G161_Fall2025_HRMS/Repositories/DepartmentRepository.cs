@@ -74,5 +74,16 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             _context.Update(emp);
             await _context.SaveChangesAsync();
         }
+
+        public async Task<List<Employee>> GetEmployeesByDepartmentId(int depId)
+        {
+            var employees = await _context.Employees
+                .Where(e => e.DeptId == depId)
+                .ToListAsync();
+            if (employees == null || !employees.Any())
+                throw new Exception(MessageProvider.GetContent("MSG18", depId));
+            return employees;
+        }
+
     }
 }

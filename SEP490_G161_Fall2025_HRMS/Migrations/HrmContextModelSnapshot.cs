@@ -141,6 +141,10 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasColumnType("int")
                         .HasColumnName("ParentID");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("DeptId")
                         .HasName("PK__Departme__0148818EA57E45C9");
 
