@@ -21,7 +21,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         }
 
         public async Task<List<Department>> ViewListDepartment()
-        {
+            {
             var list = await _context.Departments.ToListAsync();
             if (list == null || !list.Any())
                 throw new Exception(MessageProvider.GetContent("MSG13"));
@@ -34,7 +34,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 throw new Exception(MessageProvider.GetContent("MSG10"));
 
             Department? parent = null;
-            if (parentId != null)
+            if (parentId > 0)
             {
                 parent = await _context.Departments.FindAsync(parentId);
                 if (parent == null)
@@ -74,5 +74,16 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             _context.Update(emp);
             await _context.SaveChangesAsync();
         }
+
+        public async Task<List<Employee>> GetEmployeesByDepartmentId(int depId)
+        {
+            var employees = await _context.Employees
+                .Where(e => e.DeptId == depId)
+                .ToListAsync();
+            if (employees == null || !employees.Any())
+                throw new Exception(MessageProvider.GetContent("MSG18", depId));
+            return employees;
+        }
+
     }
 }

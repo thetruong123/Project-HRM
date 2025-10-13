@@ -516,7 +516,6 @@ C:\Users\rimok\OneDrive\Documents\GitHub\g161_sep490_fal25\SEP490_G161_Fall2025_
 C:\Users\rimok\OneDrive\Documents\GitHub\g161_sep490_fal25\SEP490_G161_Fall2025_HRMS\obj\Debug\net8.0\staticwebassets.build.json.cache
 C:\Users\rimok\OneDrive\Documents\GitHub\g161_sep490_fal25\SEP490_G161_Fall2025_HRMS\obj\Debug\net8.0\staticwebassets.development.json
 C:\Users\rimok\OneDrive\Documents\GitHub\g161_sep490_fal25\SEP490_G161_Fall2025_HRMS\obj\Debug\net8.0\staticwebassets.build.endpoints.json
-C:\Users\rimok\OneDrive\Documents\GitHub\g161_sep490_fal25\SEP490_G161_Fall2025_HRMS\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt
 C:\Users\rimok\OneDrive\Documents\GitHub\g161_sep490_fal25\SEP490_G161_Fall2025_HRMS\obj\Debug\net8.0\SEP490_G.2763BB9F.Up2Date
 C:\Users\rimok\OneDrive\Documents\GitHub\g161_sep490_fal25\SEP490_G161_Fall2025_HRMS\obj\Debug\net8.0\SEP490_G161_Fall2025_HRMS.dll
 C:\Users\rimok\OneDrive\Documents\GitHub\g161_sep490_fal25\SEP490_G161_Fall2025_HRMS\obj\Debug\net8.0\refint\SEP490_G161_Fall2025_HRMS.dll

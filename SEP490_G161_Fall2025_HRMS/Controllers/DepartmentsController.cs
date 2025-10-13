@@ -19,30 +19,20 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         [Authorize]
         public async Task<IActionResult> GetDepartmentList()
         {
-            try
-            {
+
                 var result = await _service.ViewListDepartment();
                 return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                return NotFound(ex.Message);
-            }
+
         }
 
         [HttpPost("add")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> AddNewDepartment([FromForm] string name, [FromForm] int? parentId)
         {
-            try
-            {
+
                 await _service.AddNewDepartment(name, parentId);
                 return Ok(new { message = MessageProvider.GetContent("MSG12") });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(ex.Message);
-            }
+
         }
 
         [HttpPost("add-employee")]
