@@ -81,8 +81,33 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 .Where(e => e.DeptId == depId)
                 .ToListAsync();
             if (employees == null || !employees.Any())
-                throw new Exception(MessageProvider.GetContent("MSG18", depId));
+                throw new Exception(MessageProvider.GetContent("MSG20", depId));
             return employees;
+        }
+        public async Task<Department?> UpdateDepartment(string name,int? parentId, int deptId)
+        {
+            var department = await _context.Departments.FindAsync(deptId);
+            if (department == null)
+                throw new Exception(MessageProvider.GetContent("MSG13", deptId));
+            if (!string.IsNullOrEmpty(name))
+                department.Name = name;
+            if (parentId.HasValue)
+            {
+                if (parentId > 0)
+                {
+                    var parent = await _context.Departments.FindAsync(parentId);
+                    if (parent == null)
+                        throw new Exception(MessageProvider.GetContent("MSG11"));
+                    department.ParentId = parent.DeptId;
+                }
+                else
+                {
+                    department.ParentId = null;
+                }
+            }
+            _context.Departments.Update(department);
+            await _context.SaveChangesAsync();
+            return department;
         }
 
     }

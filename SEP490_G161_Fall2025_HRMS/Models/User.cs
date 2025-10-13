@@ -22,4 +22,6 @@ public partial class User
     public virtual ICollection<Employee> Employees { get; set; } = new List<Employee>();
 
     public virtual ICollection<Role> Roles { get; set; } = new List<Role>();
+    public virtual ICollection<Group> Groups { get; set; } = new List<Group>();
+
 }

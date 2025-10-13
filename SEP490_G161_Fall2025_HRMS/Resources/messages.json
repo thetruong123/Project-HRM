@@ -79,6 +79,10 @@
     {
       "Code": "MSG19",
       "Content": "EmployeeId là bắt buộc!."
+    },
+    {
+      "Code": "MSG20",
+      "Content": "Không tìm thấy nhân viên trong phòng ban [{0}]!"
     }
   ]
 }
