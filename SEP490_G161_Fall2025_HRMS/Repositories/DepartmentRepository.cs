@@ -20,12 +20,29 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             return department;
         }
 
-        public async Task<List<Department>> ViewListDepartment()
+        public async Task<List<Department>> ViewListDepartment(int choice = 0)
             {
-            var list = await _context.Departments.ToListAsync();
+            var list =  _context.Departments.AsQueryable();
+
+            if (choice == 1) // Active
+            {
+                list = list.Where(d => d.Status == "Active");
+            }
+            else if (choice == 2) // Inactive
+            {
+                list = list.Where(d => d.Status == "Inactive");
+            }else if(choice == 0) // All
+            {
+                // No additional filtering needed
+            }
+            else
+            {
+                throw new Exception(MessageProvider.GetContent("MSG23"));
+            }
+
             if (list == null || !list.Any())
                 throw new Exception(MessageProvider.GetContent("MSG13"));
-            return list;
+            return await list.ToListAsync();
         }
 
         public async Task AddNewDepartment(string name, int? parentId)
@@ -44,6 +61,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             var newDep = new Department
             {
                 Name = name,
+                Status = "Active",
                 ParentId = parent?.DeptId
             };
 
@@ -84,7 +102,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 throw new Exception(MessageProvider.GetContent("MSG20", depId));
             return employees;
         }
-        public async Task<Department?> UpdateDepartment(string name,int? parentId, int deptId)
+        public async Task UpdateDepartment(string? name,int? parentId, int deptId)
         {
             var department = await _context.Departments.FindAsync(deptId);
             if (department == null)
@@ -107,7 +125,85 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             }
             _context.Departments.Update(department);
             await _context.SaveChangesAsync();
-            return department;
+        }
+        public async Task ForceDeleteDepartment(int deptId)
+        {
+            var department = await _context.Departments.FindAsync(deptId);
+            if (department == null)
+                throw new Exception(MessageProvider.GetContent("MSG13", deptId));
+            var employees = await _context.Employees.Where(e => e.DeptId == deptId).ToListAsync();
+            if (employees.Any())
+                throw new Exception(MessageProvider.GetContent("MSG21", deptId));
+            var childDepartments = await _context.Departments.Where(d => d.ParentId == deptId).ToListAsync();
+            if (childDepartments.Any())
+                throw new Exception(MessageProvider.GetContent("MSG22", deptId));
+            _context.Departments.Remove(department);
+            await _context.SaveChangesAsync();
+        }
+        public async Task DisableDepartment(int deptId)
+        {
+            var department = await _context.Departments.FindAsync(deptId);
+            if (department == null)
+                throw new Exception(MessageProvider.GetContent("MSG13", deptId));
+            var employees = await _context.Employees.Where(e => e.DeptId == deptId).ToListAsync();
+            if (employees.Any())
+                throw new Exception(MessageProvider.GetContent("MSG21", deptId));
+            var childDepartments = await _context.Departments.Where(d => d.ParentId == deptId).ToListAsync();
+            if (childDepartments.Any())
+                throw new Exception(MessageProvider.GetContent("MSG22", deptId));
+            department.Status = "Inactive";
+            _context.Departments.Update(department);
+            await _context.SaveChangesAsync();
+        }
+        public async Task EnableDepartment(int deptId)
+        {
+            var department = await _context.Departments.FindAsync(deptId);
+            if (department == null)
+                throw new Exception(MessageProvider.GetContent("MSG13", deptId));
+            department.Status = "Active";
+            _context.Departments.Update(department);
+            await _context.SaveChangesAsync();
+        }
+        public async Task Mergedepartments(int sourceDeptId, int targetDeptId)
+        {
+            if (sourceDeptId == targetDeptId)
+                throw new Exception(MessageProvider.GetContent("MSG24"));
+            var sourceDept = await _context.Departments.FindAsync(sourceDeptId);
+            if (sourceDept == null)
+                throw new Exception(MessageProvider.GetContent("MSG13", sourceDeptId));
+            var targetDept = await _context.Departments.FindAsync(targetDeptId);
+            if (targetDept == null)
+                throw new Exception(MessageProvider.GetContent("MSG13", targetDeptId));
+            //Transfer employees to target department
+            var employeesToTransfer = await _context.Employees
+                .Where(e => e.DeptId == sourceDeptId)
+                .ToListAsync();
+            foreach (var emp in employeesToTransfer)
+            {
+                emp.DeptId = targetDeptId;
+                _context.Employees.Update(emp);
+            }
+            //Transfer child departments to target department
+            var childDepartments = await _context.Departments
+                .Where(d => d.ParentId == sourceDeptId)
+                .ToListAsync();
+            foreach (var child in childDepartments)
+            {
+                child.ParentId = targetDeptId;
+                _context.Departments.Update(child);
+            }
+            // If source department has a head, demote them to regular employee
+            if (sourceDept.HeadEmpId != null )
+            {
+                var headEmp = await _context.Employees.FindAsync(sourceDept.HeadEmpId);
+                if(headEmp != null)
+                {
+                    headEmp.Position = "Employee";
+                    _context.Employees.Update(headEmp);
+                }
+            }
+            _context.Departments.Remove(sourceDept);
+            await _context.SaveChangesAsync();
         }
 
     }

@@ -62,9 +62,9 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Ok(new { message = MessageProvider.GetContent("MSG09") });
-        }        
-        [HttpPost("add-new-user")]
+        }
         [Authorize(Roles = "Admin")]
+        [HttpPost("add-new-user")]
         public async Task<IActionResult> AddNewUser(string username, string password,string email = null)
         {
             if (username == null || password == null)
