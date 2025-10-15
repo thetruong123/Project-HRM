@@ -155,6 +155,10 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DeptId"));
 
+                    b.Property<string>("Abbreviation")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int?>("HeadEmpId")
                         .HasColumnType("int")
                         .HasColumnName("HeadEmpID");

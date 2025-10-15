@@ -119,6 +119,30 @@
     {
       "Code": "MSG29",
       "Content": "Đã gộp phòng ban [{0}] vào phòng ban [{1}] ."
+    },
+    {
+      "Code": "MSG30",
+      "Content": "[{0}] không hợp lệ, Vui lòng kiểm tra lại!"
+    },
+    {
+      "Code": "MSG31",
+      "Content": "Thêm nhân viên mới thành công!."
+    },
+    {
+      "Code": "MSG32",
+      "Content": "Thêm nhân viên [{0}] đã được chỉnh sửa!."
+    },
+    {
+      "Code": "MSG33",
+      "Content": "Đã vô hiệu hóa nhân viên [{0}] thành công."
+    },
+    {
+      "Code": "MSG34",
+      "Content": "Đã kích hoạt nhân viên [{0}] thành công."
+    },
+    {
+      "Code": "MSG35",
+      "Content": "Đã xóa hoàn toàn nhân viên [{0}] thành công."
     }
   ]
 }
