@@ -123,27 +123,57 @@
             </a>
             <hr style="border-top:1px solid rgba(255,255,255,0.08)" />
             <ul class="nav nav-pills flex-column mb-auto">
-                <li class="nav-item"><a href="#" class="nav-link active"><i class="fa fa-home me-2"></i> Dashboard</a></li>
-                <li><a href="#" class="nav-link"><i class="fa fa-users me-2"></i> Quản lý nhân viên</a></li>
-                <li><a href="#" class="nav-link"><i class="fa fa-building me-2"></i> Phòng ban</a></li>
-                <li><a href="#" class="nav-link"><i class="fa fa-calendar-check me-2"></i> Chấm công</a></li>
-                <li><a href="#" class="nav-link"><i class="fa fa-money-bill-wave me-2"></i> Bảng lương</a></li>
-                <li><a href="#" class="nav-link"><i class="fa fa-plane-departure me-2"></i> Nghỉ phép</a></li>
-                <li><a href="#" class="nav-link"><i class="fa fa-chart-line me-2"></i> Báo cáo</a></li>
-                <li><a href="#" class="nav-link"><i class="fa fa-cog me-2"></i> Cài đặt</a></li>
+                <li class="nav-item">
+                    <a href="/AdminDashboard/Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminDashboard" ? "active" : "")">
+                        <i class="fa fa-home me-2"></i> Dashboard
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Employees" ? "active" : "")">
+                        <i class="fa fa-users me-2"></i> Quản lý nhân viên
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="Departments" asp-action="Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Departments" ? "active" : "")">
+                        <i class="fa fa-building me-2"></i> Phòng ban
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Attendance" ? "active" : "")">
+                        <i class="fa fa-calendar-check me-2"></i> Chấm công
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Salary" ? "active" : "")">
+                        <i class="fa fa-money-bill-wave me-2"></i> Bảng lương
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Leave" ? "active" : "")">
+                        <i class="fa fa-plane-departure me-2"></i> Nghỉ phép
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" ? "active" : "")">
+                        <i class="fa fa-chart-line me-2"></i> Báo cáo
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Settings" ? "active" : "")">
+                        <i class="fa fa-cog me-2"></i> Cài đặt
+                    </a>
+                </li>
             </ul>
+
             <hr style="border-top:1px solid rgba(255,255,255,0.08);margin-top:auto" />
             <div class="small text-white-50">Phiên bản mẫu</div>
         </aside>
 
         <main class="flex-fill">
-            <div class="topbar d-flex justify-content-between">
-                <div class="d-flex align-items-center gap-3">
-                    <button class="btn btn-sm btn-outline-secondary d-lg-none" id="toggleSidebar"><i class="fa fa-bars"></i></button>
-                    <input id="qsearch" class="form-control form-control-sm" style="width:340px" placeholder="Tìm kiếm nhân viên, phòng ban..." />
-                </div>
+            <div class="topbar d-flex justify-content-end">
+                
 
-                <div class="d-flex align-items-center gap-3">
+                <div class="d-flex align-items-end gap-3">
                     <div class="dropdown">
                         <button class="btn btn-sm btn-outline-secondary" id="btnExport">Xuất</button>
                         <div class="dropdown-menu p-2" aria-labelledby="btnExport">
