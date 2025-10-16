@@ -69,8 +69,13 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                         HttpOnly = true,
                         Expires = DateTimeOffset.Now.AddHours(2)
                     });
+                    if(user.RoleName == "Admin")
+                        return RedirectToAction("Index", "AdminDashboard");
+                    else if(user.RoleName == "Employee")
+                        return RedirectToAction("Index", "EmployeeDashboard");
+                    else
 
-                    return RedirectToAction("Index", "Home");
+                        return RedirectToAction("Index", "AdminDashboard");
                 }
                 else if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                 {
