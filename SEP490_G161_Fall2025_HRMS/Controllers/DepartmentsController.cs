@@ -15,7 +15,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             _service = service;
         }
 
-        [HttpGet("list")]
+        [HttpGet("list-department")]
         [Authorize]
         public async Task<IActionResult> GetDepartmentList(int choice)
         {
@@ -29,17 +29,31 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
-        [HttpPost("add")]
+        [HttpGet("get-department/{id}")]
         [Authorize]
-        public async Task<IActionResult> AddNewDepartment([FromForm] string name, [FromForm] int? parentId)
+        public async Task<IActionResult> GetDepartmentById(int id)
+        {
+            try
+            {
+                var department = await _service.GetDepartmentById(id);
+                return Ok(department);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+        [HttpPost("add-new-department")]
+        [Authorize]
+        public async Task<IActionResult> AddNewDepartment([FromForm] string name,[FromForm] string abbreviation, [FromForm] int? parentId)
         {
 
-                await _service.AddNewDepartment(name, parentId);
+                await _service.AddNewDepartment(name,abbreviation, parentId);
                 return Ok(new { message = MessageProvider.GetContent("MSG12") });
 
         }
 
-        [HttpPost("add-employee")]
+        [HttpPost("add-employee-to-department")]
         [Authorize]
         public async Task<IActionResult> AddEmployeeToDepartment([FromForm] int empId, [FromForm] int depId)
         {
@@ -54,7 +68,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
 
-        [HttpPut("transfer-employee")]
+        [HttpPut("transfer-employee-to-department")]
         [Authorize]
         public async Task<IActionResult> TransferEmployeeToDepartment([FromForm] int empId, [FromForm] int depId)
         {
@@ -69,7 +83,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
 
-        [HttpGet("{depId}/employees")]
+        [HttpGet("list-department's-employees/{depId}")]
         [Authorize]
         public async Task<IActionResult> GetEmployeesByDepartmentId(int depId)
         {
@@ -83,13 +97,13 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(MessageProvider.GetContent("MSG13"));
             }
         }
-        [HttpPut("update")]
+        [HttpPut("update-department/{deptId}")]
         [Authorize]
-        public async Task<IActionResult> UpdateDepartment([FromForm] string? name, [FromForm] int? parentId, [FromForm] int deptId)
+        public async Task<IActionResult> UpdateDepartment([FromForm] string? name, [FromForm] string? abbreviation, [FromForm] int? parentId, [FromForm] int deptId)
         {
             try
             {
-                await _service.UpdateDepartment(name, parentId, deptId);
+                await _service.UpdateDepartment(name,abbreviation, parentId, deptId);
                 return Ok(new { message = MessageProvider.GetContent("MSG25", deptId) });
             }
             catch (Exception ex)
@@ -97,7 +111,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(MessageProvider.GetContent("MSG00"));
             }
         }
-        [HttpDelete("force-delete")]
+        [HttpDelete("force-delete-department/{deptId}")]
         [Authorize]
         public async Task<IActionResult> ForceDeleteDepartment([FromForm] int deptId)
         {
@@ -111,7 +125,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
-        [HttpPut("disable")]
+        [HttpPut("disable-department/{deptId}")]
         [Authorize]
         public async Task<IActionResult> DisableDepartment([FromForm] int deptId)
         {
@@ -125,7 +139,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
-        [HttpPut("enable")]
+        [HttpPut("enable-department/{deptId}")]
         [Authorize]
         public async Task<IActionResult> EnableDepartment([FromForm] int deptId)
         {
