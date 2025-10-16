@@ -29,8 +29,18 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                 .AddCookie(options =>
                 {
-                    options.LoginPath = "/Auth/Login";
+                    options.LoginPath = "/api/Users/login";
                     options.AccessDeniedPath = "/forbidden";
+                    options.Events.OnRedirectToLogin = ctx =>
+                    {
+                        ctx.Response.StatusCode = 401;
+                        return Task.CompletedTask;
+                    };
+                    options.Events.OnRedirectToAccessDenied = ctx =>
+                    {
+                        ctx.Response.StatusCode = 403;
+                        return Task.CompletedTask;
+                    };
                 });
 
             builder.Services.AddAuthorization();

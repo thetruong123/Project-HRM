@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("SEP490_G161_Fall2025_HRMS")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+992ec530bee1a7c0c294887a4a079dc36a8e6aba")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+10146accf42544232594e79f480894bd235a992f")]
 [assembly: System.Reflection.AssemblyProductAttribute("SEP490_G161_Fall2025_HRMS")]
 [assembly: System.Reflection.AssemblyTitleAttribute("SEP490_G161_Fall2025_HRMS")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

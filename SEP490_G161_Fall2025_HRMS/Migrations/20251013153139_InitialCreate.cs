@@ -12,6 +12,20 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
+                name: "Group",
+                columns: table => new
+                {
+                    GroupId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Group", x => x.GroupId);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "KPIs",
                 columns: table => new
                 {
@@ -27,31 +41,33 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "Permissions",
+                name: "Resources",
                 columns: table => new
                 {
-                    PermissionID = table.Column<int>(type: "int", nullable: false)
+                    ResourceId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    Code = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false)
+                    ResourceName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    ResourceType = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    ResourcePath = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK__Permissi__EFA6FB0F82DC4379", x => x.PermissionID);
+                    table.PrimaryKey("PK_Resources", x => x.ResourceId);
                 });
 
             migrationBuilder.CreateTable(
                 name: "Roles",
                 columns: table => new
                 {
-                    RoleID = table.Column<int>(type: "int", nullable: false)
+                    RoleId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    Name = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: true)
+                    Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK__Roles__8AFACE3AE24DC5B3", x => x.RoleID);
+                    table.PrimaryKey("PK_Roles", x => x.RoleId);
                 });
 
             migrationBuilder.CreateTable(
@@ -89,25 +105,47 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "RolePermissions",
+                name: "Permissions",
                 columns: table => new
                 {
-                    RoleID = table.Column<int>(type: "int", nullable: false),
-                    PermissionID = table.Column<int>(type: "int", nullable: false)
+                    PermissionId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    ResourceId = table.Column<int>(type: "int", nullable: false),
+                    Action = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK__RolePerm__6400A18A2D3E5C19", x => new { x.RoleID, x.PermissionID });
+                    table.PrimaryKey("PK_Permissions", x => x.PermissionId);
                     table.ForeignKey(
-                        name: "FK__RolePermi__Permi__32E0915F",
-                        column: x => x.PermissionID,
-                        principalTable: "Permissions",
-                        principalColumn: "PermissionID");
+                        name: "FK_Permissions_Resources_ResourceId",
+                        column: x => x.ResourceId,
+                        principalTable: "Resources",
+                        principalColumn: "ResourceId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "GroupRole",
+                columns: table => new
+                {
+                    GroupsGroupId = table.Column<int>(type: "int", nullable: false),
+                    RolesRoleId = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_GroupRole", x => new { x.GroupsGroupId, x.RolesRoleId });
                     table.ForeignKey(
-                        name: "FK__RolePermi__RoleI__31EC6D26",
-                        column: x => x.RoleID,
+                        name: "FK_GroupRole_Group_GroupsGroupId",
+                        column: x => x.GroupsGroupId,
+                        principalTable: "Group",
+                        principalColumn: "GroupId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_GroupRole_Roles_RolesRoleId",
+                        column: x => x.RolesRoleId,
                         principalTable: "Roles",
-                        principalColumn: "RoleID");
+                        principalColumn: "RoleId",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -134,6 +172,30 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "GroupUser",
+                columns: table => new
+                {
+                    GroupsGroupId = table.Column<int>(type: "int", nullable: false),
+                    UsersUserId = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_GroupUser", x => new { x.GroupsGroupId, x.UsersUserId });
+                    table.ForeignKey(
+                        name: "FK_GroupUser_Group_GroupsGroupId",
+                        column: x => x.GroupsGroupId,
+                        principalTable: "Group",
+                        principalColumn: "GroupId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_GroupUser_Users_UsersUserId",
+                        column: x => x.UsersUserId,
+                        principalTable: "Users",
+                        principalColumn: "UserID",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "UserRoles",
                 columns: table => new
                 {
@@ -147,12 +209,34 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         name: "FK__UserRoles__RoleI__2F10007B",
                         column: x => x.RoleID,
                         principalTable: "Roles",
-                        principalColumn: "RoleID");
+                        principalColumn: "RoleId");
                     table.ForeignKey(
                         name: "FK__UserRoles__UserI__2E1BDC42",
                         column: x => x.UserID,
                         principalTable: "Users",
                         principalColumn: "UserID");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "RolePermissions",
+                columns: table => new
+                {
+                    RoleId = table.Column<int>(type: "int", nullable: false),
+                    PermissionId = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_RolePermissions", x => new { x.RoleId, x.PermissionId });
+                    table.ForeignKey(
+                        name: "FK_RolePermissions_Permissions_PermissionId",
+                        column: x => x.PermissionId,
+                        principalTable: "Permissions",
+                        principalColumn: "PermissionId");
+                    table.ForeignKey(
+                        name: "FK_RolePermissions_Roles_RoleId",
+                        column: x => x.RoleId,
+                        principalTable: "Roles",
+                        principalColumn: "RoleId");
                 });
 
             migrationBuilder.CreateTable(
@@ -181,7 +265,8 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     Name = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
                     ParentID = table.Column<int>(type: "int", nullable: true),
-                    HeadEmpID = table.Column<int>(type: "int", nullable: true)
+                    HeadEmpID = table.Column<int>(type: "int", nullable: true),
+                    Status = table.Column<string>(type: "nvarchar(max)", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -588,6 +673,16 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 filter: "[EmpNo] IS NOT NULL");
 
             migrationBuilder.CreateIndex(
+                name: "IX_GroupRole_RolesRoleId",
+                table: "GroupRole",
+                column: "RolesRoleId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_GroupUser_UsersUserId",
+                table: "GroupUser",
+                column: "UsersUserId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_HelpDeskLogs_ChangedBy",
                 table: "HelpDeskLogs",
                 column: "ChangedBy");
@@ -658,9 +753,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 column: "EmpID");
 
             migrationBuilder.CreateIndex(
-                name: "UQ__Permissi__A25C5AA702D58675",
+                name: "IX_Permissions_ResourceId_Action",
                 table: "Permissions",
-                column: "Code",
+                columns: new[] { "ResourceId", "Action" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -674,15 +769,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 column: "EmpID");
 
             migrationBuilder.CreateIndex(
-                name: "IX_RolePermissions_PermissionID",
+                name: "IX_RolePermissions_PermissionId",
                 table: "RolePermissions",
-                column: "PermissionID");
-
-            migrationBuilder.CreateIndex(
-                name: "UQ__Roles__737584F60D6558F5",
-                table: "Roles",
-                column: "Name",
-                unique: true);
+                column: "PermissionId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_TrainingParticipants_EmpID",
@@ -732,6 +821,12 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 name: "EmployeeKPIs");
 
             migrationBuilder.DropTable(
+                name: "GroupRole");
+
+            migrationBuilder.DropTable(
+                name: "GroupUser");
+
+            migrationBuilder.DropTable(
                 name: "HelpDeskLogs");
 
             migrationBuilder.DropTable(
@@ -765,6 +860,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 name: "KPIs");
 
             migrationBuilder.DropTable(
+                name: "Group");
+
+            migrationBuilder.DropTable(
                 name: "HelpDeskTickets");
 
             migrationBuilder.DropTable(
@@ -778,6 +876,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
             migrationBuilder.DropTable(
                 name: "Roles");
+
+            migrationBuilder.DropTable(
+                name: "Resources");
 
             migrationBuilder.DropTable(
                 name: "Employees");

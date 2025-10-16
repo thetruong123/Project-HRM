@@ -79,6 +79,46 @@
     {
       "Code": "MSG19",
       "Content": "EmployeeId là bắt buộc!."
+    },
+    {
+      "Code": "MSG20",
+      "Content": "Không tìm thấy nhân viên trong phòng ban [{0}]!"
+    },
+    {
+      "Code": "MSG21",
+      "Content": "Phòng ban [{0}] vẫn còn nhân viên! không thể xóa!"
+    },
+    {
+      "Code": "MSG22",
+      "Content": "Phòng ban [{0}] là phòng ban cấp trên của những phòng ban khác! không thể xóa!"
+    },
+    {
+      "Code": "MSG23",
+      "Content": "Lựa chọn không hợp lệ!"
+    },
+    {
+      "Code": "MSG24",
+      "Content": "Không thể gộp phòng ban [{0}] vào chính nó!"
+    },
+    {
+      "Code": "MSG25",
+      "Content": "Cập nhật phòng ban [{0}] thành công."
+    },
+    {
+      "Code": "MSG26",
+      "Content": "Đã xóa hoàn toàn phòng ban [{0}] thành công."
+    },
+    {
+      "Code": "MSG27",
+      "Content": "Đã vô hiệu hóa phòng ban [{0}] thành công."
+    },
+    {
+      "Code": "MSG28",
+      "Content": "Đã kích hoạt phòng ban [{0}] thành công."
+    },
+    {
+      "Code": "MSG29",
+      "Content": "Đã gộp phòng ban [{0}] vào phòng ban [{1}] ."
     }
   ]
 }

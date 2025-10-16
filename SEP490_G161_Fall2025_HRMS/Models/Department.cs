@@ -12,6 +12,7 @@ public partial class Department
     public int? ParentId { get; set; }
 
     public int? HeadEmpId { get; set; }
+    public string Status { get; set; }
 
     public virtual ICollection<Employee> Employees { get; set; } = new List<Employee>();
 
