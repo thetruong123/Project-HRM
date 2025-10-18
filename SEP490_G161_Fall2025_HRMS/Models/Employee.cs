@@ -18,6 +18,8 @@ public partial class Employee
     public DateOnly? Dob { get; set; }
 
     public string? Gender { get; set; }
+    public string? PhotoUrl { get; set; }
+    public byte[]? FaceEmbedding { get; set; }// vector 512 chiều (ArcFace)
 
     public int? DeptId { get; set; }
 

@@ -143,6 +143,38 @@
     {
       "Code": "MSG35",
       "Content": "Đã xóa hoàn toàn nhân viên [{0}] thành công."
+    },
+    {
+      "Code": "MSG36",
+      "Content": "Hôm nay bạn đã Check-In vào [{0}]!"
+    },
+    {
+      "Code": "MSG37",
+      "Content": "Còn quá sớm để check-In! Hãy quay lại sau 7:00AM"
+    },
+    {
+      "Code": "MSG38",
+      "Content": "Không có bản ghi Điểm danh hôm nay! Vui lòng báo lên phòng IT để được hỗ trợ!"
+    },
+    {
+      "Code": "MSG39",
+      "Content": "Hôm nay bạn đã Check-Out vào [{0}]!"
+    },
+    {
+      "Code": "MSG40",
+      "Content": "Không thể Check-Out trước 5:00PM!"
+    },
+    {
+      "Code": "MSG41",
+      "Content": "Khuôn mặt không trùng khớp!"
+    },
+    {
+      "Code": "MSG42",
+      "Content": "[{0}] Đã check-In vào [{1}] !"
+    },
+    {
+      "Code": "MSG43",
+      "Content": "[{0}] Đã check-out vào [{1}] !"
     }
   ]
 }
