@@ -207,6 +207,10 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<byte[]>("FaceEmbedding")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
                     b.Property<string>("FirstName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -225,6 +229,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<int?>("ManagerId")
                         .HasColumnType("int")
                         .HasColumnName("ManagerID");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Position")
                         .HasMaxLength(100)
