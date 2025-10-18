@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SEP490_G161_Fall2025_HRMS.Helpers;
+using SEP490_G161_Fall2025_HRMS.Interfaces.IServices;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Models;
 using System.Text;
@@ -9,9 +10,11 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
     public class EmployeeRepository : IEmployeeRepository
     {
         private readonly HrmContext _context;
-        public EmployeeRepository(HrmContext context)
+        private readonly IFaceEmbeddingService _faceService;
+        public EmployeeRepository(HrmContext context,IFaceEmbeddingService faceService)
         {
             _context = context;
+            _faceService = faceService;
         }
         // Add methods for CRUD operations here
         public async Task<Employee?> GetEmployeeById(int EmpId)
@@ -76,6 +79,14 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     emp.Status = "Active";
 
                     await _context.Employees.AddAsync(emp);
+                    await _context.SaveChangesAsync();
+
+                    var attendance = new Attendance
+                    {
+                        EmpId = emp.EmpId,
+                        AttDate = DateOnly.FromDateTime(DateTime.Now)
+                    };
+                    await _context.Attendances.AddAsync(attendance);
                     await _context.SaveChangesAsync();
                     // Commit transaction
                     await tx.CommitAsync();
@@ -155,6 +166,41 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             _context.Employees.Update(existingEmp);
             await _context.SaveChangesAsync();
             return existingEmp;
+        }
+        public async Task<bool> VerifyFaceAsync(string empNo, string imagePath)
+        {
+            var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpNo == empNo);
+            if (emp == null || emp.FaceEmbedding == null) return false;
+
+            var liveVec = _faceService.GetEmbedding(imagePath);
+            var dbVec = System.Text.Json.JsonSerializer.Deserialize<float[]>(System.Text.Encoding.UTF8.GetString(emp.FaceEmbedding));
+
+            float sim = CosineSimilarity(liveVec, dbVec);
+            return sim >= 0.5f; // threshold tuỳ chỉnh
+        }
+        public async Task<bool> RegisterFaceAsync(string empNo, string imagePath)
+        {
+            var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpNo == empNo);
+            if (emp == null) return false;
+
+            var embedding = _faceService.GetEmbedding(imagePath);
+
+            // Lưu vector float[] → byte[]
+            var json = System.Text.Json.JsonSerializer.Serialize(embedding);
+            emp.FaceEmbedding = System.Text.Encoding.UTF8.GetBytes(json);
+            emp.PhotoUrl = imagePath; // hoặc URL thật sau khi upload
+
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+
+        // Calculate Cosine Similarity between two vectors
+        private static float CosineSimilarity(float[] a, float[] b)
+        {
+            float dot = 0, na = 0, nb = 0;
+            for (int i = 0; i < a.Length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
+            return dot / (float)(Math.Sqrt(na) * Math.Sqrt(nb));
         }
         // SHA-512 Standard Encryption
         private string HashPasswordSHA512(string password)

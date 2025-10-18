@@ -208,7 +208,6 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<byte[]>("FaceEmbedding")
-                        .IsRequired()
                         .HasColumnType("varbinary(max)");
 
                     b.Property<string>("FirstName")

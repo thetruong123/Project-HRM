@@ -59,7 +59,9 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     LastName = emp.LastName,
                     DeptId = emp.DeptId,
                     Dob = emp.Dob,
-                    Gender = emp.Gender
+                    Gender = emp.Gender,
+                    HireDate = emp.HireDate,
+                    Position = "Employee"
                 };
                 await _service.AddNewEmp(newEmp);
                 return Ok(MessageProvider.GetContent("MSG31"));
@@ -143,5 +145,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
+
+
     }
 }
