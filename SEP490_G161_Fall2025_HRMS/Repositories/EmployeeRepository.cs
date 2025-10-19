@@ -176,7 +176,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             var dbVec = System.Text.Json.JsonSerializer.Deserialize<float[]>(System.Text.Encoding.UTF8.GetString(emp.FaceEmbedding));
 
             float sim = CosineSimilarity(liveVec, dbVec);
-            return sim >= 0.5f; // threshold tuỳ chỉnh
+            return sim >= 0.4f; // threshold tuỳ chỉnh
         }
         public async Task<bool> RegisterFaceAsync(string empNo, string imagePath)
         {
