@@ -19,19 +19,35 @@ namespace SEP490_G161_Fall2025_HRMS.Services
         public float[] GetEmbedding(string imagePath)
         {
             using var img = Cv2.ImRead(imagePath);
-            Cv2.CvtColor(img, img, ColorConversionCodes.BGR2RGB);
-            Cv2.Resize(img, img, new Size(112, 112));
-            img.ConvertTo(img, MatType.CV_32F, 1.0 / 255);
+            var gray = new Mat();
+            Cv2.CvtColor(img, gray, ColorConversionCodes.BGR2GRAY);
 
+            // Dò khuôn mặt
+            var cascadePath = Path.Combine(Directory.GetCurrentDirectory(), "Models", "haarcascade_frontalface_default.xml");
+            var faceDetector = new CascadeClassifier(cascadePath);
+            var faces = faceDetector.DetectMultiScale(gray, 1.1, 4);
+
+            if (faces.Length == 0)
+                throw new Exception("Không phát hiện khuôn mặt");
+
+            // Cắt vùng mặt đầu tiên
+            var faceRect = faces[0];
+            var face = new Mat(img, faceRect);
+            Cv2.Resize(face, face, new Size(112, 112));
+            Cv2.CvtColor(face, face, ColorConversionCodes.BGR2RGB);
+            face.ConvertTo(face, MatType.CV_32F, 1.0 / 255);
+
+            // Chuyển sang tensor
             var input = new DenseTensor<float>(new[] { 1, 112, 112, 3 });
             for (int y = 0; y < 112; y++)
                 for (int x = 0; x < 112; x++)
                     for (int c = 0; c < 3; c++)
-                        input[0, y, x, c] = img.At<Vec3f>(y, x)[c];
+                        input[0, y, x, c] = face.At<Vec3f>(y, x)[c];
 
             var inputs = new List<NamedOnnxValue> {
-                                    NamedOnnxValue.CreateFromTensor("input_1", input)
-                                };
+                            NamedOnnxValue.CreateFromTensor("input_1", input)
+                        };
+
             using var results = _session.Run(inputs);
             return results.First().AsEnumerable<float>().ToArray();
         }
