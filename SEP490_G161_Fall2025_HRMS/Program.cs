@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authentication.Cookies;
+﻿using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SEP490_G161_Fall2025_HRMS.Interfaces.IServices;
@@ -6,6 +6,7 @@ using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Models;
 using SEP490_G161_Fall2025_HRMS.Repositories;
 using SEP490_G161_Fall2025_HRMS.Services;
+
 namespace SEP490_G161_Fall2025_HRMS
 {
     public class Program
@@ -14,11 +15,16 @@ namespace SEP490_G161_Fall2025_HRMS
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Add services to the container.
+            // ==========================================================
+            // 1️⃣ Database + Background service
+            // ==========================================================
             builder.Services.AddDbContext<HrmContext>(options =>
-                    options.UseSqlServer(builder.Configuration.GetConnectionString("MyCnn")));
+                options.UseSqlServer(builder.Configuration.GetConnectionString("MyCnn")));
             builder.Services.AddHostedService<DailyAttendanceService>();
 
+            // ==========================================================
+            // 2️⃣ Dependency Injection
+            // ==========================================================
             builder.Services.AddScoped<IUserRepository, UserRepository>();
             builder.Services.AddScoped<IRoleRepository, RoleRepository>();
             builder.Services.AddScoped<IDepartmentRepository, DepartmentRepository>();
@@ -26,12 +32,34 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
             builder.Services.AddSingleton<IFaceEmbeddingService, FaceEmbeddingService>();
 
+            // ==========================================================
+            // 3️⃣ CORS – Cho phép frontend MVC (https://localhost:7275)
+            // ==========================================================
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("AllowFrontend", policy =>
+                {
+                    policy.WithOrigins("https://localhost:7275")
+                          .AllowAnyHeader()
+                          .AllowAnyMethod()
+                          .AllowCredentials();
+                });
+            });
+
+            // ==========================================================
+            // 4️⃣ Controllers + JSON options
+            // ==========================================================
             builder.Services.AddControllers()
                 .AddJsonOptions(opt =>
                 {
-                    opt.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+                    opt.JsonSerializerOptions.ReferenceHandler =
+                        System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
                     opt.JsonSerializerOptions.WriteIndented = true;
                 });
+
+            // ==========================================================
+            // 5️⃣ Cookie Authentication
+            // ==========================================================
             builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                 .AddCookie(options =>
                 {
@@ -48,18 +76,28 @@ namespace SEP490_G161_Fall2025_HRMS
                         return Task.CompletedTask;
                     };
                 });
+
             builder.Services.Configure<ApiBehaviorOptions>(options =>
             {
                 options.SuppressModelStateInvalidFilter = true;
             });
+
             builder.Services.AddAuthorization();
-            // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+
+            // ==========================================================
+            // 6️⃣ Swagger
+            // ==========================================================
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
 
+            // ==========================================================
+            // 7️⃣ Build app
+            // ==========================================================
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
+            // ==========================================================
+            // 8️⃣ Middleware pipeline
+            // ==========================================================
             if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();
@@ -67,16 +105,24 @@ namespace SEP490_G161_Fall2025_HRMS
             }
 
             app.UseHttpsRedirection();
+
+            // 🚀 Bắt buộc: Cho phép CORS trước Authentication
+            app.UseCors("AllowFrontend");
+
             app.UseAuthentication();
             app.UseAuthorization();
 
-
             app.MapControllers();
+
+            // ==========================================================
+            // 9️⃣ Khởi tạo Attendance tự động
+            // ==========================================================
             using (var scope = app.Services.CreateScope())
             {
                 var repo = scope.ServiceProvider.GetRequiredService<IAttendanceRepository>();
                 repo.CreateTodayAttendanceForAllAsync().Wait();
             }
+
             app.Run();
         }
     }
