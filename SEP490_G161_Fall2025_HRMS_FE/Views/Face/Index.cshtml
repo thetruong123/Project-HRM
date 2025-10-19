@@ -1,0 +1,75 @@
+﻿@{
+    Layout = "_LayoutFace";
+    ViewData["Title"] = "Chấm công bằng khuôn mặt";
+}
+
+<div class="container text-center py-5">
+
+    <!-- Logo tròn nhỏ -->
+    <div>
+        <img src="~/Resources/Images/Logo.jpg" alt="HRMS Logo" />
+    </div>
+
+    <!-- Tiêu đề -->
+    <h1 class="fw-bold mb-3 text-white">Hệ thống Chấm công khuôn mặt</h1>
+    <p class="text-light mb-5 fs-5">Vui lòng chọn thao tác bên dưới:</p>
+
+    <!-- Nút thao tác -->
+    <div class="row justify-content-center">
+        <div class="col-md-3 mb-3">
+            <a href="/Face/CheckIn" class="btn btn-success btn-lg w-100 shadow-lg" style="transition: transform 0.2s;">
+                ✅ Check In
+            </a>
+        </div>
+        <div class="col-md-3 mb-3">
+            <a href="/Face/CheckOut" class="btn btn-danger btn-lg w-100 shadow-lg" style="transition: transform 0.2s;">
+                🚪 Check Out
+            </a>
+        </div>
+        
+    </div>
+
+</div>
+
+<style>
+    /* Logo tròn */
+    img {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        background: #fff;
+        padding: 5px;
+        margin-bottom: 10px;
+        box-shadow: 0 0 10px rgba(255,255,255,0.4);
+    }
+
+    /* Nền gradient cho container */
+    body {
+        background: linear-gradient(to right, #4facfe, #00f2fe);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .container {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 20px;
+        padding: 40px;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+
+    /* Hiệu ứng hover cho các nút */
+    .btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+    }
+
+    h1 {
+        text-shadow: 1px 1px 5px rgba(0,0,0,0.3);
+    }
+
+    p {
+        text-shadow: 1px 1px 3px rgba(0,0,0,0.2);
+    }
+</style>

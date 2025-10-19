@@ -1,0 +1,181 @@
+﻿@{
+    Layout = "_LayoutFace";
+    ViewData["Title"] = "Chấm công vào";
+}
+<style>
+    body {
+        background: linear-gradient(to right, #4facfe, #00f2fe);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+    .card {
+        backdrop-filter: blur(10px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.25);
+    }
+
+    /* Nút gradient */
+    .btn-gradient-primary {
+        background: linear-gradient(to right, #667eea, #764ba2);
+        color: white;
+        border: none;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+        .btn-gradient-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+        }
+
+    .btn-gradient-success {
+        background: linear-gradient(to right, #43e97b, #38f9d7);
+        color: white;
+        border: none;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+        .btn-gradient-success:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+        }
+
+    input#empNo {
+        border-radius: 10px;
+        border: 2px solid rgba(255,255,255,0.6);
+        background: rgba(255,255,255,0.2);
+        color: white;
+        backdrop-filter: blur(5px);
+    }
+
+        input#empNo::placeholder {
+            color: rgba(255,255,255,0.7);
+        }
+
+    h2 {
+        text-shadow: 1px 1px 5px rgba(0,0,0,0.3);
+    }
+
+    #message span {
+        padding: 5px 10px;
+        border-radius: 8px;
+    }
+
+    /* Hover nâng video/ canvas */
+    video, canvas {
+        transition: transform 0.2s;
+    }
+
+        video:hover, canvas:hover {
+            transform: scale(1.02);
+        }
+</style>
+
+<div class="container text-center py-5">
+    <h2 class="mb-4 text-primary fw-bold">Chấm công vào</h2>
+
+    <div class="card shadow-lg p-4 mx-auto" style="max-width: 480px;">
+        <video id="camera" autoplay playsinline class="w-100 rounded-3 mb-3 border border-2 border-secondary"></video>
+        <canvas id="photoCanvas" class="d-none w-100 rounded-3 mb-3"></canvas>
+
+        <div class="mb-3">
+            <input type="text" id="empNo" class="form-control text-center" placeholder="Nhập mã nhân viên..." />
+        </div>
+
+        <div id="previewActions" class="d-flex justify-content-center gap-3">
+            <button id="captureBtn" class="btn btn-primary px-4">📸 Chụp ảnh</button>
+            <button id="retryBtn" class="btn btn-secondary px-4 d-none">🔄 Chụp lại</button>
+        </div>
+
+        <button id="submitBtn" class="btn btn-success w-100 mt-4 fw-bold" disabled>✅ Xác nhận chấm công</button>
+
+        <div id="message" class="mt-3 fw-bold text-center"></div>
+        <div class="text-center mt-4">
+            <a href="/Face/Index" class="text-decoration-none">&larr; Quay lại</a>
+        </div>
+    </div>
+</div>
+
+<script>
+    const video = document.getElementById('camera');
+    const canvas = document.getElementById('photoCanvas');
+    const captureBtn = document.getElementById('captureBtn');
+    const retryBtn = document.getElementById('retryBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const empNoInput = document.getElementById('empNo');
+    const message = document.getElementById('message');
+    let stream = null;
+    let captured = false;
+
+    async function startCamera() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            video.srcObject = stream;
+        } catch (err) {
+            message.innerHTML = `<span class="text-danger">Không thể truy cập camera!</span>`;
+        }
+    }
+
+    function stopCamera() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            video.srcObject = null;
+        }
+    }
+
+    captureBtn.addEventListener('click', () => {
+        if (!stream) return;
+
+        const context = canvas.getContext('2d');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0);
+        canvas.classList.remove('d-none');
+        video.classList.add('d-none');
+        retryBtn.classList.remove('d-none');
+        captureBtn.classList.add('d-none');
+        submitBtn.disabled = false;
+        stopCamera();
+        captured = true;
+    });
+
+    retryBtn.addEventListener('click', () => {
+        canvas.classList.add('d-none');
+        video.classList.remove('d-none');
+        retryBtn.classList.add('d-none');
+        captureBtn.classList.remove('d-none');
+        submitBtn.disabled = true;
+        startCamera();
+        captured = false;
+    });
+
+    submitBtn.addEventListener('click', async () => {
+        if (!captured) return;
+        const empNo = empNoInput.value.trim();
+        if (!empNo) {
+            message.innerHTML = `<span class="text-danger">Vui lòng nhập mã nhân viên!</span>`;
+            return;
+        }
+
+        message.innerHTML = `<span class="text-info">Đang xử lý...</span>`;
+
+        canvas.toBlob(async blob => {
+            const formData = new FormData();
+            formData.append("EmpNo", empNo);
+            formData.append("Image", blob, "photo.jpg");
+
+            const res = await fetch("/api/Face/check-in", { method: "POST", body: formData });
+            const data = await res.json();
+
+            if (res.ok) {
+                message.innerHTML = `<span class="text-success">${data.message}</span>`;
+            } else {
+                message.innerHTML = `<span class="text-danger">${data.error || data.message}</span>`;
+            }
+        }, 'image/jpeg');
+    });
+
+    startCamera();
+</script>
