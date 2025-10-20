@@ -76,7 +76,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             await using var tx = await _context.Database.BeginTransactionAsync();
             try
             {
-                var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId == empId);
+                var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(empId));
                 if (emp == null)
                     throw new Exception(MessageProvider.GetContent("MSG14"));
                 if (emp.DeptId != null)
@@ -92,7 +92,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 emp.DeptId = depId;
                 emp.Position = "Employee";
 
-                var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == emp.EmpId);
+                var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId.Equals(emp.EmpId));
                 if (user == null) throw new Exception(MessageProvider.GetContent("MSG06", emp.UserId));
 
                 user.Username = newEmpNo;
@@ -115,7 +115,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             await using var tx = await _context.Database.BeginTransactionAsync();
             try
             {
-                var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId == empId);
+                var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(empId));
                 if (emp == null)
                     throw new Exception(MessageProvider.GetContent("MSG14"));
                 var newDept = await _context.Departments.FirstOrDefaultAsync(d => d.DeptId == newDepId);
@@ -129,7 +129,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 emp.DeptId = newDepId;
                 emp.Position = "Employee";
 
-                var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == emp.EmpId);
+                var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId.Equals(emp.EmpId));
                 if (user == null) throw new Exception(MessageProvider.GetContent("MSG06", emp.UserId));
 
                 user.Username = newEmpNo;
