@@ -18,7 +18,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
         [HttpGet("get-employee/{id}")]
         [Authorize]
-        public async Task<IActionResult> GetEmployeeById(int id)
+        public async Task<IActionResult> GetEmployeeById(Guid id)
         {
             try
             {
@@ -74,7 +74,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
         [HttpPut("update-employee/{id}")]
         [Authorize]
-        public async Task<IActionResult> UpdateEmployee(int id, EmployeeUpdateDto emp)
+        public async Task<IActionResult> UpdateEmployee(Guid id, EmployeeUpdateDto emp)
         {
             if (!ModelState.IsValid)
             {
@@ -105,7 +105,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
         [HttpPost("disable-employee/{id}")]
         [Authorize]
-        public async Task<IActionResult> DisableEmployee(int id)
+        public async Task<IActionResult> DisableEmployee(Guid id)
         {
             try
             {
@@ -119,7 +119,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
         [HttpPost("enable-employee/{id}")]
         [Authorize]
-        public async Task<IActionResult> EnableEmployee(int id)
+        public async Task<IActionResult> EnableEmployee(Guid id)
         {
             try
             {
@@ -133,7 +133,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
         [HttpDelete("force-delete-employee/{id}")]
         [Authorize]
-        public async Task<IActionResult> DeleteEmployee(int id)
+        public async Task<IActionResult> DeleteEmployee(Guid id)
         {
             try
             {
