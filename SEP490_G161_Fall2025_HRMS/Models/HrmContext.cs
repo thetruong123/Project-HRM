@@ -267,7 +267,6 @@ public partial class HrmContext : DbContext
             entity.Property(e => e.ApprovedAt).HasColumnType("datetime");
             entity.Property(e => e.ApproverId).HasColumnName("ApproverID");
             entity.Property(e => e.EmpId).HasColumnName("EmpID");
-            entity.Property(e => e.Hours).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.Otdate).HasColumnName("OTDate");
             entity.Property(e => e.Reason).HasMaxLength(255);
             entity.Property(e => e.RequestDate).HasDefaultValueSql("(getdate())");
