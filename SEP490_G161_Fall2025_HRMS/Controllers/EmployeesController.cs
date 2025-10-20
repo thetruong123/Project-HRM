@@ -1,0 +1,151 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SEP490_G161_Fall2025_HRMS.Dtos;
+using SEP490_G161_Fall2025_HRMS.Helpers;
+using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
+using SEP490_G161_Fall2025_HRMS.Models;
+
+namespace SEP490_G161_Fall2025_HRMS.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class EmployeesController : ControllerBase
+    {
+        private readonly IEmployeeRepository _service;
+        public EmployeesController(IEmployeeRepository service)
+        {
+            _service = service;
+        }
+        [HttpGet("get-employee/{id}")]
+        [Authorize]
+        public async Task<IActionResult> GetEmployeeById(int id)
+        {
+            try
+            {
+                var employee = await _service.GetEmployeeById(id);
+                return Ok(employee);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+        [HttpGet("list-employee")]
+        [Authorize]
+        public async Task<IActionResult> GetAllEmployees()
+        {
+            var employees = await _service.GetAllEmployees();
+            return Ok(employees);
+        }
+        [HttpPost("add-new-employee")]
+        [Authorize]
+        public async Task<IActionResult> AddNewEmployee(EmployeeDto emp)
+        {
+            if (!ModelState.IsValid)
+            {
+                var invalidFields = ModelState
+                    .Where(x => x.Value?.Errors.Count > 0)
+                    .Select(x => x.Key)
+                    .ToList();
+                string fields = string.Join(", ", invalidFields);
+
+                return BadRequest(MessageProvider.GetContent("MSG30", fields));
+            }
+            try
+            {
+                var newEmp = new Employee
+                {
+                    FirstName = emp.FirstName,
+                    LastName = emp.LastName,
+                    DeptId = emp.DeptId,
+                    Dob = emp.Dob,
+                    Gender = emp.Gender,
+                    HireDate = emp.HireDate,
+                    Position = "Employee"
+                };
+                await _service.AddNewEmp(newEmp);
+                return Ok(MessageProvider.GetContent("MSG31"));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+
+            }
+        }
+        [HttpPut("update-employee/{id}")]
+        [Authorize]
+        public async Task<IActionResult> UpdateEmployee(int id, EmployeeUpdateDto emp)
+        {
+            if (!ModelState.IsValid)
+            {
+                var invalidFields = ModelState
+                    .Where(x => x.Value?.Errors.Count > 0)
+                    .Select(x => x.Key)
+                    .ToList();
+                string fields = string.Join(", ", invalidFields);
+
+                return BadRequest(MessageProvider.GetContent("MSG30", fields));
+            }
+            try
+            {
+                var updateEmp = new Employee
+                {
+                    FirstName = emp.FirstName,
+                    LastName = emp.LastName,
+                    Dob = emp.Dob,
+                    Gender = emp.Gender,
+                };
+                await _service.UpdateEmp(id, updateEmp);
+                return Ok(MessageProvider.GetContent("MSG32", id));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+        [HttpPost("disable-employee/{id}")]
+        [Authorize]
+        public async Task<IActionResult> DisableEmployee(int id)
+        {
+            try
+            {
+                var emp = await _service.DisableEmp(id);
+                return Ok(MessageProvider.GetContent("MSG33", id));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+        [HttpPost("enable-employee/{id}")]
+        [Authorize]
+        public async Task<IActionResult> EnableEmployee(int id)
+        {
+            try
+            {
+                var emp = await _service.EnableEmp(id);
+                return Ok(MessageProvider.GetContent("MSG34", id));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+        [HttpDelete("force-delete-employee/{id}")]
+        [Authorize]
+        public async Task<IActionResult> DeleteEmployee(int id)
+        {
+            try
+            {
+                var emp = await _service.ForceDeleteEmp(id);
+                return Ok(MessageProvider.GetContent("MSG35", id));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+
+    }
+}

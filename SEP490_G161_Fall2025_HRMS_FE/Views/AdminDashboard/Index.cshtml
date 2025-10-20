@@ -1,0 +1,175 @@
+﻿@{
+    ViewData["Title"] = "Admin Dashboard";
+    Layout = "_Layout_Admin";
+}
+}
+
+<!-- === DASHBOARD CONTENT === -->
+<div class="row g-3 mb-3">
+    <div class="col-sm-6 col-md-4 col-xl-2">
+        <div class="card card-ghost summary-card p-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small">Tổng nhân viên</div>
+                    <div class="fs-4 fw-bold" id="totalEmployees">512</div>
+                </div>
+                <div class="text-end"><i class="fa fa-users fa-2x text-primary"></i></div>
+            </div>
+            <div class="small text-success mt-2">+2.3% so với tháng trước</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-md-4 col-xl-2">
+        <div class="card card-ghost summary-card p-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small">Đang nghỉ phép</div>
+                    <div class="fs-4 fw-bold" id="onLeave">14</div>
+                </div>
+                <div class="text-end"><i class="fa fa-plane-departure fa-2x text-info"></i></div>
+            </div>
+            <div class="small text-danger mt-2">+1.1% so với tháng trước</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-md-4 col-xl-2">
+        <div class="card card-ghost summary-card p-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small">Tuyển mới</div>
+                    <div class="fs-4 fw-bold">6</div>
+                </div>
+                <div class="text-end"><i class="fa fa-user-plus fa-2x text-success"></i></div>
+            </div>
+            <div class="small text-success mt-2">Ổn định</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-md-4 col-xl-2">
+        <div class="card card-ghost summary-card p-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small">Tổng phòng ban</div>
+                    <div class="fs-4 fw-bold">8</div>
+                </div>
+                <div class="text-end"><i class="fa fa-building fa-2x text-warning"></i></div>
+            </div>
+            <div class="small text-muted mt-2">Không thay đổi</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-md-4 col-xl-2">
+        <div class="card card-ghost summary-card p-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small">Báo cáo trễ</div>
+                    <div class="fs-4 fw-bold text-danger">5</div>
+                </div>
+                <div class="text-end"><i class="fa fa-clock fa-2x text-danger"></i></div>
+            </div>
+            <div class="small text-danger mt-2">Cần xử lý</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="card card-ghost p-3">
+            <div class="fw-semibold mb-2">Cơ cấu nhân sự theo phòng ban</div>
+            <div class="chart-box"><canvas id="deptPie"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card card-ghost p-3">
+            <div class="fw-semibold mb-2">Chi phí lương 12 tháng</div>
+            <div class="chart-box"><canvas id="payrollBar"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<div class="card card-ghost p-3">
+    <div class="fw-semibold mb-2">Top nhân viên nghỉ phép</div>
+    <div class="table-wrap">
+        <table class="table table-sm align-middle" id="tableTopLeave">
+            <thead class="table-light">
+                <tr>
+                    <th>Tên nhân viên</th>
+                    <th>Phòng ban</th>
+                    <th>Số ngày nghỉ</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>Nguyễn A</td><td>Kinh doanh</td><td>6</td></tr>
+                <tr><td>Trần B</td><td>IT</td><td>5</td></tr>
+                <tr><td>Lê C</td><td>Kế toán</td><td>5</td></tr>
+                <tr><td>Phạm D</td><td>Nhân sự</td><td>4</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // === Chart data ===
+        const deptData = {
+            labels: ['Kinh doanh', 'IT', 'Nhân sự', 'Kế toán', 'Marketing'],
+            datasets: [{
+                data: [120, 90, 70, 50, 82],
+                backgroundColor: ['#3B82F6','#10B981','#F59E0B','#EF4444','#8B5CF6']
+            }]
+        };
+        const payrollData = {
+            labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+            datasets: [{
+                label: 'Chi phí (triệu VND)',
+                data: [250,280,260,300,320,310,330,340,350,360,370,380],
+                backgroundColor:'rgba(59,130,246,0.15)',
+                borderColor:'#3B82F6',
+                tension:0.2,
+                fill:true
+            }]
+        };
+
+        new Chart(document.getElementById('deptPie'), {
+            type: 'pie',
+            data: deptData,
+            options: { plugins: { legend: { position: 'bottom' } } }
+        });
+
+        new Chart(document.getElementById('payrollBar'), {
+            type: 'bar',
+            data: payrollData,
+            options: { scales: { y: { beginAtZero: true } } }
+        });
+
+        // === Export CSV ===
+        document.getElementById('exportCSV').addEventListener('click', () => {
+            const rows = [['Tên','Phòng','Ngày nghỉ'],
+                          ['Nguyễn A','Kinh doanh',6],
+                          ['Trần B','IT',5],
+                          ['Lê C','Kế toán',5],
+                          ['Phạm D','Nhân sự',4]];
+            const csv = rows.map(r=>r.map(c=>`"${c}"`).join(',')).join('\n');
+            const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'report.csv';
+            a.click();
+        });
+
+        // === Export PDF ===
+        document.getElementById('exportPDF').addEventListener('click', async () => {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({orientation:'landscape'});
+            doc.setFontSize(14);
+            doc.text('Báo cáo HRMS - Tóm tắt',14,20);
+            doc.text('Tổng nhân viên: ' + document.getElementById('totalEmployees').innerText,14,36);
+            doc.text('Đang nghỉ: ' + document.getElementById('onLeave').innerText,14,46);
+            doc.save('hrms_summary.pdf');
+        });
+
+        // === Quick search ===
+        document.getElementById('qsearch').addEventListener('input', e => {
+            const q = e.target.value.toLowerCase();
+            document.querySelectorAll('#tableTopLeave tbody tr').forEach(tr=>{
+                tr.style.display = tr.innerText.toLowerCase().includes(q)?'':'none';
+            });
+        });
+    </script>
+}

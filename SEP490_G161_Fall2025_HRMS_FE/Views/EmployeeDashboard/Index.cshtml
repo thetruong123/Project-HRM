@@ -1,0 +1,98 @@
+﻿@{
+    ViewData["Title"] = "Employee Dashboard";
+    Layout = "_Layout_Employee";
+}
+
+<div class="container-fluid">
+    <!-- Hàng thống kê -->
+    <div class="row g-3">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0">
+                <div class="card-body text-center">
+                    <i class="bi bi-person-badge text-primary fs-3"></i>
+                    <h6 class="mt-2">Hồ sơ hoàn thiện</h6>
+                    <h3>90%</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0">
+                <div class="card-body text-center">
+                    <i class="bi bi-cash-coin text-success fs-3"></i>
+                    <h6 class="mt-2">Lương tháng này</h6>
+                    <h3>25.000.000đ</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0">
+                <div class="card-body text-center">
+                    <i class="bi bi-calendar2-check text-warning fs-3"></i>
+                    <h6 class="mt-2">Ngày nghỉ còn lại</h6>
+                    <h3>5 ngày</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0">
+                <div class="card-body text-center">
+                    <i class="bi bi-graph-up-arrow text-danger fs-3"></i>
+                    <h6 class="mt-2">Hiệu suất tháng</h6>
+                    <h3>85%</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Biểu đồ hiệu suất -->
+    <div class="row mt-4">
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white">
+                    <strong>Hiệu suất làm việc</strong>
+                </div>
+                <div class="card-body">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Thông báo mới -->
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white">
+                    <strong>Thông báo gần đây</strong>
+                </div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item">🎉 Thưởng quý III đã được cập nhật.</li>
+                    <li class="list-group-item">📅 Công ty tổ chức teambuilding ngày 20/10.</li>
+                    <li class="list-group-item">🧾 Vui lòng hoàn thiện thông tin thuế TNCN.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const ctx = document.getElementById('performanceChart');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Th1', 'Th2', 'Th3', 'Th4', 'Th5', 'Th6'],
+                datasets: [{
+                    label: 'Hiệu suất (%)',
+                    data: [75, 80, 78, 85, 90, 88],
+                    borderWidth: 2,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                scales: {
+                    y: { beginAtZero: true, max: 100 }
+                }
+            }
+        });
+    </script>
+}

@@ -11,26 +11,29 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class UsersController : Controller
+    public class UsersController : ControllerBase
     {
         private readonly IUserRepository _service;
+        
         public UsersController(IUserRepository service)
         {
             _service = service;
         }
-        [HttpGet("login")]
-        public async Task<IActionResult> Login(string email, string password)
+        [HttpPost("login")]
+      
+        public async Task<IActionResult> Login([FromForm] string email, [FromForm] string password)
         {
-            if(email == null || password == null)
+            if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
             {
                 return BadRequest(MessageProvider.GetContent("MSG01"));
             }
-            var user = _service.Login(email, password);
+
+            var user = await _service.Login(email, password);
             if (user == null)
             {
                 return Unauthorized(MessageProvider.GetContent("MSG02"));
             }
-            
+
             var claims = new List<Claim>
                 {
                     new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
@@ -39,29 +42,29 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     new Claim(ClaimTypes.Role, user.Roles.FirstOrDefault()?.Name ?? "")
                 };
 
-            var claimsIdentity = new ClaimsIdentity(
-                claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            
-            await HttpContext.SignInAsync(
-                CookieAuthenticationDefaults.AuthenticationScheme,
-                new ClaimsPrincipal(claimsIdentity),
-                new AuthenticationProperties
-                {
-                    IsPersistent = true,
-                    ExpiresUtc = DateTime.UtcNow.AddHours(2)
-                });
+             var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(claimsIdentity));
 
-            return Ok();
+             return Ok(new UserDto
+                {
+                    UserId = user.UserId,
+                    Username = user.Username,
+                    Email = user.Email,
+                    RoleName = user.Roles.FirstOrDefault()?.Name ?? "",
+                    CreatedAt = user.CreatedAt,
+                    Status = user.Status                
+                });
         }
+
         [HttpPost("logout")]
         [Authorize]
         public async Task<IActionResult> Logout()
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Ok(new { message = MessageProvider.GetContent("MSG09") });
-        }        
-        [HttpPost("add-new-user")]
+        }
         [Authorize(Roles = "Admin")]
+        [HttpPost("add-new-user")]
         public async Task<IActionResult> AddNewUser(string username, string password,string email = null)
         {
             if (username == null || password == null)
@@ -70,7 +73,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
             try
             {
-                _service.AddNewUser(username, password,email);
+                await _service.AddNewUser(username, password,email);
                 return Ok(MessageProvider.GetContent("MSG03"));
             }
             catch (Exception ex)
@@ -83,9 +86,9 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         public async Task<IActionResult> SetRole(int userId, int roleId)
         {
             try
-            {
-                _service.SetRole(userId, roleId);
-                return Ok(MessageProvider.GetContent("MSG08"));
+            { 
+                await _service.SetRole(userId, roleId);
+                return Ok(MessageProvider.GetContent("MSG08",userId));
             }
             catch (Exception ex)
             {
