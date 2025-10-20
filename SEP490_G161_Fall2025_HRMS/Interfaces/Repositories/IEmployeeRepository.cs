@@ -4,13 +4,13 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
 {
     public interface IEmployeeRepository
     {
-        Task<Employee?> GetEmployeeById(int EmpId);
+        Task<Employee?> GetEmployeeById(Guid EmpId);
         Task AddNewEmp(Employee emp);
         Task<List<Employee>> GetAllEmployees();
-        Task UpdateEmp(int empId, Employee emp);
-        Task<Employee?> ForceDeleteEmp(int empId);
-        Task<Employee?> DisableEmp(int empId);
-        Task<Employee?> EnableEmp(int empId);
+        Task UpdateEmp(Guid empId, Employee emp);
+        Task<Employee?> ForceDeleteEmp(Guid empId);
+        Task<Employee?> DisableEmp(Guid empId);
+        Task<Employee?> EnableEmp(Guid empId);
         Task<bool> VerifyFaceAsync(string empNo, string imagePath);
         Task<bool> RegisterFaceAsync(string empNo, string imagePath);
     }

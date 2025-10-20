@@ -422,6 +422,62 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.ToTable("Leaves");
                 });
 
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Notifications", b =>
+                {
+                    b.Property<int>("NotiId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("NotiId"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreateAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(getdate())");
+
+                    b.Property<int?>("DeptId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Prority")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("ReceiverId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SenderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("UpdateAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("NotiId")
+                        .HasName("PK__Notifications");
+
+                    b.HasIndex("DeptId");
+
+                    b.HasIndex("ReceiverId");
+
+                    b.HasIndex("SenderId");
+
+                    b.ToTable("Notifications");
+                });
+
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.OvertimeRecord", b =>
                 {
                     b.Property<int>("RecordId")
@@ -1024,6 +1080,34 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Navigation("Emp");
                 });
 
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Notifications", b =>
+                {
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", "Department")
+                        .WithMany("Notifications")
+                        .HasForeignKey("DeptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("FK_Notifications_Department");
+
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Receiver")
+                        .WithMany("NotificationsReceived")
+                        .HasForeignKey("ReceiverId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Notifications_Receiver");
+
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Sender")
+                        .WithMany("NotificationsSent")
+                        .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Notifications_Sender");
+
+                    b.Navigation("Department");
+
+                    b.Navigation("Receiver");
+
+                    b.Navigation("Sender");
+                });
+
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.OvertimeRecord", b =>
                 {
                     b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Emp")
@@ -1162,6 +1246,8 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Navigation("Employees");
 
                     b.Navigation("InverseParent");
+
+                    b.Navigation("Notifications");
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Employee", b =>
@@ -1181,6 +1267,10 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Navigation("LeafApprovers");
 
                     b.Navigation("LeafEmps");
+
+                    b.Navigation("NotificationsReceived");
+
+                    b.Navigation("NotificationsSent");
 
                     b.Navigation("OvertimeRecords");
 
