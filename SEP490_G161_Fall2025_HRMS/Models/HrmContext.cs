@@ -23,13 +23,11 @@ public partial class HrmContext : DbContext
 
     public virtual DbSet<Employee> Employees { get; set; }
 
-    public virtual DbSet<EmployeeKpi> EmployeeKpis { get; set; }
 
     public virtual DbSet<HelpDeskLog> HelpDeskLogs { get; set; }
 
     public virtual DbSet<HelpDeskTicket> HelpDeskTickets { get; set; }
 
-    public virtual DbSet<Kpi> Kpis { get; set; }
 
     public virtual DbSet<Leaf> Leaves { get; set; }
 
@@ -48,6 +46,7 @@ public partial class HrmContext : DbContext
     public virtual DbSet<Reward> Rewards { get; set; }
 
     public virtual DbSet<Role> Roles { get; set; }
+    public virtual DbSet<Resource> Resources { get; set; }
 
     public virtual DbSet<Training> Trainings { get; set; }
 
@@ -140,31 +139,6 @@ public partial class HrmContext : DbContext
                 .HasConstraintName("FK__Employees__UserI__398D8EEE");
         });
 
-        modelBuilder.Entity<EmployeeKpi>(entity =>
-        {
-            entity.HasKey(e => new { e.EmpId, e.Kpiid, e.PeriodStart, e.PeriodEnd }).HasName("PK__Employee__ACB4657B9C166F3B");
-
-            entity.ToTable("EmployeeKPIs");
-
-            entity.Property(e => e.EmpId).HasColumnName("EmpID");
-            entity.Property(e => e.Kpiid).HasColumnName("KPIID");
-            entity.Property(e => e.Achieved).HasColumnType("decimal(18, 2)");
-            entity.Property(e => e.Target).HasColumnType("decimal(18, 2)");
-
-            entity.HasOne(d => d.Emp).WithMany(p => p.EmployeeKpiEmps)
-                .HasForeignKey(d => d.EmpId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__EmployeeK__EmpID__5629CD9C");
-
-            entity.HasOne(d => d.Kpi).WithMany(p => p.EmployeeKpis)
-                .HasForeignKey(d => d.Kpiid)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__EmployeeK__KPIID__571DF1D5");
-
-            entity.HasOne(d => d.ReviewedByNavigation).WithMany(p => p.EmployeeKpiReviewedByNavigations)
-                .HasForeignKey(d => d.ReviewedBy)
-                .HasConstraintName("FK__EmployeeK__Revie__5812160E");
-        });
 
         modelBuilder.Entity<HelpDeskLog>(entity =>
         {
@@ -213,17 +187,6 @@ public partial class HrmContext : DbContext
                 .HasConstraintName("FK__HelpDeskT__ITHan__75A278F5");
         });
 
-        modelBuilder.Entity<Kpi>(entity =>
-        {
-            entity.HasKey(e => e.Kpiid).HasName("PK__KPIs__72E692819E07266E");
-
-            entity.ToTable("KPIs");
-
-            entity.Property(e => e.Kpiid).HasColumnName("KPIID");
-            entity.Property(e => e.Description).HasMaxLength(500);
-            entity.Property(e => e.Name).HasMaxLength(200);
-            entity.Property(e => e.TargetType).HasMaxLength(100);
-        });
 
         modelBuilder.Entity<Leaf>(entity =>
         {
@@ -354,15 +317,21 @@ public partial class HrmContext : DbContext
 
         modelBuilder.Entity<Permission>(entity =>
         {
-            entity.HasKey(e => e.PermissionId).HasName("PK__Permissi__EFA6FB0F82DC4379");
+            entity.HasKey(e => e.PermissionId);
+            entity.Property(e => e.Action).HasMaxLength(50);
+            entity.HasIndex(e => new { e.ResourceId, e.Action }).IsUnique();
 
-            entity.HasIndex(e => e.Code, "UQ__Permissi__A25C5AA702D58675").IsUnique();
-
-            entity.Property(e => e.PermissionId).HasColumnName("PermissionID");
-            entity.Property(e => e.Code).HasMaxLength(50);
-            entity.Property(e => e.Name).HasMaxLength(150);
+            entity.HasOne(d => d.Resource)
+                .WithMany(p => p.Permissions)
+                .HasForeignKey(d => d.ResourceId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
+        modelBuilder.Entity<Resource>(entity =>
+        {
+            entity.HasKey(e => e.ResourceId);
+            entity.Property(e => e.ResourceName).HasMaxLength(100);
+        });
         modelBuilder.Entity<Reward>(entity =>
         {
             entity.HasKey(e => e.RewardId).HasName("PK__Rewards__8250159947F9D3D7");
@@ -386,35 +355,23 @@ public partial class HrmContext : DbContext
                 .HasConstraintName("FK__Rewards__EmpID__7D439ABD");
         });
 
-        modelBuilder.Entity<Role>(entity =>
-        {
-            entity.HasKey(e => e.RoleId).HasName("PK__Roles__8AFACE3AE24DC5B3");
 
-            entity.HasIndex(e => e.Name, "UQ__Roles__737584F60D6558F5").IsUnique();
-
-            entity.Property(e => e.RoleId).HasColumnName("RoleID");
-            entity.Property(e => e.Description).HasMaxLength(255);
-            entity.Property(e => e.Name).HasMaxLength(100);
-
-            entity.HasMany(d => d.Permissions).WithMany(p => p.Roles)
-                .UsingEntity<Dictionary<string, object>>(
-                    "RolePermission",
-                    r => r.HasOne<Permission>().WithMany()
-                        .HasForeignKey("PermissionId")
-                        .OnDelete(DeleteBehavior.ClientSetNull)
-                        .HasConstraintName("FK__RolePermi__Permi__32E0915F"),
-                    l => l.HasOne<Role>().WithMany()
-                        .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.ClientSetNull)
-                        .HasConstraintName("FK__RolePermi__RoleI__31EC6D26"),
-                    j =>
-                    {
-                        j.HasKey("RoleId", "PermissionId").HasName("PK__RolePerm__6400A18A2D3E5C19");
-                        j.ToTable("RolePermissions");
-                        j.IndexerProperty<int>("RoleId").HasColumnName("RoleID");
-                        j.IndexerProperty<int>("PermissionId").HasColumnName("PermissionID");
-                    });
-        });
+        modelBuilder.Entity<Role>()
+            .HasMany(d => d.Permissions)
+            .WithMany(p => p.Roles)
+            .UsingEntity<Dictionary<string, object>>(
+                "RolePermission",
+                r => r.HasOne<Permission>().WithMany()
+                    .HasForeignKey("PermissionId")
+                    .OnDelete(DeleteBehavior.ClientSetNull),
+                l => l.HasOne<Role>().WithMany()
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.ClientSetNull),
+                j =>
+                {
+                    j.HasKey("RoleId", "PermissionId");
+                    j.ToTable("RolePermissions");
+                });
 
         modelBuilder.Entity<Training>(entity =>
         {

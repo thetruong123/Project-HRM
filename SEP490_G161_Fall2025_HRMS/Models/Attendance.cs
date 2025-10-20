@@ -7,7 +7,7 @@ public partial class Attendance
 {
     public int AttId { get; set; }
 
-    public int? EmpId { get; set; }
+    public Guid? EmpId { get; set; }
 
     public DateOnly? AttDate { get; set; }
 

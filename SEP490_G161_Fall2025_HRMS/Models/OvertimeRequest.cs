@@ -7,7 +7,7 @@ public partial class OvertimeRequest
 {
     public int Otid { get; set; }
 
-    public int? EmpId { get; set; }
+    public Guid? EmpId { get; set; }
 
     public DateOnly? RequestDate { get; set; }
 
@@ -19,7 +19,7 @@ public partial class OvertimeRequest
 
     public string? Status { get; set; }
 
-    public int? ApproverId { get; set; }
+    public Guid? ApproverId { get; set; }
 
     public DateTime? ApprovedAt { get; set; }
 

@@ -14,18 +14,20 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         {
             _context = context;
         }
-        // Add methods for CRUD operations here
-        public User? Login([Required] string email, [Required] string password)
+
+        public async Task<User?> Login([Required] string email, [Required] string password)
         {
             var passwordHash = HashPasswordSHA512(password);
-            return _context.Users.Include(u => u.Roles)
-                .FirstOrDefault(u => u.Email == email && u.PasswordHash == passwordHash);
+            return await _context.Users
+                .Include(u => u.Roles)
+                .FirstOrDefaultAsync(u => u.Email == email && u.PasswordHash == passwordHash);
         }
-        public void AddNewUser([Required]string username, [Required] string password,string email)
+
+        public async Task AddNewUser([Required] string username, [Required] string password, string email)
         {
             try
             {
-                if (Exist(username))
+                if (await Exist(username))
                 {
                     throw new Exception(MessageProvider.GetContent("MSG04"));
                 }
@@ -33,9 +35,8 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 {
                     throw new Exception(MessageProvider.GetContent("MSG05"));
                 }
-                var defaultRole = _context.Roles.FirstOrDefault(r => r.Name == "Employee");
-                //Defalt = username + gmail.com
-                if(email == null)
+                var defaultRole = await _context.Roles.FirstOrDefaultAsync(r => r.Name == "Employee");
+                if (email == null)
                 {
                     email = username + "@gmail.com";
                 }
@@ -48,45 +49,57 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     CreatedAt = DateTime.Now,
                     Roles = new List<Role> { defaultRole }
                 };
-                _context.Users.Add(newUser);
-                _context.SaveChanges();
+                await _context.Users.AddAsync(newUser);
+                await _context.SaveChangesAsync();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw new Exception("");
             }
-            
         }
-        public bool Exist(string username)
+        public async Task<bool> Exist(string username)
         {
-            return _context.Users.Any(u => u.Username == username);
+            return await _context.Users.AnyAsync(u => u.Username == username);
         }
-        public void SetRole(int userId, int roleId)
+        public async Task SetRole(int userId, int roleId)
         {
-            var user = _context.Users.FirstOrDefault(u => u.UserId == userId);
+            var user = await _context.Users.Include(u => u.Roles).FirstOrDefaultAsync(u => u.UserId == userId);
             if (user == null)
             {
-                throw new Exception(MessageProvider.GetContent("MSG06"));
+                throw new Exception(MessageProvider.GetContent("MSG06",userId));
             }
-            var newRole = _context.Roles.FirstOrDefault(r => r.RoleId == roleId);
+            var newRole = await _context.Roles.FirstOrDefaultAsync(r => r.RoleId == roleId);
             if (newRole == null)
             {
-                throw new Exception(MessageProvider.GetContent("MSG07"));
+                throw new Exception(MessageProvider.GetContent("MSG07",roleId));
             }
             try
             {
                 user.Roles.Clear();
                 user.Roles.Add(newRole);
-                _context.SaveChanges();
-
+                await _context.SaveChangesAsync();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw new Exception("");
             }
         }
 
-        //SHA-512 Standard Encryption
+        public async Task<User?> GetUserById(int? userId)
+        {
+            if(userId == null)
+            {
+                throw new Exception(MessageProvider.GetContent("MSG14"));
+            }
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == userId);
+            if (user == null)
+            {
+                throw new Exception(MessageProvider.GetContent("MSG06",userId));
+            }
+            return user;
+        }
+
+        // SHA-512 Standard Encryption
         private string HashPasswordSHA512(string password)
         {
             using var sha512 = System.Security.Cryptography.SHA512.Create();
@@ -94,14 +107,9 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             var hashBytes = sha512.ComputeHash(bytes);
             return Convert.ToBase64String(hashBytes);
         }
+
         private bool IsValidPassword(string password)
         {
-            //Rule:
-            // (?=.*[A-Z]) - Must contain at least one uppercase letter (A–Z).
-            // (?=.*[a-z]) — Must contain at least one lowercase letter (a–z).
-            // (?=.*\d) — Must contain at least one digit (0–9).
-            // (?=.*[\W_]) — Must contain at least one special character (\W = non-alphanumeric, _ also counts).
-            //.{ 8,} — String must be at least 8 characters long(any character is valid).
             return Regex.IsMatch(password, @"^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[\W_]).{8,}$");
         }
     }

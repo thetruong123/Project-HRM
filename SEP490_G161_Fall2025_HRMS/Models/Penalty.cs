@@ -7,7 +7,7 @@ public partial class Penalty
 {
     public int PenaltyId { get; set; }
 
-    public int? EmpId { get; set; }
+    public Guid? EmpId { get; set; }
 
     public string Title { get; set; } = null!;
 
@@ -17,7 +17,7 @@ public partial class Penalty
 
     public DateOnly? PenaltyDate { get; set; }
 
-    public int? ApprovedBy { get; set; }
+    public Guid? ApprovedBy { get; set; }
 
     public DateTime? CreatedAt { get; set; }
 

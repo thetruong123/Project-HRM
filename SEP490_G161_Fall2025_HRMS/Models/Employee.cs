@@ -5,7 +5,7 @@ namespace SEP490_G161_Fall2025_HRMS.Models;
 
 public partial class Employee
 {
-    public int EmpId { get; set; }
+    public Guid EmpId { get; set; }
 
     public int? UserId { get; set; }
 
@@ -18,12 +18,14 @@ public partial class Employee
     public DateOnly? Dob { get; set; }
 
     public string? Gender { get; set; }
+    public string? PhotoUrl { get; set; }
+    public byte[]? FaceEmbedding { get; set; }// vector 512 chiều (ArcFace)
 
     public int? DeptId { get; set; }
 
     public string? Position { get; set; }
 
-    public int? ManagerId { get; set; }
+    public Guid? ManagerId { get; set; }
 
     public DateOnly? HireDate { get; set; }
 
@@ -34,10 +36,6 @@ public partial class Employee
     public virtual ICollection<Department> Departments { get; set; } = new List<Department>();
 
     public virtual Department? Dept { get; set; }
-
-    public virtual ICollection<EmployeeKpi> EmployeeKpiEmps { get; set; } = new List<EmployeeKpi>();
-
-    public virtual ICollection<EmployeeKpi> EmployeeKpiReviewedByNavigations { get; set; } = new List<EmployeeKpi>();
 
     public virtual ICollection<HelpDeskLog> HelpDeskLogs { get; set; } = new List<HelpDeskLog>();
 
