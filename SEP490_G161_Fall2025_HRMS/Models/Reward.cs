@@ -7,7 +7,7 @@ public partial class Reward
 {
     public int RewardId { get; set; }
 
-    public int? EmpId { get; set; }
+    public Guid? EmpId { get; set; }
 
     public string Title { get; set; } = null!;
 
@@ -17,7 +17,7 @@ public partial class Reward
 
     public DateOnly? RewardDate { get; set; }
 
-    public int? ApprovedBy { get; set; }
+    public Guid? ApprovedBy { get; set; }
 
     public DateTime? CreatedAt { get; set; }
 

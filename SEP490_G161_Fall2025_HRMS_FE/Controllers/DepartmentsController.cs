@@ -27,7 +27,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             try
             {
                 // Lấy tất cả phòng ban
-                var response = await client.GetAsync("api/Departments");
+                var response = await client.GetAsync("api/Departments/list-department");
                 if (response.IsSuccessStatusCode)
                 {
                     var json = await response.Content.ReadAsStringAsync();
@@ -67,7 +67,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                     data.Add("parentId", parentId.Value.ToString());
 
                 var content = new FormUrlEncodedContent(data);
-                var response = await client.PostAsync("api/departments/add", content);
+                var response = await client.PostAsync("api/departments/add-new-department", content);
 
                 if (response.IsSuccessStatusCode)
                     TempData["Success"] = "Thêm phòng ban thành công!";

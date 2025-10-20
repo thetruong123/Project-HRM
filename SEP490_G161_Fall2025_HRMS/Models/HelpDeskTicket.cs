@@ -7,7 +7,7 @@ public partial class HelpDeskTicket
 {
     public int TicketId { get; set; }
 
-    public int? EmpId { get; set; }
+    public Guid? EmpId { get; set; }
 
     public string Title { get; set; } = null!;
 
@@ -19,7 +19,7 @@ public partial class HelpDeskTicket
 
     public DateTime? UpdatedAt { get; set; }
 
-    public int? IthandlerId { get; set; }
+    public Guid? IthandlerId { get; set; }
 
     public virtual Employee? Emp { get; set; }
 

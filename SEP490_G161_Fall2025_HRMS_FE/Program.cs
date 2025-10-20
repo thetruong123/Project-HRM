@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Builder;
+﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -17,7 +18,12 @@ namespace SEP490_G161_Fall2025_HRMS_FE
 
             // Cho phép sử dụng IHttpClientFactory (bắt buộc nếu dùng HttpClient)
             builder.Services.AddHttpClient();
-
+            builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+                .AddCookie(options =>
+                {
+                    options.LoginPath = "/Account/Login";
+                    options.AccessDeniedPath = "/Account/AccessDenied";
+                });
             // Cho phép dùng Session để lưu thông tin đăng nhập
             builder.Services.AddSession(options =>
             {
@@ -44,7 +50,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE
 
             // Kích hoạt session
             app.UseSession();
-
+            app.UseAuthentication();
             // Cho phép xác thực/ủy quyền (nếu có)
             app.UseAuthorization();
 

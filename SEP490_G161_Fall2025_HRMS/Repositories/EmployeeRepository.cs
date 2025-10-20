@@ -19,7 +19,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         // Add methods for CRUD operations here
         public async Task<Employee?> GetEmployeeById(int EmpId)
         {
-            var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId == EmpId);
+            var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(EmpId));
             if (emp == null)
                 throw new Exception(MessageProvider.GetContent("MSG18", EmpId));
             return emp;
@@ -111,7 +111,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         public async Task UpdateEmp(int empId, Employee emp)
         {
             bool hasChanges = false;
-            var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId == empId);
+            var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(empId));
             if (existingEmp == null)
                 throw new Exception(MessageProvider.GetContent("MSG18",empId));
             if (emp.FirstName != null && emp.FirstName != existingEmp.FirstName)
@@ -140,7 +140,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         }
         public async Task<Employee?> ForceDeleteEmp(int empId)
         {
-            var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId == empId);
+            var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(empId));
             if (existingEmp == null)
                 throw new Exception(MessageProvider.GetContent("MSG18", empId));
             _context.Employees.Remove(existingEmp);
@@ -149,7 +149,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         }
         public async Task<Employee?> DisableEmp(int empId)
         {
-            var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId == empId);
+            var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(empId));
             if (existingEmp == null)
                 throw new Exception(MessageProvider.GetContent("MSG18", empId));
             existingEmp.Status = "Inactive";
@@ -159,7 +159,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         }
         public async Task<Employee?> EnableEmp(int empId)
         {
-            var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId == empId);
+            var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(empId));
             if (existingEmp == null)
                 throw new Exception(MessageProvider.GetContent("MSG18", empId));
             existingEmp.Status = "Active";
@@ -176,7 +176,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             var dbVec = System.Text.Json.JsonSerializer.Deserialize<float[]>(System.Text.Encoding.UTF8.GetString(emp.FaceEmbedding));
 
             float sim = CosineSimilarity(liveVec, dbVec);
-            return sim >= 0.4f; // threshold tuỳ chỉnh
+            return sim >= 0.85f; // threshold tuỳ chỉnh
         }
         public async Task<bool> RegisterFaceAsync(string empNo, string imagePath)
         {

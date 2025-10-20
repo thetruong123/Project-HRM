@@ -7,7 +7,7 @@ public partial class Leaf
 {
     public int LeaveId { get; set; }
 
-    public int? EmpId { get; set; }
+    public Guid? EmpId { get; set; }
 
     public string? Type { get; set; }
 
@@ -19,7 +19,7 @@ public partial class Leaf
 
     public string? Status { get; set; }
 
-    public int? ApproverId { get; set; }
+    public Guid? ApproverId { get; set; }
 
     public DateTime? RequestedAt { get; set; }
 
