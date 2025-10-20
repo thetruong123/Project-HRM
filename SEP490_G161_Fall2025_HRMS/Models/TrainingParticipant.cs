@@ -7,7 +7,7 @@ public partial class TrainingParticipant
 {
     public int TrainingId { get; set; }
 
-    public int EmpId { get; set; }
+    public Guid EmpId { get; set; }
 
     public string? Status { get; set; }
 

@@ -7,7 +7,7 @@ public partial class Payroll
 {
     public int PayrollId { get; set; }
 
-    public int? EmpId { get; set; }
+    public Guid? EmpId { get; set; }
 
     public DateOnly? PeriodStart { get; set; }
 

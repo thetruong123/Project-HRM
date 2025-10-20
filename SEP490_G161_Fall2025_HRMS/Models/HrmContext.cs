@@ -23,13 +23,11 @@ public partial class HrmContext : DbContext
 
     public virtual DbSet<Employee> Employees { get; set; }
 
-    public virtual DbSet<EmployeeKpi> EmployeeKpis { get; set; }
 
     public virtual DbSet<HelpDeskLog> HelpDeskLogs { get; set; }
 
     public virtual DbSet<HelpDeskTicket> HelpDeskTickets { get; set; }
 
-    public virtual DbSet<Kpi> Kpis { get; set; }
 
     public virtual DbSet<Leaf> Leaves { get; set; }
 
@@ -141,31 +139,6 @@ public partial class HrmContext : DbContext
                 .HasConstraintName("FK__Employees__UserI__398D8EEE");
         });
 
-        modelBuilder.Entity<EmployeeKpi>(entity =>
-        {
-            entity.HasKey(e => new { e.EmpId, e.Kpiid, e.PeriodStart, e.PeriodEnd }).HasName("PK__Employee__ACB4657B9C166F3B");
-
-            entity.ToTable("EmployeeKPIs");
-
-            entity.Property(e => e.EmpId).HasColumnName("EmpID");
-            entity.Property(e => e.Kpiid).HasColumnName("KPIID");
-            entity.Property(e => e.Achieved).HasColumnType("decimal(18, 2)");
-            entity.Property(e => e.Target).HasColumnType("decimal(18, 2)");
-
-            entity.HasOne(d => d.Emp).WithMany(p => p.EmployeeKpiEmps)
-                .HasForeignKey(d => d.EmpId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__EmployeeK__EmpID__5629CD9C");
-
-            entity.HasOne(d => d.Kpi).WithMany(p => p.EmployeeKpis)
-                .HasForeignKey(d => d.Kpiid)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__EmployeeK__KPIID__571DF1D5");
-
-            entity.HasOne(d => d.ReviewedByNavigation).WithMany(p => p.EmployeeKpiReviewedByNavigations)
-                .HasForeignKey(d => d.ReviewedBy)
-                .HasConstraintName("FK__EmployeeK__Revie__5812160E");
-        });
 
         modelBuilder.Entity<HelpDeskLog>(entity =>
         {
@@ -214,17 +187,6 @@ public partial class HrmContext : DbContext
                 .HasConstraintName("FK__HelpDeskT__ITHan__75A278F5");
         });
 
-        modelBuilder.Entity<Kpi>(entity =>
-        {
-            entity.HasKey(e => e.Kpiid).HasName("PK__KPIs__72E692819E07266E");
-
-            entity.ToTable("KPIs");
-
-            entity.Property(e => e.Kpiid).HasColumnName("KPIID");
-            entity.Property(e => e.Description).HasMaxLength(500);
-            entity.Property(e => e.Name).HasMaxLength(200);
-            entity.Property(e => e.TargetType).HasMaxLength(100);
-        });
 
         modelBuilder.Entity<Leaf>(entity =>
         {

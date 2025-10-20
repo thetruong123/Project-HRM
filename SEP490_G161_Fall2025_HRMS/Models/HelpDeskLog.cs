@@ -9,7 +9,7 @@ public partial class HelpDeskLog
 
     public int? TicketId { get; set; }
 
-    public int? ChangedBy { get; set; }
+    public Guid? ChangedBy { get; set; }
 
     public string? OldStatus { get; set; }
 

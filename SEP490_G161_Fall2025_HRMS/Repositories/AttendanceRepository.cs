@@ -32,7 +32,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             foreach (var emp in employees)
             {
                 bool exists = await _context.Attendances
-                    .AnyAsync(a => a.EmpId == emp.EmpId && a.AttDate == today);
+                    .AnyAsync(a => a.EmpId.Equals(emp.EmpId )&& a.AttDate == today);
 
                 if (!exists)
                 {

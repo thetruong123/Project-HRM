@@ -7,7 +7,7 @@ public partial class OvertimeRecord
 {
     public int RecordId { get; set; }
 
-    public int? EmpId { get; set; }
+    public Guid? EmpId { get; set; }
 
     public DateOnly? Otdate { get; set; }
 

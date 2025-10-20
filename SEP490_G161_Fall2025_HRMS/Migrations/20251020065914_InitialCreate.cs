@@ -26,21 +26,6 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "KPIs",
-                columns: table => new
-                {
-                    KPIID = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    Name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    TargetType = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK__KPIs__72E692819E07266E", x => x.KPIID);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "Resources",
                 columns: table => new
                 {
@@ -245,7 +230,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 {
                     AttID = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    EmpID = table.Column<int>(type: "int", nullable: true),
+                    EmpID = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     AttDate = table.Column<DateOnly>(type: "date", nullable: true),
                     CheckIn = table.Column<TimeOnly>(type: "time", nullable: true),
                     CheckOut = table.Column<TimeOnly>(type: "time", nullable: true),
@@ -264,8 +249,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     DeptID = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     Name = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
+                    Abbreviation = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     ParentID = table.Column<int>(type: "int", nullable: true),
-                    HeadEmpID = table.Column<int>(type: "int", nullable: true),
+                    HeadEmpID = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Status = table.Column<string>(type: "nvarchar(max)", nullable: false)
                 },
                 constraints: table =>
@@ -282,17 +268,18 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 name: "Employees",
                 columns: table => new
                 {
-                    EmpID = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
+                    EmpID = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     UserID = table.Column<int>(type: "int", nullable: true),
                     EmpNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     FirstName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     LastName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     DOB = table.Column<DateOnly>(type: "date", nullable: true),
                     Gender = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: true),
+                    PhotoUrl = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    FaceEmbedding = table.Column<byte[]>(type: "varbinary(max)", nullable: true),
                     DeptID = table.Column<int>(type: "int", nullable: true),
                     Position = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    ManagerID = table.Column<int>(type: "int", nullable: true),
+                    ManagerID = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     HireDate = table.Column<DateOnly>(type: "date", nullable: true),
                     Status = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true)
                 },
@@ -317,50 +304,18 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "EmployeeKPIs",
-                columns: table => new
-                {
-                    EmpID = table.Column<int>(type: "int", nullable: false),
-                    KPIID = table.Column<int>(type: "int", nullable: false),
-                    PeriodStart = table.Column<DateOnly>(type: "date", nullable: false),
-                    PeriodEnd = table.Column<DateOnly>(type: "date", nullable: false),
-                    Target = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
-                    Achieved = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
-                    ReviewedBy = table.Column<int>(type: "int", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK__Employee__ACB4657B9C166F3B", x => new { x.EmpID, x.KPIID, x.PeriodStart, x.PeriodEnd });
-                    table.ForeignKey(
-                        name: "FK__EmployeeK__EmpID__5629CD9C",
-                        column: x => x.EmpID,
-                        principalTable: "Employees",
-                        principalColumn: "EmpID");
-                    table.ForeignKey(
-                        name: "FK__EmployeeK__KPIID__571DF1D5",
-                        column: x => x.KPIID,
-                        principalTable: "KPIs",
-                        principalColumn: "KPIID");
-                    table.ForeignKey(
-                        name: "FK__EmployeeK__Revie__5812160E",
-                        column: x => x.ReviewedBy,
-                        principalTable: "Employees",
-                        principalColumn: "EmpID");
-                });
-
-            migrationBuilder.CreateTable(
                 name: "HelpDeskTickets",
                 columns: table => new
                 {
                     TicketID = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    EmpID = table.Column<int>(type: "int", nullable: true),
+                    EmpID = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Title = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     Description = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Status = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true, defaultValue: "Submitted"),
                     CreatedAt = table.Column<DateTime>(type: "datetime", nullable: true, defaultValueSql: "(getdate())"),
                     UpdatedAt = table.Column<DateTime>(type: "datetime", nullable: true),
-                    ITHandlerID = table.Column<int>(type: "int", nullable: true)
+                    ITHandlerID = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -383,13 +338,13 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 {
                     LeaveID = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    EmpID = table.Column<int>(type: "int", nullable: true),
+                    EmpID = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Type = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     StartDate = table.Column<DateOnly>(type: "date", nullable: true),
                     EndDate = table.Column<DateOnly>(type: "date", nullable: true),
                     Days = table.Column<decimal>(type: "decimal(5,2)", nullable: true),
                     Status = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    ApproverID = table.Column<int>(type: "int", nullable: true),
+                    ApproverID = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     RequestedAt = table.Column<DateTime>(type: "datetime", nullable: true, defaultValueSql: "(getdate())"),
                     DecidedAt = table.Column<DateTime>(type: "datetime", nullable: true)
                 },
@@ -414,13 +369,13 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 {
                     OTID = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    EmpID = table.Column<int>(type: "int", nullable: true),
+                    EmpID = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     RequestDate = table.Column<DateOnly>(type: "date", nullable: true, defaultValueSql: "(getdate())"),
                     OTDate = table.Column<DateOnly>(type: "date", nullable: false),
                     Hours = table.Column<decimal>(type: "decimal(5,2)", nullable: false),
                     Reason = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: true),
                     Status = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true, defaultValue: "Pending"),
-                    ApproverID = table.Column<int>(type: "int", nullable: true),
+                    ApproverID = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     ApprovedAt = table.Column<DateTime>(type: "datetime", nullable: true)
                 },
                 constraints: table =>
@@ -444,7 +399,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 {
                     PayrollID = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    EmpID = table.Column<int>(type: "int", nullable: true),
+                    EmpID = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     PeriodStart = table.Column<DateOnly>(type: "date", nullable: true),
                     PeriodEnd = table.Column<DateOnly>(type: "date", nullable: true),
                     Gross = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
@@ -468,12 +423,12 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 {
                     PenaltyID = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    EmpID = table.Column<int>(type: "int", nullable: true),
+                    EmpID = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Title = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
                     Amount = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
                     PenaltyDate = table.Column<DateOnly>(type: "date", nullable: true, defaultValueSql: "(getdate())"),
-                    ApprovedBy = table.Column<int>(type: "int", nullable: true),
+                    ApprovedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime", nullable: true, defaultValueSql: "(getdate())")
                 },
                 constraints: table =>
@@ -497,12 +452,12 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 {
                     RewardID = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    EmpID = table.Column<int>(type: "int", nullable: true),
+                    EmpID = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Title = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
                     Amount = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
                     RewardDate = table.Column<DateOnly>(type: "date", nullable: true, defaultValueSql: "(getdate())"),
-                    ApprovedBy = table.Column<int>(type: "int", nullable: true),
+                    ApprovedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime", nullable: true, defaultValueSql: "(getdate())")
                 },
                 constraints: table =>
@@ -525,7 +480,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 columns: table => new
                 {
                     TrainingID = table.Column<int>(type: "int", nullable: false),
-                    EmpID = table.Column<int>(type: "int", nullable: false),
+                    EmpID = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     Status = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     Score = table.Column<decimal>(type: "decimal(5,2)", nullable: true)
                 },
@@ -551,7 +506,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     LogID = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     TicketID = table.Column<int>(type: "int", nullable: true),
-                    ChangedBy = table.Column<int>(type: "int", nullable: true),
+                    ChangedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     OldStatus = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     NewStatus = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     ChangedAt = table.Column<DateTime>(type: "datetime", nullable: true, defaultValueSql: "(getdate())"),
@@ -578,7 +533,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 {
                     RecordID = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    EmpID = table.Column<int>(type: "int", nullable: true),
+                    EmpID = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     OTDate = table.Column<DateOnly>(type: "date", nullable: true),
                     Hours = table.Column<decimal>(type: "decimal(5,2)", nullable: true),
                     Rate = table.Column<decimal>(type: "decimal(5,2)", nullable: true),
@@ -639,16 +594,6 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 name: "IX_Departments_ParentID",
                 table: "Departments",
                 column: "ParentID");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_EmployeeKPIs_KPIID",
-                table: "EmployeeKPIs",
-                column: "KPIID");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_EmployeeKPIs_ReviewedBy",
-                table: "EmployeeKPIs",
-                column: "ReviewedBy");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Employees_DeptID",
@@ -818,9 +763,6 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                 name: "AuditLogs");
 
             migrationBuilder.DropTable(
-                name: "EmployeeKPIs");
-
-            migrationBuilder.DropTable(
                 name: "GroupRole");
 
             migrationBuilder.DropTable(
@@ -855,9 +797,6 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
             migrationBuilder.DropTable(
                 name: "UserRoles");
-
-            migrationBuilder.DropTable(
-                name: "KPIs");
 
             migrationBuilder.DropTable(
                 name: "Group");
