@@ -538,9 +538,6 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("EmpID");
 
-                    b.Property<decimal>("Hours")
-                        .HasColumnType("decimal(5, 2)");
-
                     b.Property<DateOnly>("Otdate")
                         .HasColumnType("date")
                         .HasColumnName("OTDate");
