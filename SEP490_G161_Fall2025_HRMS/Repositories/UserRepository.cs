@@ -19,7 +19,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         {
             var passwordHash = HashPasswordSHA512(password);
             return await _context.Users
-                .Include(u => u.Roles)
+                .Include(u => u.Roles).Include(u => u.Groups)
                 .FirstOrDefaultAsync(u => u.Email == email && u.PasswordHash == passwordHash);
         }
 
@@ -35,7 +35,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 {
                     throw new Exception(MessageProvider.GetContent("MSG05"));
                 }
-                var defaultRole = await _context.Roles.FirstOrDefaultAsync(r => r.Name == "Employee");
+
                 if (email == null)
                 {
                     email = username + "@gmail.com";
@@ -47,7 +47,6 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     PasswordHash = HashPasswordSHA512(password),
                     Status = "Active",
                     CreatedAt = DateTime.Now,
-                    Roles = new List<Role> { defaultRole }
                 };
                 await _context.Users.AddAsync(newUser);
                 await _context.SaveChangesAsync();
