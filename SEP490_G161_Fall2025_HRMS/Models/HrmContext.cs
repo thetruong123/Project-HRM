@@ -51,7 +51,7 @@ public partial class HrmContext : DbContext
     public virtual DbSet<Training> Trainings { get; set; }
 
     public virtual DbSet<TrainingParticipant> TrainingParticipants { get; set; }
-
+    public virtual DbSet<Group> Group { get; set; }
     public virtual DbSet<User> Users { get; set; }
     public virtual DbSet<Notifications> Notifications { get; set; }
 
