@@ -16,7 +16,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         {
             return await Task.FromResult(_context.Group.ToList());
         }
-        public async Task AddGroup(string name,string description)
+        public async Task AddGroup(string name, string description)
         {
             try
             {
@@ -27,10 +27,12 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 };
                 _context.Group.Add(newGroup);
                 await _context.SaveChangesAsync();
-            }catch(Exception ex)
+            }
+            catch (Exception ex)
             {
                 throw new Exception(MessageProvider.GetContent("MSG00"));
 
             }
+        }
     }
 }
