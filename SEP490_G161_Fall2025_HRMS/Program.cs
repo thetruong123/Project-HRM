@@ -36,6 +36,8 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddScoped<IGroupRepository, GroupRepository>();
             builder.Services.AddSingleton<IAuthorizationHandler, GroupHandler>();
             builder.Services.AddSingleton<IAuthorizationPolicyProvider, DynamicAuthorizationPolicyProvider>();
+            builder.Services.AddScoped<IOvertimeRequestRepository, OvertimeRequestRepository>();
+
 
             // ==========================================================
             // 3️⃣ CORS – Cho phép frontend MVC (https://localhost:7275)
