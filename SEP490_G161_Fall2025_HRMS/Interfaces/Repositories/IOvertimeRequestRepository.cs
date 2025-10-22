@@ -7,5 +7,10 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
     {
         Task<IEnumerable<OvertimeRequest>> GetAllAsync();
         Task AddAsync(OvertimeRequestCreateDto request);
+      
+        Task ApproveAsync(OvertimeRequestApproveDto dto);
+
+        Task RejectAsync(OvertimeRequestRejectDto dto);
+
     }
 }

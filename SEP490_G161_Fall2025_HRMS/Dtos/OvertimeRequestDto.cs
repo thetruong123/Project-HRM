@@ -24,5 +24,24 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         public string? Status { get; set; }
         public DateTime? RequestDate { get; set; }
         public DateTime? ApprovedAt { get; set; }
+        public string? RejectReason { get; set; }
     }
+
+    public class OvertimeRequestApproveDto
+    {
+        public int RequestId { get; set; }
+        public Guid ApproverId { get; set; }
+
+        public string? RejectReason { get; set; }
+
+    }
+
+    public class OvertimeRequestRejectDto
+    {
+        public int RequestId { get; set; }
+        public Guid ApproverId { get; set; }
+        public string RejectReason { get; set; } = string.Empty;
+    }
+
+
 }

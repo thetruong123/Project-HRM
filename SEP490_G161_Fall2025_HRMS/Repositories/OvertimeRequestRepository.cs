@@ -59,5 +59,50 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             await _context.SaveChangesAsync();
         }
 
+        public async Task ApproveAsync(OvertimeRequestApproveDto dto)
+        {
+            var request = await _context.OvertimeRequests.FindAsync(dto.RequestId);
+            if (request == null)
+                throw new Exception(MessageProvider.GetContent("MSG48"));
+
+            var attendance = await _context.Attendances
+                .FirstOrDefaultAsync(a => a.EmpId == request.EmpId && a.AttDate == request.Otdate);
+
+            // ⚠️ Nếu chưa check-in thì tự động từ chối thay vì throw
+            if (attendance == null || attendance.CheckIn == null)
+            {
+                request.Status = "Rejected";
+                request.ApprovedAt = DateTime.Now;
+                request.ApproverId = dto.ApproverId;
+                request.RejectReason = MessageProvider.GetContent("MSG51"); // Không thể duyệt do chưa check-in
+            }
+            else
+            {
+                request.Status = "Approved";
+                request.ApprovedAt = DateTime.Now;
+                request.ApproverId = dto.ApproverId;
+            }
+
+            await _context.SaveChangesAsync();
+        }
+
+
+        public async Task RejectAsync(OvertimeRequestRejectDto dto)
+        {
+            var request = await _context.OvertimeRequests.FindAsync(dto.RequestId);
+            if (request == null)
+                throw new Exception(MessageProvider.GetContent("MSG48"));
+
+            if (string.IsNullOrWhiteSpace(dto.RejectReason))
+                throw new Exception(MessageProvider.GetContent("MSG54"));
+
+            request.Status = "Rejected";
+            request.ApprovedAt = DateTime.Now;
+            request.ApproverId = dto.ApproverId;
+            request.RejectReason = dto.RejectReason;
+
+            await _context.SaveChangesAsync();
+        }
+
     }
 }

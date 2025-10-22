@@ -21,7 +21,10 @@ public partial class OvertimeRequest
 
     public DateTime? ApprovedAt { get; set; }
 
+    public string? RejectReason { get; set; }
+
     public virtual Employee? Approver { get; set; }
 
     public virtual Employee? Emp { get; set; }
+
 }
