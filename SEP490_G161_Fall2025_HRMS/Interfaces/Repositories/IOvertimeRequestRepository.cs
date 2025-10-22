@@ -1,0 +1,11 @@
+﻿using SEP490_G161_Fall2025_HRMS.Dtos;
+using SEP490_G161_Fall2025_HRMS.Models;
+
+namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
+{
+    public interface IOvertimeRequestRepository
+    {
+        Task<IEnumerable<OvertimeRequest>> GetAllAsync();
+        Task AddAsync(OvertimeRequestCreateDto request);
+    }
+}

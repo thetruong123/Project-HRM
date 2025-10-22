@@ -9,10 +9,9 @@ public partial class OvertimeRequest
 
     public Guid? EmpId { get; set; }
 
-    public DateOnly? RequestDate { get; set; }
+    public DateTime? RequestDate { get; set; }
 
     public DateOnly Otdate { get; set; }
-
 
     public string? Reason { get; set; }
 

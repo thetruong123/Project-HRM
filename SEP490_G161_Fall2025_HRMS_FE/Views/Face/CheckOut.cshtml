@@ -20,15 +20,27 @@
     /* Input mã nhân viên */
     input#empNo {
         border-radius: 10px;
-        border: 2px solid rgba(255,255,255,0.6);
-        background: rgba(255,255,255,0.2);
-        color: white;
+        border: 2px solid rgba(255,255,255,0.8);
+        background: rgba(255,255,255,0.25);
+        color: #000; /* <-- chữ đen dễ đọc hơn */
         backdrop-filter: blur(5px);
+        text-align: center;
+        font-weight: 500;
+        padding: 10px;
+        transition: all 0.3s ease;
     }
 
         input#empNo::placeholder {
-            color: rgba(255,255,255,0.7);
+            color: rgba(0,0,0,0.5); /* placeholder xám đậm hơn */
         }
+
+        input#empNo:focus {
+            outline: none;
+            border-color: #fff;
+            background: rgba(255,255,255,0.4);
+            box-shadow: 0 0 8px rgba(255,255,255,0.6);
+        }
+
 
     /* Nút gradient */
     .btn-gradient-primary {

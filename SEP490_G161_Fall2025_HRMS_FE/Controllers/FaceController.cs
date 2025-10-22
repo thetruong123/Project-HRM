@@ -19,7 +19,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
         public IActionResult CheckIn() => View();
         public IActionResult CheckOut() => View();
-        public IActionResult Register() => View();
+       
 
         [HttpPost]
         public async Task<IActionResult> Upload(string empNo, IFormFile image, string actionType)
