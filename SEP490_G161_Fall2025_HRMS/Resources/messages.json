@@ -175,6 +175,56 @@
     {
       "Code": "MSG43",
       "Content": "[{0}] Đã check-out vào [{1}] !"
+    },
+    {
+      "Code": "MSG44",
+      "Content": "Bạn chưa có bản ghi điểm danh hôm nay! Vui lòng check-in trước khi check-out."
+    },
+    {
+      "Code": "MSG45",
+      "Content": "Không được đăng ký tăng ca trước ngày hiện tại!"
+    },
+    {
+      "Code": "MSG46",
+      "Content": "Không được đăng ký tăng ca sau 17h!"
+    },
+    {
+      "Code": "MSG47",
+      "Content": "Đăng ký tăng ca thành công!"
+    },
+    {
+      "Code": "MSG48",
+      "Content": "Không tìm thấy bản ghi tăng ca!"
+    },
+    {
+      "Code": "MSG49",
+      "Content": "Hủy đăng ký tăng ca thành công!"
+    },
+    {
+      "Code": "MSG50",
+      "Content": "Bạn phải Check-In trước khi đăng ký tăng ca cho hôm nay!"
+    },
+    {
+      "Code": "MSG51",
+      "Content": "Nhân viên yêu cầu tăng ca không check-in làm việc hôm nay . Tự động từ chối yêu cầu"
+    },
+    {
+      "Code": "MSG52",
+      "Content": "Yêu cầu tăng ca đã bị từ chối!"
+    },
+    {
+      "Code": "MSG53",
+      "Content": "Yêu cầu tăng ca đã được chấp nhận!"
+    },
+    {
+      "Code": "MSG53",
+      "Content": "Yêu cầu tăng ca đã được xử lý. Không thể thao tác!"
+    },
+    {
+      "Code": "MSG54",
+      "Content": "Vui lòng nhập lí do từ chối "
     }
+
+
   ]
 }

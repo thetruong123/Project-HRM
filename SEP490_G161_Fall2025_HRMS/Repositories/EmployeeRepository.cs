@@ -11,7 +11,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
     {
         private readonly HrmContext _context;
         private readonly IFaceEmbeddingService _faceService;
-        public EmployeeRepository(HrmContext context,IFaceEmbeddingService faceService)
+        public EmployeeRepository(HrmContext context, IFaceEmbeddingService faceService)
         {
             _context = context;
             _faceService = faceService;
@@ -75,7 +75,10 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     //Add new Employee
                     emp.UserId = user.UserId;
                     emp.EmpNo = empNo;
-                    emp.HireDate = DateOnly.FromDateTime(DateTime.Now);
+                    if (emp.HireDate == null)
+                    {
+                        emp.HireDate = DateOnly.FromDateTime(DateTime.Now);
+                    }
                     emp.Status = "Active";
 
                     await _context.Employees.AddAsync(emp);
@@ -113,7 +116,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             bool hasChanges = false;
             var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(empId));
             if (existingEmp == null)
-                throw new Exception(MessageProvider.GetContent("MSG18",empId));
+                throw new Exception(MessageProvider.GetContent("MSG18", empId));
             if (emp.FirstName != null && emp.FirstName != existingEmp.FirstName)
             {
                 existingEmp.FirstName = emp.FirstName;
@@ -124,12 +127,12 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 existingEmp.LastName = emp.LastName;
                 hasChanges = true;
             }
-            if(emp.Dob != null && emp.Dob != existingEmp.Dob)
+            if (emp.Dob != null && emp.Dob != existingEmp.Dob)
             {
                 existingEmp.Dob = emp.Dob;
                 hasChanges = true;
             }
-            if(emp.Gender != null && emp.Gender != existingEmp.Gender)
+            if (emp.Gender != null && emp.Gender != existingEmp.Gender)
             {
                 existingEmp.Gender = emp.Gender;
                 hasChanges = true;
@@ -176,7 +179,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             var dbVec = System.Text.Json.JsonSerializer.Deserialize<float[]>(System.Text.Encoding.UTF8.GetString(emp.FaceEmbedding));
 
             float sim = CosineSimilarity(liveVec, dbVec);
-            return sim >= 0.85f; // threshold tuỳ chỉnh
+            return sim >= 0.7f; // threshold tuỳ chỉnh
         }
         public async Task<bool> RegisterFaceAsync(string empNo, string imagePath)
         {

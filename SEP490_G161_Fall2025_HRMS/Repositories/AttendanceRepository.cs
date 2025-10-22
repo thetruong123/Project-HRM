@@ -109,6 +109,8 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 throw new Exception(MessageProvider.GetContent("MSG39", record.CheckOut));
             if (now < startValid)
                 throw new Exception(MessageProvider.GetContent("MSG40"));
+            if(record.CheckIn == null)
+        throw new Exception(MessageProvider.GetContent("MSG44")); // Chưa CheckIn thì không được CheckOut
             record.CheckOut = now;
             await _context.SaveChangesAsync();
             return (emp.EmpNo, record.CheckOut.Value);
