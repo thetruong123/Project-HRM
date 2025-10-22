@@ -41,8 +41,12 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     new Claim(ClaimTypes.Email, user.Email ?? ""),
                     new Claim(ClaimTypes.Role, user.Roles.FirstOrDefault()?.Name ?? "")
                 };
-
-             var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+            if (user.Groups != null && user.Groups.Any())
+            {
+                foreach (var g in user.Groups)
+                    claims.Add(new Claim("Group", g.Name));
+            }
+            var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
              await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(claimsIdentity));
 
              return Ok(new UserDto
@@ -51,6 +55,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     Username = user.Username,
                     Email = user.Email,
                     RoleName = user.Roles.FirstOrDefault()?.Name ?? "",
+                    GroupName = user.Groups.FirstOrDefault()?.Name ?? "",
                     CreatedAt = user.CreatedAt,
                     Status = user.Status                
                 });

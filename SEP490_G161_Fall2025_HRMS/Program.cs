@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using SEP490_G161_Fall2025_HRMS.Authorization;
 using SEP490_G161_Fall2025_HRMS.Interfaces.IServices;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Models;
@@ -31,6 +33,9 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
             builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
             builder.Services.AddSingleton<IFaceEmbeddingService, FaceEmbeddingService>();
+            builder.Services.AddScoped<IGroupRepository, GroupRepository>();
+            builder.Services.AddSingleton<IAuthorizationHandler, GroupHandler>();
+            builder.Services.AddSingleton<IAuthorizationPolicyProvider, DynamicAuthorizationPolicyProvider>();
 
             // ==========================================================
             // 3️⃣ CORS – Cho phép frontend MVC (https://localhost:7275)
@@ -121,6 +126,20 @@ namespace SEP490_G161_Fall2025_HRMS
             {
                 var repo = scope.ServiceProvider.GetRequiredService<IAttendanceRepository>();
                 repo.CreateTodayAttendanceForAllAsync().Wait();
+            }
+            // ==========================================================
+            // 10 Khởi tạo policy tự động
+            // ==========================================================
+            using (var scope = app.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<HrmContext>();
+                var groups = db.Group.ToList();
+
+                if (groups.Any())
+                {
+                    foreach (var g in groups)
+                        DynamicAuthorizationPolicyProvider.AddPolicy(g.Name);
+                }
             }
 
             app.Run();

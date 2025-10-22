@@ -68,6 +68,7 @@ public partial class Employee
     public virtual ICollection<Reward> RewardEmps { get; set; } = new List<Reward>();
 
     public virtual ICollection<TrainingParticipant> TrainingParticipants { get; set; } = new List<TrainingParticipant>();
-
+    public virtual ICollection<Notifications> NotificationsSent { get; set; } = new List<Notifications>();
+    public virtual ICollection<Notifications> NotificationsReceived { get; set; } = new List<Notifications>();
     public virtual User? User { get; set; }
 }

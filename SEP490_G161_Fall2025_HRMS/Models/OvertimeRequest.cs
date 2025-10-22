@@ -13,7 +13,6 @@ public partial class OvertimeRequest
 
     public DateOnly Otdate { get; set; }
 
-    public decimal Hours { get; set; }
 
     public string? Reason { get; set; }
 

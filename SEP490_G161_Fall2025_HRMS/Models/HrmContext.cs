@@ -51,8 +51,9 @@ public partial class HrmContext : DbContext
     public virtual DbSet<Training> Trainings { get; set; }
 
     public virtual DbSet<TrainingParticipant> TrainingParticipants { get; set; }
-
+    public virtual DbSet<Group> Group { get; set; }
     public virtual DbSet<User> Users { get; set; }
+    public virtual DbSet<Notifications> Notifications { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -71,7 +72,32 @@ public partial class HrmContext : DbContext
                 .HasForeignKey(d => d.EmpId)
                 .HasConstraintName("FK__Attendanc__EmpID__3F466844");
         });
+        modelBuilder.Entity<Notifications>(entity =>
+        {
+            entity.HasKey(e => e.NotiId).HasName("PK__Notifications");
 
+            entity.Property(e => e.Content).HasMaxLength(500);
+            entity.Property(e => e.Description).HasMaxLength(1000);
+            entity.Property(e => e.CreateAt).HasDefaultValueSql("(getdate())");
+
+            entity.HasOne(n => n.Sender)
+                .WithMany(e => e.NotificationsSent)
+                .HasForeignKey(n => n.SenderId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Notifications_Sender");
+
+            entity.HasOne(n => n.Receiver)
+                .WithMany(e => e.NotificationsReceived)
+                .HasForeignKey(n => n.ReceiverId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Notifications_Receiver");
+
+            entity.HasOne(n => n.Department)
+                .WithMany(d => d.Notifications)
+                .HasForeignKey(n => n.DeptId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_Notifications_Department");
+        });
         modelBuilder.Entity<AuditLog>(entity =>
         {
             entity.HasKey(e => e.LogId).HasName("PK__AuditLog__5E5499A811B218BB");
@@ -241,7 +267,6 @@ public partial class HrmContext : DbContext
             entity.Property(e => e.ApprovedAt).HasColumnType("datetime");
             entity.Property(e => e.ApproverId).HasColumnName("ApproverID");
             entity.Property(e => e.EmpId).HasColumnName("EmpID");
-            entity.Property(e => e.Hours).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.Otdate).HasColumnName("OTDate");
             entity.Property(e => e.Reason).HasMaxLength(255);
             entity.Property(e => e.RequestDate).HasDefaultValueSql("(getdate())");

@@ -17,7 +17,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             _faceService = faceService;
         }
         // Add methods for CRUD operations here
-        public async Task<Employee?> GetEmployeeById(int EmpId)
+        public async Task<Employee?> GetEmployeeById(Guid EmpId)
         {
             var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(EmpId));
             if (emp == null)
@@ -111,7 +111,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             }
         }
 
-        public async Task UpdateEmp(int empId, Employee emp)
+        public async Task UpdateEmp(Guid empId, Employee emp)
         {
             bool hasChanges = false;
             var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(empId));
@@ -141,7 +141,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             _context.Employees.Update(existingEmp);
             await _context.SaveChangesAsync();
         }
-        public async Task<Employee?> ForceDeleteEmp(int empId)
+        public async Task<Employee?> ForceDeleteEmp(Guid empId)
         {
             var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(empId));
             if (existingEmp == null)
@@ -150,7 +150,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             await _context.SaveChangesAsync();
             return existingEmp;
         }
-        public async Task<Employee?> DisableEmp(int empId)
+        public async Task<Employee?> DisableEmp(Guid empId)
         {
             var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(empId));
             if (existingEmp == null)
@@ -160,7 +160,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             await _context.SaveChangesAsync();
             return existingEmp;
         }
-        public async Task<Employee?> EnableEmp(int empId)
+        public async Task<Employee?> EnableEmp(Guid empId)
         {
             var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(empId));
             if (existingEmp == null)

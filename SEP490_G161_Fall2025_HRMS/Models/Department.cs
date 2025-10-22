@@ -22,4 +22,5 @@ public partial class Department
     public virtual ICollection<Department> InverseParent { get; set; } = new List<Department>();
 
     public virtual Department? Parent { get; set; }
+    public virtual ICollection<Notifications> Notifications { get; set; } = new List<Notifications>();
 }
