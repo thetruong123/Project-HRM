@@ -34,8 +34,8 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
             builder.Services.AddSingleton<IFaceEmbeddingService, FaceEmbeddingService>();
             builder.Services.AddScoped<IGroupRepository, GroupRepository>();
-            builder.Services.AddSingleton<IAuthorizationHandler, GroupHandler>();
-            builder.Services.AddSingleton<IAuthorizationPolicyProvider, DynamicAuthorizationPolicyProvider>();
+            builder.Services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
+            builder.Services.AddSingleton<IAuthorizationPolicyProvider, DynamicPermissionPolicyProvider>();
             builder.Services.AddScoped<IOvertimeRequestRepository, OvertimeRequestRepository>();
 
 
@@ -129,20 +129,7 @@ namespace SEP490_G161_Fall2025_HRMS
                 var repo = scope.ServiceProvider.GetRequiredService<IAttendanceRepository>();
                 repo.CreateTodayAttendanceForAllAsync().Wait();
             }
-            // ==========================================================
-            // 10 Khởi tạo policy tự động
-            // ==========================================================
-            using (var scope = app.Services.CreateScope())
-            {
-                var db = scope.ServiceProvider.GetRequiredService<HrmContext>();
-                var groups = db.Group.ToList();
 
-                if (groups.Any())
-                {
-                    foreach (var g in groups)
-                        DynamicAuthorizationPolicyProvider.AddPolicy(g.Name);
-                }
-            }
 
             app.Run();
         }

@@ -30,29 +30,14 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
                 return BadRequest(MessageProvider.GetContent("MSG30", fields));
             }
-            await _service.AddGroup(gr.Name, gr.Description);
-            DynamicAuthorizationPolicyProvider.AddPolicy(gr.Name);
-            return Ok(new { message = "Group added successfully" });
+
+            return Ok(new { message = "Not available now!" });
         }
         [HttpGet]
         public async Task<List<Group>> GetAllGroup()
         {
             return  await _service.GetAllGroupsAsync();            
         }
-        [HttpGet("test")]
-        [Authorize(Policy = "Group-IT")]
-        public IActionResult Test()
-        {
-            return Ok(new { message = "Accept" });
-        }
-        [HttpGet("policies")]
-        public IActionResult GetAllPolicies()
-        {
-            var policies = DynamicAuthorizationPolicyProvider.Policies.Keys.ToList();
-            if (!policies.Any())
-                return Ok(new { message = "⚠️ No policies currently loaded." });
 
-            return Ok(new { count = policies.Count, policies });
-        }
     }
 }
