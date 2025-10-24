@@ -23,31 +23,39 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             List<DepartmentViewModel> departments = new List<DepartmentViewModel>();
             List<DepartmentViewModel> parentDepartments = new List<DepartmentViewModel>();
+            List<EmployeeViewModel> employees = new List<EmployeeViewModel>();
 
             try
             {
-                // Lấy tất cả phòng ban
-                var response = await client.GetAsync("api/Departments/list-department");
-                if (response.IsSuccessStatusCode)
+                // Lấy danh sách phòng ban
+                var deptResponse = await client.GetAsync("api/departments/list-department?choice=0");
+                if (deptResponse.IsSuccessStatusCode)
                 {
-                    var json = await response.Content.ReadAsStringAsync();
-                    departments = JsonSerializer.Deserialize<List<DepartmentViewModel>>(json, new JsonSerializerOptions
-                    {
-                        PropertyNameCaseInsensitive = true
-                    }) ?? new List<DepartmentViewModel>();
-
-                    // Gán parent departments (có thể lọc nếu muốn)
+                    var json = await deptResponse.Content.ReadAsStringAsync();
+                    departments = JsonSerializer.Deserialize<List<DepartmentViewModel>>(json,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<DepartmentViewModel>();
                     parentDepartments = departments;
+                }
+
+                // Lấy danh sách nhân viên từ API Employees
+                var empResponse = await client.GetAsync("api/employees/list-employee");
+                if (empResponse.IsSuccessStatusCode)
+                {
+                    var json = await empResponse.Content.ReadAsStringAsync();
+                    employees = JsonSerializer.Deserialize<List<EmployeeViewModel>>(json,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<EmployeeViewModel>();
                 }
             }
             catch
             {
-                ViewBag.Error = "Không thể tải dữ liệu phòng ban";
+                ViewBag.Error = "Không thể tải dữ liệu từ server.";
             }
 
             ViewBag.ParentDepartments = parentDepartments;
+            ViewBag.Employees = employees; // bắt buộc gán để dropdown không null
             return View(departments);
         }
+
 
 
         // POST: /Departments/Add
