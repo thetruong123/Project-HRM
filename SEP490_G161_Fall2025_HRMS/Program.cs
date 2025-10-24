@@ -37,6 +37,8 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
             builder.Services.AddSingleton<IAuthorizationPolicyProvider, DynamicPermissionPolicyProvider>();
             builder.Services.AddScoped<IOvertimeRequestRepository, OvertimeRequestRepository>();
+            builder.Services.AddScoped<IResourceRepository, ResourceRepository>();
+            builder.Services.AddScoped<IPermissionRepsitory, PermissionRepsitory>();
 
 
             // ==========================================================

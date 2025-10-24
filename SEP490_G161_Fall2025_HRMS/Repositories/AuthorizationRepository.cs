@@ -10,17 +10,6 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         {
             _context = context;
         }
-        public async Task<List<Group>?> GetGroupByUserId(int userId)
-        {
-            var user = await _context.Users.Include( u=> u.Groups)
-                .FirstOrDefaultAsync(u => u.UserId == userId);
-            if (user == null)
-            {
-                return null;
-            }
-            
-            
-            return user.Groups.ToList();
-        }
+
     }
 }
