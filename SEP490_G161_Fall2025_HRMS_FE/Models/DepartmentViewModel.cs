@@ -5,6 +5,6 @@
         public int DeptID { get; set; }
         public string Name { get; set; } = string.Empty;
         public int? ParentID { get; set; }
-        public int? HeadEmpID { get; set; }
+        public Guid? HeadEmpID { get; set; }
     }
 }

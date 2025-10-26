@@ -18,7 +18,6 @@
                     <tr>
                         <th>Mã</th>
                         <th>Tên phòng ban</th>
-                      
                         <th>Trưởng phòng</th>
                         <th class="text-center">Hành động</th>
                     </tr>
@@ -29,9 +28,14 @@
                         <tr>
                             <td>@dept.DeptID</td>
                             <td>@dept.Name</td>
-                         
+                            <td class="text-center">@dept. HeadEmpID</td> <!-- Hiển thị tên trưởng phòng -->
                             <td class="text-center">
-                               
+                                <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editModal"
+                                        data-id="@dept.DeptID" data-name="@dept.Name"
+                                        data-parent="@dept.ParentID" data-head="@dept.HeadEmpID">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+
                                 <form asp-action="Delete" asp-route-id="@dept.DeptID" method="post" class="d-inline">
                                     <button class="btn btn-sm btn-danger" type="submit"
                                             onclick="return confirm('Xóa phòng ban này?')">
@@ -55,24 +59,33 @@
                 <h5 class="modal-title" id="addModalLabel">Thêm phòng ban</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <!-- sửa asp-action sang Add -->
             <form asp-action="Add" method="post">
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label">Tên phòng ban</label>
-                        <input type="text" name="name" class="form-control" required />
+                        <input type="text" name="Name" class="form-control" required />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Tên phòng ban</label>
-                        <input type="text" name="abbreviation" class="form-control" required />
+                        <label class="form-label">Tên viết tắt</label>
+                        <input type="text" name="Abbreviation" class="form-control" required />
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Phòng ban cha</label>
-                        <select name="parentId" class="form-select">
+                        <select name="ParentID" class="form-select">
                             <option value="">— Không có —</option>
                             @foreach (var p in ViewBag.ParentDepartments)
                             {
                                 <option value="@p.DeptID">@p.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Trưởng phòng</label>
+                        <select name="HeadEmpID" class="form-select">
+                            <option value="">— Không có —</option>
+                            @foreach (var e in ViewBag.Employees)
+                            {
+                                <option value="@e.EmpID">@e.FullName</option>
                             }
                         </select>
                     </div>
@@ -94,7 +107,6 @@
                 <h5 class="modal-title" id="editModalLabel">Chỉnh sửa phòng ban</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <!-- nếu controller có thêm action Edit, để nguyên asp-action="Edit", nếu chưa có, bạn cần tạo -->
             <form asp-action="Edit" method="post">
                 <input type="hidden" name="DeptID" id="editDeptID" />
                 <div class="modal-body">
@@ -109,6 +121,16 @@
                             @foreach (var p in ViewBag.ParentDepartments)
                             {
                                 <option value="@p.DeptID">@p.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Trưởng phòng</label>
+                        <select name="HeadEmpID" id="editHeadEmp" class="form-select">
+                            <option value="">— Không có —</option>
+                            @foreach (var e in ViewBag.Employees)
+                            {
+                                <option value="@e.EmpID">@e.FullName</option>
                             }
                         </select>
                     </div>
@@ -129,7 +151,8 @@
             const button = event.relatedTarget;
             document.getElementById('editDeptID').value = button.getAttribute('data-id');
             document.getElementById('editName').value = button.getAttribute('data-name');
-            document.getElementById('editParent').value = button.getAttribute('data-parent');
+            document.getElementById('editParent').value = button.getAttribute('data-parent') || "";
+            document.getElementById('editHeadEmp').value = button.getAttribute('data-head') || "";
         });
     </script>
 }

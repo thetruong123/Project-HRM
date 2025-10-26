@@ -183,7 +183,7 @@
     });
 
     // Gửi dữ liệu Check In
-    submitBtn.addEventListener('click', async () => {
+            submitBtn.addEventListener('click', async () => {
         if (!captured) return;
         const empNo = empNoInput.value.trim();
         if (!empNo) {
@@ -198,20 +198,37 @@
             formData.append("EmpNo", empNo);
             formData.append("Image", blob, "photo.jpg");
 
-            const response = await fetch('https://localhost:7193/api/Face/check-in', {
-        method: 'POST',
-        body: formData
-    });
+            try {
+                const res = await fetch('https://localhost:7193/api/Face/check-in', {
+                    method: 'POST',
+                    body: formData
+                });
 
+                // Đọc body duy nhất 1 lần dưới dạng text
+                const rawText = await res.text();
 
-            const data = await res.json();
-            if (res.ok) {
-                message.innerHTML = `<span class="text-success">✅ ${data.message}</span>`;
-            } else {
-                message.innerHTML = `<span class="text-danger">❌ ${data.error || data.message}</span>`;
+                let apiMessage = rawText;
+
+                // Thử parse JSON từ text
+                try {
+                    const data = JSON.parse(rawText);
+                    apiMessage = data.message || data.error || data.Response || rawText;
+                } catch {
+                    // Nếu không phải JSON, apiMessage giữ nguyên rawText
+                }
+
+                if (res.ok) {
+                    message.innerHTML = `<span class="text-success">✅ ${apiMessage}</span>`;
+                } else {
+                    message.innerHTML = `<span class="text-danger">❌ ${apiMessage}</span>`;
+                }
+
+            } catch (err) {
+                message.innerHTML = `<span class="text-danger">❌ Lỗi kết nối hoặc server: ${err.message}</span>`;
             }
         }, 'image/jpeg');
     });
+
 
     // Khởi động camera khi load trang
     startCamera();

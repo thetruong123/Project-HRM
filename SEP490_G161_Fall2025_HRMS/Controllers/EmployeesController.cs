@@ -17,7 +17,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             _service = service;
         }
         [HttpGet("get-employee/{id}")]
-        [Authorize]
+        [Authorize(Policy =("Perm-Employee-View"))]
         public async Task<IActionResult> GetEmployeeById(Guid id)
         {
             try
@@ -31,7 +31,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
         [HttpGet("list-employee")]
-        [Authorize]
+        [Authorize(Policy = ("Perm-Employee-View"))]
         public async Task<IActionResult> GetAllEmployees()
         {
             var employees = await _service.GetAllEmployees();
@@ -146,6 +146,12 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
 
+        [HttpGet("Test-permission")]
+        [Authorize(Policy = "Perm-Employee-View")]
+        public IActionResult TestPermission()
+        {
+            return Ok("You have access to this resource.");
+        }
 
     }
 }
