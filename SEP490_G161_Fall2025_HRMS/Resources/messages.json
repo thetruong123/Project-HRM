@@ -224,6 +224,163 @@
       "Code": "MSG54",
       "Content": "Vui lòng nhập lí do từ chối "
     }
+    {
+      "Code": "MSG55",
+      "Content": "Không tìm thấy tài nguyên [{0}] "
+    },
+    {
+      "Code": "MSG56",
+      "Content": "Không thể xóa tài nguyên [{0}] !"
+    },
+    {
+      "Code": "MSG57",
+      "Content": "Tạo mới tài nguyên thành công !"
+    },
+    {
+      "Code": "MSG58",
+      "Content": "Đã xóa tài nguyên [{0}]!"
+    },
+    {
+      "Code": "MSG59",
+      "Content": "Không tìm thấy quyền [{0}]!"
+    },
+    {
+      "Code": "MSG60",
+      "Content": "Thêm quyền mới thành công!"
+    },
+    {
+      "Code": "MSG61",
+      "Content": "Đã chỉnh sửa quyền [{0}]!"
+    },
+    {
+      "Code": "MSG62",
+      "Content": "Đã xóa quyền [{0}]!"
+    },
+    {
+      "Code": "MSG63",
+      "Content": "Tạo mới chức vụ thành công!"
+    },
+    {
+      "Code": "MSG64",
+      "Content": "Không thể xóa chức vụ [{0}] !"
+    },
+    {
+      "Code": "MSG65",
+      "Content": "Đã chỉnh sửa chức vụ[{0}] !"
+    },
+    {
+      "Code": "MSG66",
+      "Content": "Không tìm thấy nhóm chức vụ [{0}]"
+    },
+    {
+      "Code": "MSG67",
+      "Content": "Chức vụ [{0}] đã được gắn cho nhóm [{1}] rồi !"
+    },
+    {
+      "Code": "MSG68",
+      "Content": "Đã thêm Chức vụ [{0}] cho nhóm [{1}] !"
+    },
+    {
+      "Code": "MSG69",
+      "Content": "Nhóm [{0}] không có chức vụ [{1}] !"
+    },
+    {
+      "Code": "MSG70",
+      "Content": "Đã xóa Chức vụ [{0}] cho nhóm [{1}] !"
+    },
+    {
+      "Code": "MSG71",
+      "Content": "Chức vụ [{0}] đã được gắn cho người dùng [{1}] rồi !"
+    },
+    {
+      "Code": "MSG72",
+      "Content": "Đã thêm Chức vụ [{0}] cho người dùng [{1}] !"
+    },
+    {
+      "Code": "MSG73",
+      "Content": "Người dùng [{0}] không có chức vụ [{1}] !"
+    },
+    {
+      "Code": "MSG74",
+      "Content": "Đã xóa Chức vụ [{0}] cho người dùng [{1}] !"
+    },
+    {
+      "Code": "MSG75",
+      "Content": "Chức vụ [{0}] đã tồn tại !"
+    },
+    {
+      "Code": "MSG76",
+      "Content": "Quyền [{0}] cho [{1}] đã tồn tại !"
+    },
+    {
+      "Code": "MSG77",
+      "Content": "Tạo nhóm chức vụ thành công !"
+    },
+    {
+      "Code": "MSG78",
+      "Content": "Không tìm thấy nhóm [{0}] !"
+    },
+    {
+      "Code": "MSG79",
+      "Content": "Đã xóa nhóm chức vụ [{0}]!"
+    },
+    {
+      "Code": "MSG80",
+      "Content": "Nhóm [{0}] vẫn còn user, không thể xóa !"
+    },
+    {
+      "Code": "MSG81",
+      "Content": "Đã cập nhật nhóm [{0}]!"
+    },
+    {
+      "Code": "MSG82",
+      "Content": "Nhóm [{0}] đã tồn tại"
+    },
+    {
+      "Code": "MSG82",
+      "Content": "Nhóm [{0}] đã tồn tại"
+    },
+    {
+      "Code": "MSG83",
+      "Content": "Nhân viên [{0}] đã ở trong nhóm [{1}]"
+    },
+    {
+      "Code": "MSG84",
+      "Content": "Nhân viên [{0}] đã được thêm vào trong nhóm [{1}]"
+    },
+    {
+      "Code": "MSG85",
+      "Content": "Nhân viên [{0}] không thuộc nhóm [{1}]"
+    },
+    {
+      "Code": "MSG86",
+      "Content": "Nhân viên [{0}] đã bị xóa khỏi nhóm [{1}]"
+    },
+    {
+      "Code": "MSG87",
+      "Content": "Nhóm không có nhân viên!"
+    },
+    {
+      "Code": "MSG88",
+      "Content": "Đã chuyển [{0}] nhân viên từ nhóm [{1}] sang nhóm [{2}]!"
+    },
+    {
+      "Code": "MSG89",
+      "Content": "Chức vụ [{0}] đã có quyền [{1}] rồi!"
+    },
+    {
+      "Code": "MSG90",
+      "Content": "Đã thêm quyền [{1}] cho chức vụ [{0}] thành công!"
+    },
+    {
+      "Code": "MSG91",
+      "Content": "Chức vụ [{0}] không có quyền [{1}]!"
+    },
+    {
+      "Code": "MSG92",
+      "Content": "Đã xóa quyền [{1}] cho chức vụ [{0}] !"
+    }
+
 
 
   ]
