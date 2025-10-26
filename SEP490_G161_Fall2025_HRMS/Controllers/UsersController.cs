@@ -39,13 +39,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
                     new Claim(ClaimTypes.Name, user.Username),
                     new Claim(ClaimTypes.Email, user.Email ?? ""),
-                    new Claim(ClaimTypes.Role, user.Roles.FirstOrDefault()?.Name ?? "")
                 };
-            if (user.Groups != null && user.Groups.Any())
-            {
-                foreach (var g in user.Groups)
-                    claims.Add(new Claim("Group", g.Name));
-            }
             var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
              await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(claimsIdentity));
 
@@ -54,8 +48,6 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     UserId = user.UserId,
                     Username = user.Username,
                     Email = user.Email,
-                    RoleName = user.Roles.FirstOrDefault()?.Name ?? "",
-                    GroupName = user.Groups.FirstOrDefault()?.Name ?? "",
                     CreatedAt = user.CreatedAt,
                     Status = user.Status                
                 });

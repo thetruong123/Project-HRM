@@ -388,10 +388,10 @@ public partial class HrmContext : DbContext
                 "RolePermission",
                 r => r.HasOne<Permission>().WithMany()
                     .HasForeignKey("PermissionId")
-                    .OnDelete(DeleteBehavior.ClientSetNull),
+                    .OnDelete(DeleteBehavior.Cascade),
                 l => l.HasOne<Role>().WithMany()
                     .HasForeignKey("RoleId")
-                    .OnDelete(DeleteBehavior.ClientSetNull),
+                    .OnDelete(DeleteBehavior.Cascade),
                 j =>
                 {
                     j.HasKey("RoleId", "PermissionId");
