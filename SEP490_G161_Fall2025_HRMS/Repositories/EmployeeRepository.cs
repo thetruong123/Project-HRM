@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.IServices;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
@@ -195,6 +196,74 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
             await _context.SaveChangesAsync();
             return true;
+        }
+
+        //AI Service
+        public async Task<List<Attendance?>> GetAttendanceListByDay(DateTime day)
+        {
+            var attendance = await _context.Attendances
+                .Include(a => a.Emp)
+                .Where(a => a.AttDate == DateOnly.FromDateTime(day)).ToListAsync();
+            return attendance;
+        }
+        public async Task<List<Attendance?>> GetEmpAttendanceListBy(Guid empId,DateTime fromDate, DateTime toDate)
+        {
+            var attendance = await _context.Attendances
+                .Include(a => a.Emp)
+                .Where(a => a.EmpId == empId &&
+                            a.AttDate >= DateOnly.FromDateTime(fromDate) &&
+                            a.AttDate <= DateOnly.FromDateTime(toDate))
+                .ToListAsync();
+            return attendance;
+        }
+        public async Task<EmployeeProfileDto?> GetEmpProfileById(Guid empId)
+        {
+            var emp = await _context.Employees
+                .Include(e => e.Dept)
+                .Include(e => e.User)
+                .FirstOrDefaultAsync(e => e.EmpId == empId);
+            if (emp == null)
+                throw new Exception(MessageProvider.GetContent("MSG18", empId));
+            var profile = new EmployeeProfileDto
+            {
+                EmpId = emp.EmpId,
+                FirstName = emp.FirstName,
+                LastName = emp.LastName,
+                Dob = emp.Dob,
+                DeptId = emp.DeptId,
+                DeptName = emp.Dept?.Name,
+                Email = emp.User?.Email,
+                Gender = emp.Gender,
+                HireDate = emp.HireDate,
+                Position = emp.Position
+            };
+            return profile;
+        }
+        public async Task<List<EmployeeProfileDto>> GetAllEmpProfiles()
+        {
+            var emps = await _context.Employees
+                .Include(e => e.Dept)
+                .Include(e => e.User)
+                .ToListAsync();
+            List<EmployeeProfileDto> profiles = new List<EmployeeProfileDto>();
+            foreach(var emp in emps)
+            {
+                var profile = new EmployeeProfileDto
+                {
+                    EmpId = emp.EmpId,
+                    FirstName = emp.FirstName,
+                    LastName = emp.LastName,
+                    Dob = emp.Dob,
+                    DeptId = emp.DeptId,
+                    DeptName = emp.Dept?.Name,
+                    Email = emp.User?.Email,
+                    Gender = emp.Gender,
+                    HireDate = emp.HireDate,
+                    Position = emp.Position
+                };
+                profiles.Add(profile);
+            }
+            return profiles;
         }
 
 
