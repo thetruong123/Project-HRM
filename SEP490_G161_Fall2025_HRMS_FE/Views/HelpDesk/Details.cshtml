@@ -1,0 +1,97 @@
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Models.HelpDeskTicketDetailVM
+@{
+    Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    ViewData["Title"] = "Chi tiết yêu cầu hỗ trợ";
+}
+
+<section class="container py-4">
+
+    <!-- 🟦 Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="bi bi-ticket-detailed"></i> Chi tiết yêu cầu hỗ trợ
+            </h2>
+            <p class="text-muted mb-0">Xem thông tin và lịch sử xử lý của yêu cầu này.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left"></i> Quay lại danh sách
+        </a>
+    </div>
+
+    <!-- 🟩 Nếu dữ liệu tồn tại -->
+    @if (Model?.Ticket != null)
+    {
+        <!-- Thông tin chính -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body">
+                <h4 class="fw-semibold text-primary mb-2">
+                    <i class="bi bi-info-circle"></i> @Model.Ticket.Title
+                </h4>
+                <p class="mb-3">@Model.Ticket.Description</p>
+
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <span class="badge rounded-pill
+                            @(Model.Ticket.Status == "Resolved" ? "bg-success" :
+                                                    Model.Ticket.Status == "Pending" ? "bg-warning text-dark" :
+                                                    "bg-secondary")">
+                    @Model.Ticket.Status
+                </span>
+                <small class="text-muted">
+                    <i class="bi bi-calendar3"></i> Ngày tạo:
+                    @Model.Ticket.CreatedAt?.ToString("dd/MM/yyyy HH:mm")
+                </small>
+            </div>
+        </div>
+    </div>
+
+        <!-- Nhật ký xử lý -->
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white fw-semibold">
+                <i class="bi bi-clock-history"></i> Nhật ký xử lý
+            </div>
+            <div class="card-body">
+            @if (Model.Logs != null && Model.Logs.Any())
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var log in Model.Logs)
+                        {
+                            <li class="list-group-item py-3">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <span class="fw-semibold text-primary">@log.OldStatus</span>
+                                        <i class="bi bi-arrow-right-short"></i>
+                                        <span class="fw-semibold text-success">@log.NewStatus</span>
+                                        <p class="mb-1 text-muted small">@log.Note</p>
+                                    </div>
+                                    <small class="text-muted">
+                                        <i class="bi bi-clock"></i>
+                                        @log.ChangedAt?.ToString("dd/MM/yyyy HH:mm")
+                                    </small>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <div class="alert alert-info mb-0">
+                        <i class="bi bi-info-circle"></i> Chưa có nhật ký cập nhật nào.
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- 🟥 Khi không có Ticket hoặc lỗi -->
+        <div class="alert alert-danger shadow-sm mt-3">
+            <i class="bi bi-exclamation-triangle"></i>
+            Không tìm thấy yêu cầu hỗ trợ hoặc dữ liệu không hợp lệ.
+        </div>
+        <a asp-action="Index" class="btn btn-outline-primary mt-3">
+            <i class="bi bi-arrow-left"></i> Quay lại danh sách
+        </a>
+    }
+
+</section>

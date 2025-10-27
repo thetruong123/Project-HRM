@@ -31,11 +31,12 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
             builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
             builder.Services.AddSingleton<IFaceEmbeddingService, FaceEmbeddingService>();
+			builder.Services.AddScoped<IHelpDeskRepository, HelpDeskRepository>();
 
-            // ==========================================================
-            // 3️⃣ CORS – Cho phép frontend MVC (https://localhost:7275)
-            // ==========================================================
-            builder.Services.AddCors(options =>
+			// ==========================================================
+			// 3️⃣ CORS – Cho phép frontend MVC (https://localhost:7275)
+			// ==========================================================
+			builder.Services.AddCors(options =>
             {
                 options.AddPolicy("AllowFrontend", policy =>
                 {
