@@ -1,4 +1,5 @@
-﻿using SEP490_G161_Fall2025_HRMS.Models;
+﻿using SEP490_G161_Fall2025_HRMS.Dtos;
+using SEP490_G161_Fall2025_HRMS.Models;
 
 namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
 {
@@ -13,5 +14,9 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
         Task<Employee?> EnableEmp(Guid empId);
         Task<bool> VerifyFaceAsync(string empNo, string imagePath);
         Task<bool> RegisterFaceAsync(string empNo, string imagePath);
+        Task<List<Attendance?>> GetAttendanceListByDay(DateTime day);
+        Task<List<Attendance?>> GetEmpAttendanceListBy(Guid empId, DateTime fromDate, DateTime toDate);
+        Task<EmployeeProfileDto?> GetEmpProfileById(Guid empId);
+        Task<List<EmployeeProfileDto>> GetAllEmpProfiles();
     }
 }
