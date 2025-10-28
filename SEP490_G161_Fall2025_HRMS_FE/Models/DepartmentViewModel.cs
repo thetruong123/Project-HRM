@@ -4,6 +4,8 @@
     {
         public int DeptID { get; set; }
         public string Name { get; set; } = string.Empty;
+
+        public string Abbreviation { get; set; } = null!;
         public int? ParentID { get; set; }
         public Guid? HeadEmpID { get; set; }
     }

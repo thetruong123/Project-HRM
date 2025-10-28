@@ -18,7 +18,8 @@
                     <tr>
                         <th>Mã</th>
                         <th>Tên phòng ban</th>
-                        <th>Trưởng phòng</th>
+                        <th>Viết tắt</th>
+                        <th class ="text-center">Trưởng phòng</th>
                         <th class="text-center">Hành động</th>
                     </tr>
                 </thead>
@@ -28,7 +29,19 @@
                         <tr>
                             <td>@dept.DeptID</td>
                             <td>@dept.Name</td>
-                            <td class="text-center">@dept. HeadEmpID</td> <!-- Hiển thị tên trưởng phòng -->
+                            <td>@dept.Abbreviation</td>
+                            <td class="text-center align-middle">
+                                @{
+                                    var headEmp = ((IEnumerable<dynamic>)ViewBag.Employees)
+                                    .FirstOrDefault(e => e.EmpID == dept.HeadEmpID);
+                                    <span class="text-muted fst-italic">
+                                        @(headEmp != null ? headEmp.FullName : "Không có")
+                                    </span>
+                                }
+                              
+                            </td>
+
+
                             <td class="text-center">
                                 <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editModal"
                                         data-id="@dept.DeptID" data-name="@dept.Name"

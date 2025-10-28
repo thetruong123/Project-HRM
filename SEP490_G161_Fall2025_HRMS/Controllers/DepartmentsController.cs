@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
+using SEP490_G161_Fall2025_HRMS.Models;
 
 namespace SEP490_G161_Fall2025_HRMS.Controllers
 {
@@ -10,6 +11,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
     public class DepartmentsController : ControllerBase
     {
         private readonly IDepartmentRepository _service;
+       
         public DepartmentsController(IDepartmentRepository service)
         {
             _service = service;

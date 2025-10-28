@@ -12,5 +12,9 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
 
         Task RejectAsync(OvertimeRequestRejectDto dto);
 
+        Task UpdateAsync(int requestId, OvertimeRequestCreateDto dto);
+
+        Task DeleteAsync(int requestId);
+
     }
 }

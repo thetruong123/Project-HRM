@@ -1,0 +1,47 @@
+﻿@{
+    ViewData["Title"] = "Đăng ký tăng ca";
+    Layout = "_Layout_Employee";
+}
+
+<div class="d-flex justify-content-center align-items-center" style="min-height: 70vh;">
+    <div class="card p-4" style="width: 400px; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.2); background-color: rgba(255,255,255,0.95);">
+        <h2 class="text-center mb-4" style="color:#ff4b2b;">Đăng ký tăng ca</h2>
+
+        <form id="otForm">
+            <div class="mb-3">
+                <label for="OtDate" class="form-label">Ngày tăng ca</label>
+                <input type="text" class="form-control" id="OtDate" autocomplete="off" placeholder="Chọn ngày tăng ca">
+            </div>
+
+            <div class="mb-3">
+                <label for="Reason" class="form-label">Lý do</label>
+                <textarea class="form-control" id="Reason" rows="4" maxlength="255" placeholder="Nhập lý do tăng ca..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 mt-2">Đăng ký</button>
+        </form>
+
+        <hr />
+
+        <div class="text-center mt-2">
+            <a asp-controller="EmployeeRequest" asp-action="OvertimeHistory" class="btn btn-outline-secondary w-100">
+                <i class="bi bi-clock-history"></i> Xem lịch sử tăng ca
+            </a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css" />
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+
+    <script>
+        $(function () {
+            $("#OtDate").datepicker({
+                dateFormat: "yy-mm-dd",
+                minDate: 0
+            });
+        });
+    </script>
+}

@@ -19,8 +19,11 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         public async Task<IActionResult> Index()
         {
             var client = _httpClientFactory.CreateClient();
-            client.BaseAddress = new Uri("https://localhost:7193/");
-
+            if (client.BaseAddress == null)
+            {
+                
+                client.BaseAddress = new Uri("https://localhost:7193/");
+            }
             List<DepartmentViewModel> departments = new List<DepartmentViewModel>();
             List<DepartmentViewModel> parentDepartments = new List<DepartmentViewModel>();
             List<EmployeeViewModel> employees = new List<EmployeeViewModel>();
@@ -38,7 +41,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 }
 
                 // Lấy danh sách nhân viên từ API Employees
-                var empResponse = await client.GetAsync("api/employees/list-employee");
+                var empResponse = await client.GetAsync("api/Employees/list-employee");
                 if (empResponse.IsSuccessStatusCode)
                 {
                     var json = await empResponse.Content.ReadAsStringAsync();
@@ -113,5 +116,46 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             return RedirectToAction("Index");
         }
+
+        [HttpPost]
+        public async Task<IActionResult> Edit(int deptId, string name, int? parentId, int? managerId)
+        {
+            try
+            {
+                var client = _httpClientFactory.CreateClient();
+                client.BaseAddress = new Uri("https://localhost:7193/");
+
+                // Tạo dữ liệu để gửi lên API (có thể dùng JSON hoặc FormData)
+                var data = new
+                {
+                    DepartmentId = deptId,
+                    Name = name,
+                    ParentId = parentId,
+                    ManagerId = managerId
+                };
+
+                var json = JsonSerializer.Serialize(data);
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+                // Gọi API update
+                var response = await client.PutAsync($"api/Departments/update-department/{deptId}", content);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    TempData["Success"] = "Cập nhật phòng ban thành công!";
+                }
+                else
+                {
+                    TempData["Error"] = "Cập nhật thất bại. Vui lòng kiểm tra lại.";
+                }
+            }
+            catch
+            {
+                TempData["Error"] = "Lỗi kết nối đến server.";
+            }
+
+            return RedirectToAction("Index");
+        }
+
     }
 }
