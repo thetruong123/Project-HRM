@@ -28,8 +28,10 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.Configure<GeminiConfig>(
                 builder.Configuration.GetSection("GeminiConfig")
             );
+            builder.Services.Configure<GeminiConfig>("Gemini2Config", builder.Configuration.GetSection("Gemini2Config"));
             builder.Services.AddHttpClient<GeminiService>();
             builder.Services.AddHttpClient("InternalApiClient");
+            builder.Services.AddHttpClient<IGeminiDocumentService, GeminiDocumentService>();
             // ==========================================================
             // 2️⃣ Dependency Injection
             // ==========================================================

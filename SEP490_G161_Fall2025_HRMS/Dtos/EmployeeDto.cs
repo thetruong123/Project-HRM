@@ -10,6 +10,7 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         [Required]
         [MaxLength(100)]
         public string? LastName { get; set; }
+        public int? CitizenIdNumber { get; set; }
         [Required]
         public DateOnly? Dob { get; set; }
         [Required]
@@ -45,5 +46,14 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         public DateOnly? HireDate { get; set; }
         public string? Position { get; set; }
         public string? Email { get; set; }
+    }
+    public class AddEmployeeFromResumeDto
+    {
+        [Required(ErrorMessage = "Vui lòng tải lên một file sơ yếu lý lịch.")]
+        public IFormFile? File { get; set; } // Đặt tên là File giống tham số cũ
+
+        [Required(ErrorMessage = "ID phòng ban là bắt buộc.")]
+        [Range(1, int.MaxValue, ErrorMessage = "ID phòng ban phải lớn hơn 0.")]
+        public int DeptId { get; set; }
     }
 }

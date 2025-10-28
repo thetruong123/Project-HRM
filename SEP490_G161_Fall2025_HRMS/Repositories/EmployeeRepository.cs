@@ -52,8 +52,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     }
                     int year = emp.HireDate.Value.Year;
                     int count = await _context.Employees
-                        .CountAsync(e => e.DeptId == emp.DeptId &&
-                                         e.HireDate.Value.Year == year);
+                        .CountAsync(e => e.HireDate.Value.Year == year);
 
                     // Generate EmpNo
                     string empNo = $"NV{dept.Abbreviation.ToUpper()}{year}{(count + 1):D4}";

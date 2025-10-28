@@ -21,6 +21,9 @@ namespace SEP490_G161_Fall2025_HRMS.AI
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public GeminiFunctionResponse? FunctionResponse { get; set; }
+        [JsonPropertyName("inlineData")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public InlineData? InlineData { get; set; }
     }
 
     public class GeminiRequestContent
@@ -38,6 +41,9 @@ namespace SEP490_G161_Fall2025_HRMS.AI
         [JsonPropertyName("tools")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<GeminiTool>? Tools { get; set; }
+        [JsonPropertyName("generationConfig")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public GenerationConfig? GenerationConfig { get; set; }
     }
 
     public class GeminiFunctionDeclaration
@@ -115,5 +121,27 @@ namespace SEP490_G161_Fall2025_HRMS.AI
     {
         [JsonPropertyName("candidates")]
         public List<GeminiCandidate>? Candidates { get; set; }
+    }
+    public class InlineData
+    {
+        [JsonPropertyName("mimeType")]
+        public string MimeType { get; set; } = string.Empty;
+
+        [JsonPropertyName("data")]
+        public string Data { get; set; } = string.Empty; // Base64 encoded string
+    }
+    public class GenerationConfig
+    {
+        [JsonPropertyName("temperature")]
+        public float? Temperature { get; set; } = 0.7f; // Giá trị mặc định
+
+        [JsonPropertyName("topP")]
+        public float? TopP { get; set; }
+
+        [JsonPropertyName("topK")]
+        public int? TopK { get; set; }
+
+        [JsonPropertyName("candidateCount")]
+        public int? CandidateCount { get; set; } = 1;
     }
 }

@@ -193,6 +193,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("EmpID");
 
+                    b.Property<int?>("CitizenIdNumber")
+                        .HasColumnType("int");
+
                     b.Property<int?>("DeptId")
                         .HasColumnType("int")
                         .HasColumnName("DeptID");
@@ -960,11 +963,13 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Permission", null)
                         .WithMany()
                         .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Role", null)
                         .WithMany()
                         .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
