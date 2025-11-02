@@ -1,0 +1,68 @@
+﻿{
+  "Endpoints": [
+    {
+      "name": "Danh sách hồ sơ nhân viên",
+      "api": "https://localhost:7193/api/AIServices/list-users-profile",
+      "method": "GET",
+      "description": "Trả về danh sách toàn bộ hồ sơ nhân viên trong công ty, bao gồm tên, phòng ban, chức vụ, email, ngày sinh, và ngày vào làm.",
+      "parameters": []
+    },
+    {
+      "name": "Thông tin hồ sơ nhân viên theo ID",
+      "api": "https://localhost:7193/api/AIServices/get-user-profile/{empId}",
+      "method": "GET",
+      "description": "Lấy thông tin chi tiết của một nhân viên bằng mã định danh (empId).",
+      "parameters": [
+        {
+          "name": "empId",
+          "type": "Guid",
+          "required": true,
+          "description": "Mã định danh của nhân viên (UUID), ví dụ: '6a7b6d8e-1234-4c56-9a78-9bcd1234ef56'."
+        }
+      ]
+    },
+    {
+      "name": "Danh sách điểm danh theo ngày",
+      "api": "https://localhost:7193/api/AIServices/attendance-by-day/{day}",
+      "method": "GET",
+      "description": "Trả về danh sách điểm danh của tất cả nhân viên trong ngày cụ thể. Bao gồm giờ vào, giờ ra và trạng thái làm việc.",
+      "parameters": [
+        {
+          "name": "day",
+          "type": "string",
+          "format": "yyyy-MM-dd",
+          "required": true,
+          "description": "Ngày cần lấy dữ liệu điểm danh. Có thể hiểu các cụm như 'hôm nay', 'hôm qua' hay 'ngày 25/10/2025'. Ví dụ: '2025-10-26'."
+        }
+      ]
+    },
+    {
+      "name": "Danh sách điểm danh theo nhân viên trong khoảng thời gian",
+      "api": "https://localhost:7193/api/AIServices/attendance-list-by-emp?empId={empId}&fromDate={fromDate}&toDate={toDate}",
+      "method": "GET",
+      "description": "Trả về danh sách điểm danh của một nhân viên trong khoảng thời gian cho trước (từ ngày ... đến ngày ...).",
+      "parameters": [
+        {
+          "name": "empId",
+          "type": "Guid",
+          "required": true,
+          "description": "Mã định danh của nhân viên (UUID)."
+        },
+        {
+          "name": "fromDate",
+          "type": "string",
+          "format": "yyyy-MM-dd",
+          "required": true,
+          "description": "Ngày bắt đầu khoảng thời gian. Ví dụ: '2025-10-01'."
+        },
+        {
+          "name": "toDate",
+          "type": "string",
+          "format": "yyyy-MM-dd",
+          "required": true,
+          "description": "Ngày kết thúc khoảng thời gian. Ví dụ: '2025-10-26'."
+        }
+      ]
+    }
+  ]
+}

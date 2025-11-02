@@ -30,12 +30,17 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
     public class OvertimeRequestApproveDto
     {
         public int RequestId { get; set; }
+
         public Guid ApproverId { get; set; }
 
+        // Có thể dùng cho tracking khi reject (optional)
         public string? RejectReason { get; set; }
 
+        // ➕ Thông tin cần để tạo OvertimeRecord
+        public decimal Hours { get; set; }       // Số giờ làm thêm được duyệt
+        public decimal Rate { get; set; }        // Mức rate OT (vd 1.5, 2.0)
+        public DateTime? OTDate { get; set; }    // Ngày làm thêm (optional, nếu khác ngày request)
     }
-
     public class OvertimeRequestRejectDto
     {
         public int RequestId { get; set; }

@@ -2,12 +2,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using SEP490_G161_Fall2025_HRMS.AI;
 using SEP490_G161_Fall2025_HRMS.Authorization;
 using SEP490_G161_Fall2025_HRMS.Interfaces.IServices;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Models;
 using SEP490_G161_Fall2025_HRMS.Repositories;
 using SEP490_G161_Fall2025_HRMS.Services;
+using SEP490_G161_Fall2025_HRMS.Services.AI;
 
 namespace SEP490_G161_Fall2025_HRMS
 {
@@ -23,7 +25,13 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddDbContext<HrmContext>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("MyCnn")));
             builder.Services.AddHostedService<DailyAttendanceService>();
-
+            builder.Services.Configure<GeminiConfig>(
+                builder.Configuration.GetSection("GeminiConfig")
+            );
+            builder.Services.Configure<GeminiConfig>("Gemini2Config", builder.Configuration.GetSection("Gemini2Config"));
+            builder.Services.AddHttpClient<GeminiService>();
+            builder.Services.AddHttpClient("InternalApiClient");
+            builder.Services.AddHttpClient<IGeminiDocumentService, GeminiDocumentService>();
             // ==========================================================
             // 2️⃣ Dependency Injection
             // ==========================================================
@@ -39,6 +47,9 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddScoped<IOvertimeRequestRepository, OvertimeRequestRepository>();
             builder.Services.AddScoped<IResourceRepository, ResourceRepository>();
             builder.Services.AddScoped<IPermissionRepsitory, PermissionRepsitory>();
+            builder.Services.AddSingleton<AiEndpointService>();
+            builder.Services.AddTransient<AiAgentService>();
+            builder.Services.AddScoped<IAdminDashboardRepository, AdminDashboardRepository>();
 
 
             // ==========================================================

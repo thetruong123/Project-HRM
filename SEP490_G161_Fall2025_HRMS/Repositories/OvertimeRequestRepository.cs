@@ -21,6 +21,14 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 .ToListAsync();
         }
 
+        public async Task<OvertimeRequest?> GetByIdAsync(int recordid)
+        {
+            return await _context.OvertimeRequests
+              .Include(o => o.Emp)       // nếu cần lấy thêm liên kết
+              .FirstOrDefaultAsync(o => o.Otid == recordid);
+
+        }
+
         public async Task AddAsync(OvertimeRequestCreateDto dto)
         {
             var now = DateTime.Now;
