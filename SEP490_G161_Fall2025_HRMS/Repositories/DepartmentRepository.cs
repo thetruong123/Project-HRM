@@ -156,7 +156,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 throw new Exception(MessageProvider.GetContent("MSG20", depId));
             return employees;
         }
-        public async Task UpdateDepartment(string? name, string? abbreviation, int? parentId, int deptId)
+        public async Task UpdateDepartment(string? name, string? abbreviation, int? parentId, int deptId, Guid? headEmpId)
         {
 
             bool hasChange = false;
@@ -187,6 +187,12 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 {
                     department.ParentId = null;
                 }
+            }
+            // Cập nhật trưởng phòng
+            if (headEmpId.HasValue && headEmpId != department.HeadEmpId)
+            {
+                department.HeadEmpId = headEmpId;
+                hasChange = true;
             }
             if (!hasChange) return;
             _context.Departments.Update(department);

@@ -10,7 +10,7 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
         Task AddEmployeeToDepartment(int empId, int depId);
         Task TransferEmployeeToDepartment(int empId, int newDepId);
         Task<List<Employee>> GetEmployeesByDepartmentId(int depId);
-        Task UpdateDepartment(string? name, string? abbreviation, int? parentId, int deptId);
+        Task UpdateDepartment(string? name, string? abbreviation, int? parentId, int deptId, Guid? headEmpId);
         Task ForceDeleteDepartment(int deptId);
         Task DisableDepartment(int deptId);
         Task EnableDepartment(int deptId);

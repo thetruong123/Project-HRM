@@ -41,6 +41,7 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
             builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
             builder.Services.AddSingleton<IFaceEmbeddingService, FaceEmbeddingService>();
+
             builder.Services.AddScoped<IGroupRepository, GroupRepository>();
             builder.Services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
             builder.Services.AddSingleton<IAuthorizationPolicyProvider, DynamicPermissionPolicyProvider>();
@@ -52,10 +53,13 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddScoped<IAdminDashboardRepository, AdminDashboardRepository>();
 
 
-            // ==========================================================
-            // 3️⃣ CORS – Cho phép frontend MVC (https://localhost:7275)
-            // ==========================================================
-            builder.Services.AddCors(options =>
+			builder.Services.AddScoped<IHelpDeskRepository, HelpDeskRepository>();
+
+
+			// ==========================================================
+			// 3️⃣ CORS – Cho phép frontend MVC (https://localhost:7275)
+			// ==========================================================
+			builder.Services.AddCors(options =>
             {
                 options.AddPolicy("AllowFrontend", policy =>
                 {

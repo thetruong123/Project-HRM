@@ -16,7 +16,7 @@ public partial class Employee
     public string? LastName { get; set; }
 
     public DateOnly? Dob { get; set; }
-    public int? CitizenIdNumber { get; set; } // CCCD
+    public string? CitizenIdNumber { get; set; } // CCCD
 
     public string? Gender { get; set; }
     public string? PhotoUrl { get; set; }

@@ -10,7 +10,7 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         [Required]
         [MaxLength(100)]
         public string? LastName { get; set; }
-        public int? CitizenIdNumber { get; set; }
+        public string? CitizenIdNumber { get; set; }
         [Required]
         public DateOnly? Dob { get; set; }
         [Required]
@@ -55,5 +55,23 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         [Required(ErrorMessage = "ID phòng ban là bắt buộc.")]
         [Range(1, int.MaxValue, ErrorMessage = "ID phòng ban phải lớn hơn 0.")]
         public int DeptId { get; set; }
+    }
+
+    public class EmployeeCreateDto
+    {
+        [Required]
+        [MaxLength(100)]
+        public string? FirstName { get; set; }
+        [Required]
+        [MaxLength(100)]
+        public string? LastName { get; set; }
+        public string? CitizenIdNumber { get; set; }
+        [Required]
+        public DateOnly? Dob { get; set; }
+        [Required]
+        [RegularExpression("^(Male|Female)$", ErrorMessage = "Giới tính chỉ được phép là 'Male' hoặc 'Female'.")]
+        public string? Gender { get; set; }
+      
+        public DateOnly? HireDate { get; set; }
     }
 }

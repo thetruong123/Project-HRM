@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS_FE.Models;
 using System.Net.Http;
 using System.Text;
@@ -110,12 +112,16 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 _logger.LogWarning(ex, "Không thể gọi API logout backend.");
             }
 
-            // Xóa session & cookie
+            // Xóa cookie authentication của ASP.NET Core
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
+            // Xóa session & các cookie phụ khác
             HttpContext.Session.Clear();
             Response.Cookies.Delete("UserEmail");
 
             return RedirectToAction("Login", "Auth");
         }
+
     }
 
     // ==============================
