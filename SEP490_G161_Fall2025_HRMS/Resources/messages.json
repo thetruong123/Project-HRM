@@ -177,6 +177,7 @@
       "Content": "[{0}] Đã check-out vào [{1}] !"
     },
     {
+
       "Code": "MSG44",
       "Content": "Bạn chưa có bản ghi điểm danh hôm nay! Vui lòng check-in trước khi check-out."
     },
@@ -216,10 +217,7 @@
       "Code": "MSG53",
       "Content": "Yêu cầu tăng ca đã được chấp nhận!"
     },
-    {
-      "Code": "MSG53",
-      "Content": "Yêu cầu tăng ca đã được xử lý. Không thể thao tác!"
-    },
+    
     {
       "Code": "MSG54",
       "Content": "Vui lòng nhập lí do từ chối "
@@ -336,10 +334,7 @@
       "Code": "MSG82",
       "Content": "Nhóm [{0}] đã tồn tại"
     },
-    {
-      "Code": "MSG82",
-      "Content": "Nhóm [{0}] đã tồn tại"
-    },
+    
     {
       "Code": "MSG83",
       "Content": "Nhân viên [{0}] đã ở trong nhóm [{1}]"
@@ -378,10 +373,38 @@
     },
     {
       "Code": "MSG92",
-      "Content": "Đã xóa quyền [{1}] cho chức vụ [{0}] !"
+      "Content": "Đã xóa quyền [{1}] cho chức vụ [{0}]!"
+     
+    },
+    { "Code": "MSG093",
+      "Content": "Yêu cầu hỗ trợ của bạn đã được gửi thành công."
+    },
+    {
+      "Code": "MSG094",
+      "Content": "Không thể gửi yêu cầu hỗ trợ. Vui lòng thử lại sau."
+    },
+    {
+      "Code": "MSG095",
+      "Content": "Không tìm thấy yêu cầu hỗ trợ này."
+    },
+
+    {
+      "Code": "MSG096",
+      "Content": "Trạng thái yêu cầu của bạn đã được cập nhật thành công."
+    },
+    {
+      "Code": "MSG097",
+      "Content": "Đã xảy ra lỗi hệ thống trong quá trình xử lý yêu cầu hỗ trợ. Vui lòng thử lại sau."
+    },
+    {
+      "Code": "MSG098",
+      "Content": "Không thể tải danh sách yêu cầu hỗ trợ. Vui lòng kiểm tra lại kết nối."
+    },
+    {
+      "Code": "MSG099",
+      "Content": "Bạn không có quyền thực hiện hành động này."
     }
     
-
 
   ]
 }

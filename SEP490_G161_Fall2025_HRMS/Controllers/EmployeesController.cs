@@ -39,7 +39,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
         [HttpPost("add-new-employee")]
         [Authorize]
-        public async Task<IActionResult> AddNewEmployee(EmployeeDto emp)
+        public async Task<IActionResult> AddNewEmployee(EmployeeCreateDto emp)
         {
             if (!ModelState.IsValid)
             {
@@ -57,7 +57,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 {
                     FirstName = emp.FirstName,
                     LastName = emp.LastName,
-                    DeptId = emp.DeptId,
+                    CitizenIdNumber = emp.CitizenIdNumber,
                     Dob = emp.Dob,
                     Gender = emp.Gender,
                     HireDate = emp.HireDate,

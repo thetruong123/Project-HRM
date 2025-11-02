@@ -101,11 +101,11 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
         [HttpPut("update-department/{deptId}")]
         [Authorize]
-        public async Task<IActionResult> UpdateDepartment([FromForm] string? name, [FromForm] string? abbreviation, [FromForm] int? parentId, [FromForm] int deptId)
+        public async Task<IActionResult> UpdateDepartment([FromForm] string? name, [FromForm] string? abbreviation, [FromForm] int? parentId, [FromForm] int deptId, [FromForm] Guid? heapEmpId)
         {
             try
             {
-                await _service.UpdateDepartment(name,abbreviation, parentId, deptId);
+                await _service.UpdateDepartment(name,abbreviation, parentId, deptId,heapEmpId);
                 return Ok(new { message = MessageProvider.GetContent("MSG25", deptId) });
             }
             catch (Exception ex)
@@ -115,7 +115,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
         [HttpDelete("force-delete-department/{deptId}")]
         [Authorize]
-        public async Task<IActionResult> ForceDeleteDepartment([FromForm] int deptId)
+        public async Task<IActionResult> ForceDeleteDepartment([FromRoute] int deptId)
         {
             try
             {
@@ -127,6 +127,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
+
         [HttpPut("disable-department/{deptId}")]
         [Authorize]
         public async Task<IActionResult> DisableDepartment([FromForm] int deptId)

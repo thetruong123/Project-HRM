@@ -31,36 +31,32 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         }
         public async Task AddNewEmp(Employee emp)
         {
-            //using Retry Pattern to ensure unique EmpNo generation
-            //Max 3 retries
             const int maxRetries = 3;
             int retryCount = 0;
 
             while (true)
             {
-                // Start a new transaction
                 using var tx = await _context.Database.BeginTransactionAsync();
                 try
                 {
-                    var dept = await _context.Departments.FirstOrDefaultAsync(d => d.DeptId == emp.DeptId);
-                    if (dept == null)
-                        throw new Exception(MessageProvider.GetContent("MSG13", emp.DeptId));
+                    // ✅ Không cần kiểm tra DeptId hay phòng ban
 
+                    // Mặc định ngày vào làm hôm nay nếu chưa nhập
                     if (emp.HireDate == null)
-                    {
                         emp.HireDate = DateOnly.FromDateTime(DateTime.Now);
-                    }
+
                     int year = emp.HireDate.Value.Year;
                     int count = await _context.Employees
                         .CountAsync(e => e.HireDate.Value.Year == year);
 
-                    // Generate EmpNo
-                    string empNo = $"NV{dept.Abbreviation.ToUpper()}{year}{(count + 1):D4}";
-                    // Default password and email
+                    // Sinh mã NV duy nhất: NV2025xxxx
+                    string empNo = $"NV{year}{(count + 1):D4}";
+
+                    // Mặc định email & mật khẩu
                     string password = "User123?";
                     string email = $"{empNo}@gmail.com";
 
-                    // Create User
+                    // Tạo tài khoản User
                     var user = new User
                     {
                         Username = empNo,
@@ -69,21 +65,18 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                         Status = "Active",
                         CreatedAt = DateTime.Now
                     };
-
                     await _context.Users.AddAsync(user);
                     await _context.SaveChangesAsync();
-                    //Add new Employee
+
+                    // Gán UserId + EmpNo cho nhân viên
                     emp.UserId = user.UserId;
                     emp.EmpNo = empNo;
-                    if (emp.HireDate == null)
-                    {
-                        emp.HireDate = DateOnly.FromDateTime(DateTime.Now);
-                    }
                     emp.Status = "Active";
 
                     await _context.Employees.AddAsync(emp);
                     await _context.SaveChangesAsync();
 
+                    // Tạo bản ghi điểm danh ban đầu
                     var attendance = new Attendance
                     {
                         EmpId = emp.EmpId,
@@ -91,17 +84,16 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     };
                     await _context.Attendances.AddAsync(attendance);
                     await _context.SaveChangesAsync();
-                    // Commit transaction
+
                     await tx.CommitAsync();
                     break;
                 }
-                // Handle unique constraint violation (e.g., duplicate EmpNo)
                 catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("duplicate", StringComparison.OrdinalIgnoreCase) == true)
                 {
                     await tx.RollbackAsync();
                     retryCount++;
                     if (retryCount >= maxRetries)
-                        throw new Exception("Không thể tạo EmpNo duy nhất sau nhiều lần thử.");
+                        throw new Exception("Không thể tạo mã nhân viên duy nhất sau nhiều lần thử.");
                 }
                 catch (Exception ex)
                 {

@@ -4,6 +4,8 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Ngăn cache -->
+    
     <title>@ViewData["Title"] - HRMS</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
@@ -129,7 +131,7 @@
                     </a>
                 </li>
                 <li>
-                    <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Employees" ? "active" : "")">
+                    <a href="/EmployeesManager/Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Employees" ? "active" : "")">
                         <i class="fa fa-users me-2"></i> Quản lý nhân viên
                     </a>
                 </li>
@@ -166,7 +168,7 @@
             </ul>
 
             <hr style="border-top:1px solid rgba(255,255,255,0.08);margin-top:auto" />
-            <div class="small text-white-50">Phiên bản mẫu</div>
+          
         </aside>
 
         <main class="flex-fill">
@@ -191,7 +193,13 @@
                             <li><a class="dropdown-item" href="#">Hồ sơ</a></li>
                             <li><a class="dropdown-item" href="#">Đổi mật khẩu</a></li>
                             <li><hr class="dropdown-divider" /></li>
-                            <li><a class="dropdown-item" href="#">Đăng xuất</a></li>
+                            <li>
+                                <form method="post" action="/Auth/Logout">
+                                    <button type="submit" class="dropdown-item text-danger">
+                                        <i class="fa fa-sign-out-alt me-2"></i> Đăng xuất
+                                    </button>
+                                </form>
+                            </li>
                         </ul>
                     </div>
                 </div>
@@ -216,13 +224,18 @@
             toggleDark.innerText = document.documentElement.classList.contains('dark') ? 'Light' : 'Dark';
         });
 
-        // Sidebar toggle
-        document.getElementById('toggleSidebar').addEventListener('click', () => {
-            const sb = document.querySelector('.sidebar');
-            sb.style.display = sb.style.display === 'none' ? 'flex' : 'none';
-        });
+         const btnToggleSidebar = document.getElementById('toggleSidebar');
+        if (btnToggleSidebar) {
+            btnToggleSidebar.addEventListener('click', () => {
+                const sb = document.querySelector('.sidebar');
+                sb.style.display = sb.style.display === 'none' ? 'flex' : 'none';
+            });
+        }
+
     </script>
 
     @RenderSection("Scripts", required: false)
+    @await Html.PartialAsync("_ChatWidget")
+
 </body>
 </html>

@@ -27,7 +27,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE
             // Cho phép dùng Session để lưu thông tin đăng nhập
             builder.Services.AddSession(options =>
             {
-                options.IdleTimeout = TimeSpan.FromMinutes(30); // timeout session
+                options.IdleTimeout = TimeSpan.FromMinutes(45); // timeout session
                 options.Cookie.HttpOnly = true;
                 options.Cookie.IsEssential = true;
             });

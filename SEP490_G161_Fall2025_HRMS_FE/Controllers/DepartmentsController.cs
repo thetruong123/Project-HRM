@@ -20,10 +20,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         {
             var client = _httpClientFactory.CreateClient();
             if (client.BaseAddress == null)
-            {
-                
                 client.BaseAddress = new Uri("https://localhost:7193/");
-            }
+
             List<DepartmentViewModel> departments = new List<DepartmentViewModel>();
             List<DepartmentViewModel> parentDepartments = new List<DepartmentViewModel>();
             List<EmployeeViewModel> employees = new List<EmployeeViewModel>();
@@ -37,10 +35,28 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                     var json = await deptResponse.Content.ReadAsStringAsync();
                     departments = JsonSerializer.Deserialize<List<DepartmentViewModel>>(json,
                         new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<DepartmentViewModel>();
+
                     parentDepartments = departments;
+
+                    // Gọi API get-department/{id} cho từng phòng ban có ParentID
+                    foreach (var dept in departments)
+                    {
+                        if (dept.ParentID.HasValue)
+                        {
+                            var parentResponse = await client.GetAsync($"api/departments/get-department/{dept.ParentID.Value}");
+                            if (parentResponse.IsSuccessStatusCode)
+                            {
+                                var parentJson = await parentResponse.Content.ReadAsStringAsync();
+                                var parentDept = JsonSerializer.Deserialize<DepartmentViewModel>(parentJson,
+                                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+                                dept.ParentName = parentDept?.Name; // gán tên phòng ban cha
+                            }
+                        }
+                    }
                 }
 
-                // Lấy danh sách nhân viên từ API Employees
+                // Lấy danh sách nhân viên
                 var empResponse = await client.GetAsync("api/Employees/list-employee");
                 if (empResponse.IsSuccessStatusCode)
                 {
@@ -55,29 +71,35 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             }
 
             ViewBag.ParentDepartments = parentDepartments;
-            ViewBag.Employees = employees; // bắt buộc gán để dropdown không null
+            ViewBag.Employees = employees;
             return View(departments);
         }
 
 
 
-        // POST: /Departments/Add
+
         [HttpPost]
-        public async Task<IActionResult> Add(string name, int? parentId)
+        public async Task<IActionResult> Add(string name, string? abbreviation, int? parentId)
         {
             try
             {
                 var client = _httpClientFactory.CreateClient();
                 client.BaseAddress = new Uri("https://localhost:7193/");
 
+                // Dùng FormUrlEncodedContent để gửi dữ liệu như [FromForm] backend
                 var data = new Dictionary<string, string>
-                {
-                    { "name", name }
-                };
+        {
+            { "name", name }
+        };
+
+                if (!string.IsNullOrEmpty(abbreviation))
+                    data.Add("abbreviation", abbreviation);
+
                 if (parentId.HasValue)
                     data.Add("parentId", parentId.Value.ToString());
 
                 var content = new FormUrlEncodedContent(data);
+
                 var response = await client.PostAsync("api/departments/add-new-department", content);
 
                 if (response.IsSuccessStatusCode)
@@ -93,6 +115,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             return RedirectToAction("Index");
         }
 
+
         // POST: /Departments/Delete
         [HttpPost]
         public async Task<IActionResult> Delete(int id)
@@ -102,7 +125,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 var client = _httpClientFactory.CreateClient();
                 client.BaseAddress = new Uri("https://localhost:7193/");
 
-                var response = await client.DeleteAsync($"api/departments/{id}");
+                // Gửi DELETE trực tiếp với ID trong route
+                var response = await client.DeleteAsync($"api/Departments/force-delete-department/{id}");
 
                 if (response.IsSuccessStatusCode)
                     TempData["Success"] = "Xóa phòng ban thành công!";
@@ -117,37 +141,40 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             return RedirectToAction("Index");
         }
 
+
         [HttpPost]
-        public async Task<IActionResult> Edit(int deptId, string name, int? parentId, int? managerId)
+        public async Task<IActionResult> Edit(int deptId, string name, string? abbreviation, int? parentId, Guid? heapEmpId)
         {
             try
             {
                 var client = _httpClientFactory.CreateClient();
                 client.BaseAddress = new Uri("https://localhost:7193/");
 
-                // Tạo dữ liệu để gửi lên API (có thể dùng JSON hoặc FormData)
-                var data = new
-                {
-                    DepartmentId = deptId,
-                    Name = name,
-                    ParentId = parentId,
-                    ManagerId = managerId
-                };
+                // Tạo FormUrlEncodedContent thay vì JSON
+                var data = new Dictionary<string, string>
+        {
+            { "deptId", deptId.ToString() },
+            { "name", name },
+        };
 
-                var json = JsonSerializer.Serialize(data);
-                var content = new StringContent(json, Encoding.UTF8, "application/json");
+                if (!string.IsNullOrEmpty(abbreviation))
+                    data.Add("abbreviation", abbreviation);
 
-                // Gọi API update
+                if (parentId.HasValue)
+                    data.Add("parentId", parentId.Value.ToString());
+
+                if (heapEmpId.HasValue)
+                    data.Add("heapEmpId", heapEmpId.Value.ToString());
+
+                var content = new FormUrlEncodedContent(data);
+
+                // Gọi API PUT
                 var response = await client.PutAsync($"api/Departments/update-department/{deptId}", content);
 
                 if (response.IsSuccessStatusCode)
-                {
                     TempData["Success"] = "Cập nhật phòng ban thành công!";
-                }
                 else
-                {
                     TempData["Error"] = "Cập nhật thất bại. Vui lòng kiểm tra lại.";
-                }
             }
             catch
             {

@@ -8,5 +8,6 @@
         public string Abbreviation { get; set; } = null!;
         public int? ParentID { get; set; }
         public Guid? HeadEmpID { get; set; }
+        public string ? ParentName { get; set; }
     }
 }
