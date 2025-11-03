@@ -68,7 +68,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 Email = user.Email,
                 RoleName = user.Roles != null && user.Roles.Any()
                     ? string.Join(",", user.Roles.Select(r => r.Name))
-                    : "User",
+                    : "Employee",
                 CreatedAt = user.CreatedAt,
                 Status = user.Status
             });

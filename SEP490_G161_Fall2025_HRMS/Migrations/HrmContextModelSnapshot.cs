@@ -193,8 +193,8 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("EmpID");
 
-                    b.Property<int?>("CitizenIdNumber")
-                        .HasColumnType("int");
+                    b.Property<string>("CitizenIdNumber")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("DeptId")
                         .HasColumnType("int")
