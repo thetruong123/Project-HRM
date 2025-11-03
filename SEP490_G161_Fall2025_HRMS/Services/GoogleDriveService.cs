@@ -18,41 +18,41 @@ namespace SEP490_G161_Fall2025_HRMS.Services
 
         public GoogleDriveService(IConfiguration config, ILogger<GoogleDriveService> logger)
         {
-            _logger = logger;
+            //_logger = logger;
 
-            _credentialPath = config["GoogleDrive:CredentialPath"];
-            _folderId = config["GoogleDrive:FolderId"];
+            //_credentialPath = config["GoogleDrive:CredentialPath"];
+            //_folderId = config["GoogleDrive:FolderId"];
 
-            if (string.IsNullOrEmpty(_credentialPath) || !File.Exists(_credentialPath))
-                throw new Exception("GoogleDrive:CredentialPath chưa cấu hình hoặc file không tồn tại.");
+            //if (string.IsNullOrEmpty(_credentialPath) || !File.Exists(_credentialPath))
+            //    throw new Exception("GoogleDrive:CredentialPath chưa cấu hình hoặc file không tồn tại.");
 
-            if (string.IsNullOrEmpty(_folderId))
-                throw new Exception("GoogleDrive:FolderId chưa cấu hình.");
+            //if (string.IsNullOrEmpty(_folderId))
+            //    throw new Exception("GoogleDrive:FolderId chưa cấu hình.");
 
-            try
-            {
-                _logger.LogInformation("Đang đọc credential từ {Path}", _credentialPath);
+            //try
+            //{
+            //    _logger.LogInformation("Đang đọc credential từ {Path}", _credentialPath);
 
-                GoogleCredential credential;
-                using (var stream = new FileStream(_credentialPath, FileMode.Open, FileAccess.Read))
-                {
-                    credential = GoogleCredential.FromStream(stream)
-                        .CreateScoped(DriveService.ScopeConstants.Drive); // full access
-                }
+            //    GoogleCredential credential;
+            //    using (var stream = new FileStream(_credentialPath, FileMode.Open, FileAccess.Read))
+            //    {
+            //        credential = GoogleCredential.FromStream(stream)
+            //            .CreateScoped(DriveService.ScopeConstants.Drive); // full access
+            //    }
 
-                _driveService = new DriveService(new BaseClientService.Initializer()
-                {
-                    HttpClientInitializer = credential,
-                    ApplicationName = "HRM Face Register",
-                });
+            //    _driveService = new DriveService(new BaseClientService.Initializer()
+            //    {
+            //        HttpClientInitializer = credential,
+            //        ApplicationName = "HRM Face Register",
+            //    });
 
-                _logger.LogInformation("GoogleDriveService khởi tạo thành công.");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Lỗi khi khởi tạo GoogleDriveService.");
-                throw;
-            }
+            //    _logger.LogInformation("GoogleDriveService khởi tạo thành công.");
+            //}
+            //catch (Exception ex)
+            //{
+            //    _logger.LogError(ex, "Lỗi khi khởi tạo GoogleDriveService.");
+            //    throw;
+            //}
         }
 
         public async Task<string> UploadFileAsync(IFormFile file)
