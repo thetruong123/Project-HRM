@@ -73,7 +73,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                     });
                     if(user.RoleName == "Admin")
                         return RedirectToAction("Index", "AdminDashboard");
-                    else if(user.RoleName == "Employees")
+                    else if(user.RoleName == "Employee")
                         return RedirectToAction("Index", "EmployeeDashboard");
                     else
 

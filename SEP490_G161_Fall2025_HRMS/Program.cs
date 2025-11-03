@@ -100,6 +100,9 @@ namespace SEP490_G161_Fall2025_HRMS
                         ctx.Response.StatusCode = 403;
                         return Task.CompletedTask;
                     };
+                    // ⬇️ Thiết lập thời gian sống của cookie
+                    options.ExpireTimeSpan = TimeSpan.FromDays(7); // cookie sẽ sống 7 ngày
+                    options.SlidingExpiration = true; // nếu user hoạt động, cookie sẽ được refresh
                 });
 
             builder.Services.Configure<ApiBehaviorOptions>(options =>

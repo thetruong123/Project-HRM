@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
@@ -15,15 +14,12 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         private readonly IEmployeeRepository _repo;
         private readonly IAttendanceRepository _attendanceRepo;
         private readonly IWebHostEnvironment _env;
-        private readonly ILogger<FaceController> _logger;
 
-        public FaceController(IEmployeeRepository repo, IWebHostEnvironment env, IAttendanceRepository attendanceRepo, ILogger<FaceController> logger)
+        public FaceController(IEmployeeRepository repo, IWebHostEnvironment env, IAttendanceRepository attendanceRepo)
         {
             _repo = repo;
             _env = env;
             _attendanceRepo = attendanceRepo;
-            _logger = logger;
-          _logger = logger;
         }
         [HttpPost("check-in")]
         [Consumes("multipart/form-data")]
@@ -55,7 +51,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
                 return Ok(new
                 {
-                    message = MessageProvider.GetContent("MSG42",empNo,time)
+                    message = MessageProvider.GetContent("MSG42", empNo, time)
                 });
             }
             catch (Exception ex)
@@ -137,6 +133,5 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             System.IO.File.Delete(filePath); // dọn file tạm
             return Ok(new { success = ok });
         }
-
     }
 }
