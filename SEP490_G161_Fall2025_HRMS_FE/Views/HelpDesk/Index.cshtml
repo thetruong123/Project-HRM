@@ -1,0 +1,124 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Models.HelpDeskTicketVM>
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+@{
+    // Lấy role từ session
+    var role = HttpContextAccessor.HttpContext?.Session.GetString("UserRole") ?? "";
+    // Chọn layout theo role
+    if (role == "Employees")
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+    else if (role == "Admin")
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+   
+
+    ViewData["Title"] = "Yêu cầu hỗ trợ IT";
+}
+
+<section class="container py-4">
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-0">
+                <i class="bi bi-headset"></i> Danh sách yêu cầu hỗ trợ
+            </h2>
+            <p class="text-muted mb-0">Xem và theo dõi trạng thái yêu cầu IT của bạn.</p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary shadow-sm px-4">
+            <i class="bi bi-plus-circle"></i> Gửi yêu cầu mới
+        </a>
+    </div>
+
+    <!-- Summary -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm bg-primary text-white text-center">
+                <div class="card-body">
+                    <h5 class="card-title mb-1 fw-semibold">Tổng cộng</h5>
+                    <h3 class="fw-bold">@Model.Count()</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm bg-warning text-dark text-center">
+                <div class="card-body">
+                    <h5 class="card-title mb-1 fw-semibold">Đang xử lý</h5>
+                    <h3 class="fw-bold">@Model.Count(t => t.Status == "Pending")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm bg-success text-white text-center">
+                <div class="card-body">
+                    <h5 class="card-title mb-1 fw-semibold">Đã xử lý</h5>
+                    <h3 class="fw-bold">@Model.Count(t => t.Status == "Resolved")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm bg-secondary text-white text-center">
+                <div class="card-body">
+                    <h5 class="card-title mb-1 fw-semibold">Khác</h5>
+                    <h3 class="fw-bold">@Model.Count(t => t.Status != "Pending" && t.Status != "Resolved")</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info text-center shadow-sm" role="alert">
+            <i class="bi bi-info-circle"></i> Hiện bạn chưa có yêu cầu hỗ trợ nào.
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-primary text-center">
+                        <tr>
+                            <th>Mã Ticket</th>
+                            <th>Tiêu đề</th>
+                            <th>Trạng thái</th>
+                            <th>Ngày tạo</th>
+                            <th style="width: 10%;"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in Model)
+                        {
+                            <tr>
+                                <td class="text-center fw-semibold text-primary">@t.TicketId</td>
+                                <td>@t.Title</td>
+                                <td class="text-center">
+                                    <span class="badge rounded-pill
+                                                @(t.Status == "Resolved" ? "bg-success" :
+                                                                                    t.Status == "Pending" ? "bg-warning text-dark" :
+                                                                                    "bg-secondary")">
+                                @t.Status
+                            </span>
+                        </td>
+                        <td class="text-center">@t.CreatedAt?.ToString("dd/MM/yyyy")</td>
+                        <td class="text-center">
+                            <a asp-action="Details" asp-route-id="@t.TicketId" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> Xem
+                            </a>
+                        </td>
+                    </tr>
+                                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+</section>

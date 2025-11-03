@@ -2,72 +2,75 @@
     ViewData["Title"] = "Admin Dashboard";
     Layout = "_Layout_Admin";
 }
-}
 
-<!-- === DASHBOARD CONTENT === -->
+<!-- 🧮 Thẻ thống kê -->
 <div class="row g-3 mb-3">
     <div class="col-sm-6 col-md-4 col-xl-2">
         <div class="card card-ghost summary-card p-3">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="text-muted small">Tổng nhân viên</div>
-                    <div class="fs-4 fw-bold" id="totalEmployees">512</div>
+                    <div class="fs-4 fw-bold" id="totalEmployees">...</div>
                 </div>
                 <div class="text-end"><i class="fa fa-users fa-2x text-primary"></i></div>
             </div>
-            <div class="small text-success mt-2">+2.3% so với tháng trước</div>
+           
         </div>
     </div>
+
     <div class="col-sm-6 col-md-4 col-xl-2">
         <div class="card card-ghost summary-card p-3">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="text-muted small">Đang nghỉ phép</div>
-                    <div class="fs-4 fw-bold" id="onLeave">14</div>
+                    <div class="fs-4 fw-bold" id="onLeave">...</div>
                 </div>
                 <div class="text-end"><i class="fa fa-plane-departure fa-2x text-info"></i></div>
             </div>
-            <div class="small text-danger mt-2">+1.1% so với tháng trước</div>
+            
         </div>
     </div>
+
     <div class="col-sm-6 col-md-4 col-xl-2">
         <div class="card card-ghost summary-card p-3">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="text-muted small">Tuyển mới</div>
-                    <div class="fs-4 fw-bold">6</div>
+                    <div class="fs-4 fw-bold" id="newHires">...</div>
                 </div>
                 <div class="text-end"><i class="fa fa-user-plus fa-2x text-success"></i></div>
             </div>
             <div class="small text-success mt-2">Ổn định</div>
         </div>
     </div>
+
     <div class="col-sm-6 col-md-4 col-xl-2">
         <div class="card card-ghost summary-card p-3">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="text-muted small">Tổng phòng ban</div>
-                    <div class="fs-4 fw-bold">8</div>
+                    <div class="fs-4 fw-bold" id="totalDepartments">...</div>
                 </div>
                 <div class="text-end"><i class="fa fa-building fa-2x text-warning"></i></div>
             </div>
-            <div class="small text-muted mt-2">Không thay đổi</div>
         </div>
     </div>
+
     <div class="col-sm-6 col-md-4 col-xl-2">
         <div class="card card-ghost summary-card p-3">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
-                    <div class="text-muted small">Báo cáo trễ</div>
-                    <div class="fs-4 fw-bold text-danger">5</div>
+                    <div class="text-muted small">Điểm danh muộn </div>
+                    <div class="fs-4 fw-bold text-danger" id="lateReports">...</div>
                 </div>
                 <div class="text-end"><i class="fa fa-clock fa-2x text-danger"></i></div>
             </div>
-            <div class="small text-danger mt-2">Cần xử lý</div>
+            
         </div>
     </div>
 </div>
 
+<!-- 📊 Biểu đồ -->
 <div class="row g-3 mb-3">
     <div class="col-lg-6">
         <div class="card card-ghost p-3">
@@ -83,9 +86,17 @@
     </div>
 </div>
 
+<!-- 📋 Bảng Top nghỉ phép -->
 <div class="card card-ghost p-3">
-    <div class="fw-semibold mb-2">Top nhân viên nghỉ phép</div>
+    <div class="fw-semibold mb-2 d-flex justify-content-between">
+        <span>Top nhân viên nghỉ phép</span>
+        <div>
+            <button id="exportCSV" class="btn btn-sm btn-outline-primary">CSV</button>
+            <button id="exportPDF" class="btn btn-sm btn-outline-danger">PDF</button>
+        </div>
+    </div>
     <div class="table-wrap">
+        <input type="text" id="qsearch" class="form-control form-control-sm mb-2" placeholder="Tìm nhanh...">
         <table class="table table-sm align-middle" id="tableTopLeave">
             <thead class="table-light">
                 <tr>
@@ -94,81 +105,120 @@
                     <th>Số ngày nghỉ</th>
                 </tr>
             </thead>
-            <tbody>
-                <tr><td>Nguyễn A</td><td>Kinh doanh</td><td>6</td></tr>
-                <tr><td>Trần B</td><td>IT</td><td>5</td></tr>
-                <tr><td>Lê C</td><td>Kế toán</td><td>5</td></tr>
-                <tr><td>Phạm D</td><td>Nhân sự</td><td>4</td></tr>
-            </tbody>
+            <tbody></tbody>
         </table>
     </div>
 </div>
 
 @section Scripts {
+    <!-- ✅ Thêm Chart.js và plugin hiển thị label -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+
     <script>
-        // === Chart data ===
-        const deptData = {
-            labels: ['Kinh doanh', 'IT', 'Nhân sự', 'Kế toán', 'Marketing'],
-            datasets: [{
-                data: [120, 90, 70, 50, 82],
-                backgroundColor: ['#3B82F6','#10B981','#F59E0B','#EF4444','#8B5CF6']
-            }]
-        };
-        const payrollData = {
-            labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
-            datasets: [{
-                label: 'Chi phí (triệu VND)',
-                data: [250,280,260,300,320,310,330,340,350,360,370,380],
-                backgroundColor:'rgba(59,130,246,0.15)',
-                borderColor:'#3B82F6',
-                tension:0.2,
-                fill:true
-            }]
-        };
+        const API_BASE = "https://localhost:7193/api/admin/dashboard";
 
-        new Chart(document.getElementById('deptPie'), {
-            type: 'pie',
-            data: deptData,
-            options: { plugins: { legend: { position: 'bottom' } } }
-        });
+        async function loadDashboard() {
+            try {
+                const [statsRes, topLeaveRes, deptRes, payrollRes] = await Promise.all([
+                    fetch(`${API_BASE}/stats`),
+                    fetch(`${API_BASE}/top-leaves`),
+                    fetch(`${API_BASE}/departments`),
+                    fetch(`${API_BASE}/payroll`)
+                ]);
 
-        new Chart(document.getElementById('payrollBar'), {
-            type: 'bar',
-            data: payrollData,
-            options: { scales: { y: { beginAtZero: true } } }
-        });
+                const stats = await statsRes.json();
+                const topLeaves = await topLeaveRes.json();
+                const departments = await deptRes.json();
+                const payrolls = await payrollRes.json();
 
-        // === Export CSV ===
-        document.getElementById('exportCSV').addEventListener('click', () => {
-            const rows = [['Tên','Phòng','Ngày nghỉ'],
-                          ['Nguyễn A','Kinh doanh',6],
-                          ['Trần B','IT',5],
-                          ['Lê C','Kế toán',5],
-                          ['Phạm D','Nhân sự',4]];
-            const csv = rows.map(r=>r.map(c=>`"${c}"`).join(',')).join('\n');
-            const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = 'report.csv';
-            a.click();
-        });
+                // 🧮 Cập nhật thống kê
+                document.getElementById("totalEmployees").innerText = stats.totalEmployees ?? 0;
+                document.getElementById("onLeave").innerText = stats.onLeave ?? 0;
+                document.getElementById("newHires").innerText = stats.newHires ?? 0;
+                document.getElementById("totalDepartments").innerText = stats.totalDepartments ?? 0;
+                document.getElementById("lateReports").innerText = stats.lateReports ?? 0;
 
-        // === Export PDF ===
-        document.getElementById('exportPDF').addEventListener('click', async () => {
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF({orientation:'landscape'});
-            doc.setFontSize(14);
-            doc.text('Báo cáo HRMS - Tóm tắt',14,20);
-            doc.text('Tổng nhân viên: ' + document.getElementById('totalEmployees').innerText,14,36);
-            doc.text('Đang nghỉ: ' + document.getElementById('onLeave').innerText,14,46);
-            doc.save('hrms_summary.pdf');
-        });
+                // 📋 Top nghỉ phép
+                const tbody = document.querySelector("#tableTopLeave tbody");
+                tbody.innerHTML = topLeaves.map(item => `
+                    <tr>
+                        <td>${item.employeeName}</td>
+                        <td>${item.department}</td>
+                        <td>${item.days}</td>
+                    </tr>
+                `).join("");
 
-        // === Quick search ===
-        document.getElementById('qsearch').addEventListener('input', e => {
+                // 🥧 Biểu đồ phòng ban có % label
+                const deptCtx = document.getElementById('deptPie').getContext('2d');
+                if (departments?.length) {
+                    const labels = departments.map(d => d.name ?? d.departmentName ?? "Không rõ");
+                    const counts = departments.map(d => d.employeeCount ?? d.count ?? 0);
+
+                    new Chart(deptCtx, {
+                        type: 'pie',
+                        data: { labels, datasets: [{ data: counts, backgroundColor: ['#3B82F6','#10B981','#F59E0B','#EF4444','#8B5CF6','#6366F1'] }] },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: { position: 'bottom' },
+                                datalabels: {
+                                    color: '#fff',
+                                    font: { weight: 'bold', size: 13 },
+                                    formatter: (value, ctx) => {
+                                        const total = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                                        const percent = ((value / total) * 100).toFixed(1);
+                                        return `${percent}%`;
+                                    }
+                                }
+                            }
+                        },
+                        plugins: [ChartDataLabels]
+                    });
+                }
+
+                // 📈 Biểu đồ lương 12 tháng có nhãn giá trị
+                const payrollCtx = document.getElementById('payrollBar').getContext('2d');
+                new Chart(payrollCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: payrolls.map(p => `${p.month}/${p.year}`),
+                        datasets: [{
+                            label: 'Chi phí (triệu VND)',
+                            data: payrolls.map(p => p.total),
+                            backgroundColor: 'rgba(59,130,246,0.3)',
+                            borderColor: '#3B82F6',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false },
+                            datalabels: {
+                                anchor: 'end',
+                                align: 'top',
+                                color: '#333',
+                                formatter: val => val.toLocaleString('vi-VN')
+                            }
+                        },
+                        scales: { y: { beginAtZero: true } }
+                    },
+                    plugins: [ChartDataLabels]
+                });
+
+            } catch (err) {
+                console.error("❌ Lỗi tải dashboard:", err);
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", loadDashboard);
+
+        // 🔍 Tìm nhanh trong bảng
+        document.getElementById('qsearch')?.addEventListener('input', e => {
             const q = e.target.value.toLowerCase();
-            document.querySelectorAll('#tableTopLeave tbody tr').forEach(tr=>{
-                tr.style.display = tr.innerText.toLowerCase().includes(q)?'':'none';
+            document.querySelectorAll('#tableTopLeave tbody tr').forEach(tr => {
+                tr.style.display = tr.innerText.toLowerCase().includes(q) ? '' : 'none';
             });
         });
     </script>

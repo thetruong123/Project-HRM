@@ -19,9 +19,14 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         {
             var passwordHash = HashPasswordSHA512(password);
             return await _context.Users
-                .Include(u => u.Roles).Include(u => u.Groups)
+                .Include(u => u.Roles)
+                    .ThenInclude(r => r.Permissions)
+                        .ThenInclude(p => p.Resource) // thêm include Resource
+                .Include(u => u.Groups)
                 .FirstOrDefaultAsync(u => u.Email == email && u.PasswordHash == passwordHash);
         }
+
+
 
         public async Task AddNewUser([Required] string username, [Required] string password, string email)
         {

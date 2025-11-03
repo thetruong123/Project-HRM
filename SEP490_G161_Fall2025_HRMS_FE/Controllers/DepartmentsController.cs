@@ -16,57 +16,95 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         }
 
         // GET: /Departments
+        // GET: /Departments
         public async Task<IActionResult> Index()
         {
             var client = _httpClientFactory.CreateClient();
-            client.BaseAddress = new Uri("https://localhost:7193/");
+            client.BaseAddress ??= new Uri("https://localhost:7193/");
 
-            List<DepartmentViewModel> departments = new List<DepartmentViewModel>();
-            List<DepartmentViewModel> parentDepartments = new List<DepartmentViewModel>();
+            List<DepartmentViewModel> departments = new();
+            List<DepartmentViewModel> parentDepartments = new();
+            List<EmployeeViewModel> employees = new();
 
             try
             {
-                // Lấy tất cả phòng ban
-                var response = await client.GetAsync("api/Departments/list-department");
-                if (response.IsSuccessStatusCode)
-                {
-                    var json = await response.Content.ReadAsStringAsync();
-                    departments = JsonSerializer.Deserialize<List<DepartmentViewModel>>(json, new JsonSerializerOptions
-                    {
-                        PropertyNameCaseInsensitive = true
-                    }) ?? new List<DepartmentViewModel>();
+                var deptResponse = await client.GetAsync("api/departments/list-department?choice=0");
 
-                    // Gán parent departments (có thể lọc nếu muốn)
+                if (deptResponse.StatusCode == System.Net.HttpStatusCode.Forbidden || deptResponse.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                    return RedirectToAction("AccessDenied", "Auth"); // <-- đây
+
+                if (deptResponse.IsSuccessStatusCode)
+                {
+                    var json = await deptResponse.Content.ReadAsStringAsync();
+                    departments = JsonSerializer.Deserialize<List<DepartmentViewModel>>(json,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+
                     parentDepartments = departments;
+
+                    foreach (var dept in departments)
+                    {
+                        if (dept.ParentID.HasValue)
+                        {
+                            var parentResponse = await client.GetAsync($"api/departments/get-department/{dept.ParentID.Value}");
+
+                            if (parentResponse.StatusCode == System.Net.HttpStatusCode.Forbidden )
+                                dept.ParentName = "(Không có quyền xem)";
+                            else if (parentResponse.IsSuccessStatusCode)
+                            {
+                                var parentJson = await parentResponse.Content.ReadAsStringAsync();
+                                var parentDept = JsonSerializer.Deserialize<DepartmentViewModel>(parentJson,
+                                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                                dept.ParentName = parentDept?.Name;
+                            }
+                        }
+                    }
+                }
+
+                var empResponse = await client.GetAsync("api/Employees/list-employee");
+                if (empResponse.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                    return RedirectToAction("AccessDenied", "Auth"); // <-- đây
+                else if (empResponse.IsSuccessStatusCode)
+                {
+                    var json = await empResponse.Content.ReadAsStringAsync();
+                    employees = JsonSerializer.Deserialize<List<EmployeeViewModel>>(json,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
                 }
             }
             catch
             {
-                ViewBag.Error = "Không thể tải dữ liệu phòng ban";
+                ViewBag.Error = "Không thể tải dữ liệu từ server.";
             }
 
             ViewBag.ParentDepartments = parentDepartments;
+            ViewBag.Employees = employees;
             return View(departments);
         }
 
 
-        // POST: /Departments/Add
+
+
         [HttpPost]
-        public async Task<IActionResult> Add(string name, int? parentId)
+        public async Task<IActionResult> Add(string name, string? abbreviation, int? parentId)
         {
             try
             {
                 var client = _httpClientFactory.CreateClient();
                 client.BaseAddress = new Uri("https://localhost:7193/");
 
+                // Dùng FormUrlEncodedContent để gửi dữ liệu như [FromForm] backend
                 var data = new Dictionary<string, string>
-                {
-                    { "name", name }
-                };
+        {
+            { "name", name }
+        };
+
+                if (!string.IsNullOrEmpty(abbreviation))
+                    data.Add("abbreviation", abbreviation);
+
                 if (parentId.HasValue)
                     data.Add("parentId", parentId.Value.ToString());
 
                 var content = new FormUrlEncodedContent(data);
+
                 var response = await client.PostAsync("api/departments/add-new-department", content);
 
                 if (response.IsSuccessStatusCode)
@@ -82,6 +120,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             return RedirectToAction("Index");
         }
 
+
         // POST: /Departments/Delete
         [HttpPost]
         public async Task<IActionResult> Delete(int id)
@@ -91,7 +130,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 var client = _httpClientFactory.CreateClient();
                 client.BaseAddress = new Uri("https://localhost:7193/");
 
-                var response = await client.DeleteAsync($"api/departments/{id}");
+                // Gửi DELETE trực tiếp với ID trong route
+                var response = await client.DeleteAsync($"api/Departments/force-delete-department/{id}");
 
                 if (response.IsSuccessStatusCode)
                     TempData["Success"] = "Xóa phòng ban thành công!";
@@ -105,5 +145,49 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             return RedirectToAction("Index");
         }
+
+
+        [HttpPost]
+        public async Task<IActionResult> Edit(int deptId, string name, string? abbreviation, int? parentId, Guid? heapEmpId)
+        {
+            try
+            {
+                var client = _httpClientFactory.CreateClient();
+                client.BaseAddress = new Uri("https://localhost:7193/");
+
+                // Tạo FormUrlEncodedContent thay vì JSON
+                var data = new Dictionary<string, string>
+        {
+            { "deptId", deptId.ToString() },
+            { "name", name },
+        };
+
+                if (!string.IsNullOrEmpty(abbreviation))
+                    data.Add("abbreviation", abbreviation);
+
+                if (parentId.HasValue)
+                    data.Add("parentId", parentId.Value.ToString());
+
+                if (heapEmpId.HasValue)
+                    data.Add("heapEmpId", heapEmpId.Value.ToString());
+
+                var content = new FormUrlEncodedContent(data);
+
+                // Gọi API PUT
+                var response = await client.PutAsync($"api/Departments/update-department/{deptId}", content);
+
+                if (response.IsSuccessStatusCode)
+                    TempData["Success"] = "Cập nhật phòng ban thành công!";
+                else
+                    TempData["Error"] = "Cập nhật thất bại. Vui lòng kiểm tra lại.";
+            }
+            catch
+            {
+                TempData["Error"] = "Lỗi kết nối đến server.";
+            }
+
+            return RedirectToAction("Index");
+        }
+
     }
 }

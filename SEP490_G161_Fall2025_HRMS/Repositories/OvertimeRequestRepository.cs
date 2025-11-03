@@ -21,6 +21,14 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 .ToListAsync();
         }
 
+        public async Task<OvertimeRequest?> GetByIdAsync(int recordid)
+        {
+            return await _context.OvertimeRequests
+              .Include(o => o.Emp)       // nếu cần lấy thêm liên kết
+              .FirstOrDefaultAsync(o => o.Otid == recordid);
+
+        }
+
         public async Task AddAsync(OvertimeRequestCreateDto dto)
         {
             var now = DateTime.Now;
@@ -103,6 +111,61 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
             await _context.SaveChangesAsync();
         }
+
+        public async Task UpdateAsync(int requestId, OvertimeRequestCreateDto dto)
+        {
+            var request = await _context.OvertimeRequests.FindAsync(requestId);
+            if (request == null)
+                throw new Exception(MessageProvider.GetContent("MSG48")); // Không tìm thấy yêu cầu
+
+            // ❌ Chỉ được chỉnh sửa khi yêu cầu còn ở trạng thái Pending
+            if (request.Status != "Pending")
+                throw new Exception(MessageProvider.GetContent("MSG53")); // Không thể chỉnh sửa khi yêu cầu đã được duyệt hoặc từ chối
+
+            var now = DateTime.Now;
+            var today = DateOnly.FromDateTime(now);
+            var cutoffTime = new TimeOnly(17, 0);
+
+            // ❌ Không được cập nhật cho ngày đã qua
+            if (dto.OtDate < today)
+                throw new Exception(MessageProvider.GetContent("MSG45"));
+
+            // ❌ Không được cập nhật sau 17h (5 giờ chiều)
+            if (TimeOnly.FromDateTime(now) >= cutoffTime)
+                throw new Exception(MessageProvider.GetContent("MSG46"));
+
+            // ✅ Nếu là hôm nay, yêu cầu phải có check-in
+            if (dto.OtDate == today)
+            {
+                var attendance = await _context.Attendances
+                    .FirstOrDefaultAsync(a => a.EmpId == dto.EmpId && a.AttDate == dto.OtDate);
+
+                if (attendance == null || attendance.CheckIn == null)
+                    throw new Exception(MessageProvider.GetContent("MSG50"));
+            }
+
+            // ✅ Cập nhật thông tin
+            request.Otdate = dto.OtDate;
+            request.Reason = dto.Reason;
+            request.RequestDate = DateTime.Now;
+
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task DeleteAsync(int requestId)
+        {
+            var request = await _context.OvertimeRequests.FindAsync(requestId);
+            if (request == null)
+                throw new Exception(MessageProvider.GetContent("MSG48")); // Không tìm thấy yêu cầu
+
+            // ❌ Chỉ được xóa khi yêu cầu ở trạng thái Pending
+            if (request.Status != "Pending")
+                throw new Exception(MessageProvider.GetContent("MSG53")); // Không thể xóa yêu cầu đã được duyệt hoặc từ chối
+
+            _context.OvertimeRequests.Remove(request);
+            await _context.SaveChangesAsync();
+        }
+
 
     }
 }

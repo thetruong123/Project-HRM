@@ -103,23 +103,23 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 var nameParts = geminiResult.FullName.Trim().Split(' ');
                 if (nameParts.Length > 1)
                 {
-                    firstName = string.Join(" ", nameParts.Take(nameParts.Length - 1)); // Lấy tất cả trừ phần tử cuối cùng
-                    lastName = nameParts.Last(); // Phần tử cuối cùng là họ
+                    lastName = string.Join(" ", nameParts.Take(nameParts.Length - 1)); // Họ + tên đệm
+                    firstName = nameParts.Last(); // Tên chính
                 }
                 else
                 {
-                    firstName = geminiResult.FullName; // Nếu chỉ có một phần, coi là tên
-                    lastName = geminiResult.FullName; // Hoặc bạn có thể để null/empty tùy quy tắc
+                    firstName = geminiResult.FullName;
+                    lastName = "";
                 }
             }
-
 
             // Xử lý DateOfBirth
             DateOnly? dob = null;
             if (!string.IsNullOrEmpty(geminiResult.DateOfBirth))
             {
-                // Thử parse các định dạng YYYY-MM-DD
-                if (DateOnly.TryParseExact(geminiResult.DateOfBirth, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateOnly parsedDob))
+                if (DateOnly.TryParseExact(geminiResult.DateOfBirth, "yyyy-MM-dd",
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out DateOnly parsedDob))
                 {
                     dob = parsedDob;
                 }
@@ -129,7 +129,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 }
             }
 
-            // Xử lý Gender để phù hợp với regex "Male|Female" của EmployeeDto
+            // Xử lý Gender
             string? gender = null;
             if (!string.IsNullOrEmpty(geminiResult.Gender))
             {
@@ -147,18 +147,18 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     _logger.LogWarning($"Unrecognized gender value: {geminiResult.Gender}. Setting to null.");
                 }
             }
-            int? citizenIdNumber = null;
+
+            // ✅ Xử lý CitizenIdNumber (dạng string, giữ nguyên 0 đầu)
+            string? citizenIdNumber = null;
             if (!string.IsNullOrEmpty(geminiResult.CitizenIdNumber))
             {
-                // Loại bỏ khoảng trắng và các ký tự không phải số
-                string cleanedCitizenId = Regex.Replace(geminiResult.CitizenIdNumber, @"\D", "");
-                if (int.TryParse(cleanedCitizenId, out int parsedCitizenId))
+                // Loại bỏ ký tự không phải số
+                citizenIdNumber = Regex.Replace(geminiResult.CitizenIdNumber, @"\D", "");
+
+                if (string.IsNullOrWhiteSpace(citizenIdNumber))
                 {
-                    citizenIdNumber = parsedCitizenId;
-                }
-                else
-                {
-                    _logger.LogWarning($"Could not parse CitizenIdNumber: {geminiResult.CitizenIdNumber} to int.");
+                    _logger.LogWarning($"Invalid CitizenIdNumber: {geminiResult.CitizenIdNumber}");
+                    citizenIdNumber = null;
                 }
             }
 
@@ -169,10 +169,11 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 Dob = dob,
                 Gender = gender,
                 DeptId = deptId,
-                CitizenIdNumber = citizenIdNumber,
+                CitizenIdNumber = citizenIdNumber, // ✅ giờ là string
                 HireDate = DateOnly.FromDateTime(DateTime.Now)
             };
         }
+
 
         // Hàm để ánh xạ EmployeeDto sang Employee entity
         // Đây là một ví dụ đơn giản, bạn có thể cần điều chỉnh
