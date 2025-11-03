@@ -16,53 +16,58 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         }
 
         // GET: /Departments
+        // GET: /Departments
         public async Task<IActionResult> Index()
         {
             var client = _httpClientFactory.CreateClient();
-            if (client.BaseAddress == null)
-                client.BaseAddress = new Uri("https://localhost:7193/");
+            client.BaseAddress ??= new Uri("https://localhost:7193/");
 
-            List<DepartmentViewModel> departments = new List<DepartmentViewModel>();
-            List<DepartmentViewModel> parentDepartments = new List<DepartmentViewModel>();
-            List<EmployeeViewModel> employees = new List<EmployeeViewModel>();
+            List<DepartmentViewModel> departments = new();
+            List<DepartmentViewModel> parentDepartments = new();
+            List<EmployeeViewModel> employees = new();
 
             try
             {
-                // Lấy danh sách phòng ban
                 var deptResponse = await client.GetAsync("api/departments/list-department?choice=0");
+
+                if (deptResponse.StatusCode == System.Net.HttpStatusCode.Forbidden || deptResponse.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                    return RedirectToAction("AccessDenied", "Auth"); // <-- đây
+
                 if (deptResponse.IsSuccessStatusCode)
                 {
                     var json = await deptResponse.Content.ReadAsStringAsync();
                     departments = JsonSerializer.Deserialize<List<DepartmentViewModel>>(json,
-                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<DepartmentViewModel>();
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
 
                     parentDepartments = departments;
 
-                    // Gọi API get-department/{id} cho từng phòng ban có ParentID
                     foreach (var dept in departments)
                     {
                         if (dept.ParentID.HasValue)
                         {
                             var parentResponse = await client.GetAsync($"api/departments/get-department/{dept.ParentID.Value}");
-                            if (parentResponse.IsSuccessStatusCode)
+
+                            if (parentResponse.StatusCode == System.Net.HttpStatusCode.Forbidden )
+                                dept.ParentName = "(Không có quyền xem)";
+                            else if (parentResponse.IsSuccessStatusCode)
                             {
                                 var parentJson = await parentResponse.Content.ReadAsStringAsync();
                                 var parentDept = JsonSerializer.Deserialize<DepartmentViewModel>(parentJson,
                                     new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-
-                                dept.ParentName = parentDept?.Name; // gán tên phòng ban cha
+                                dept.ParentName = parentDept?.Name;
                             }
                         }
                     }
                 }
 
-                // Lấy danh sách nhân viên
                 var empResponse = await client.GetAsync("api/Employees/list-employee");
-                if (empResponse.IsSuccessStatusCode)
+                if (empResponse.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                    return RedirectToAction("AccessDenied", "Auth"); // <-- đây
+                else if (empResponse.IsSuccessStatusCode)
                 {
                     var json = await empResponse.Content.ReadAsStringAsync();
                     employees = JsonSerializer.Deserialize<List<EmployeeViewModel>>(json,
-                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<EmployeeViewModel>();
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
                 }
             }
             catch

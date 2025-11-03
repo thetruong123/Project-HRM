@@ -161,8 +161,13 @@
                     </a>
                 </li>
                 <li>
-                    <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Settings" ? "active" : "")">
-                        <i class="fa fa-cog me-2"></i> Cài đặt
+                    <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Notification" ? "active" : "")">
+                        <i class="fa fa-cog me-2"></i> Đăng thông báo
+                    </a>
+                </li>
+                <li>
+                    <a href="/Helpdesk/Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "HelpDeskTicket" ? "active" : "")">
+                        <i class="fa fa-cog me-2"></i> Yêu cầu trợ giúp IT
                     </a>
                 </li>
             </ul>

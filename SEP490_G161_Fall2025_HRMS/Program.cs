@@ -51,9 +51,10 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddSingleton<AiEndpointService>();
             builder.Services.AddTransient<AiAgentService>();
             builder.Services.AddScoped<IAdminDashboardRepository, AdminDashboardRepository>();
+            builder.Services.AddSingleton<GoogleDriveService>();
 
 
-			builder.Services.AddScoped<IHelpDeskRepository, HelpDeskRepository>();
+            builder.Services.AddScoped<IHelpDeskRepository, HelpDeskRepository>();
 
 
 			// ==========================================================

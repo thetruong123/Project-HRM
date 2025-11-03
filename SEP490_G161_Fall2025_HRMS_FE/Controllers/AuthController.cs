@@ -77,7 +77,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                         return RedirectToAction("Index", "EmployeeDashboard");
                     else
 
-                        return RedirectToAction("Index", "AdminDashboard");
+                        return RedirectToAction("Login", "Auth");
                 }
                 else if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                 {
@@ -122,6 +122,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             return RedirectToAction("Login", "Auth");
         }
 
+        public IActionResult AccessDenied() => View();
     }
 
     // ==============================
