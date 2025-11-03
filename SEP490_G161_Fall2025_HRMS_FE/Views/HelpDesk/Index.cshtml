@@ -1,7 +1,20 @@
 ﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Models.HelpDeskTicketVM>
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
 @{
-    Layout = "_Layout_Employee";
-    ViewData["Title"] = "Yêu cầu hỗ trợ - HelpDesk";
+    // Lấy role từ session
+    var role = HttpContextAccessor.HttpContext?.Session.GetString("UserRole") ?? "";
+    // Chọn layout theo role
+    if (role == "Employees")
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+    else if (role == "Admin")
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+   
+
+    ViewData["Title"] = "Yêu cầu hỗ trợ IT";
 }
 
 <section class="container py-4">

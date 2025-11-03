@@ -1,8 +1,25 @@
 ﻿@model SEP490_G161_Fall2025_HRMS_FE.Models.HelpDeskTicketVM
 @{
-    Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    // Lấy role từ session
+    var role = Context.Session.GetString("RoleName") ?? "";
+
+    // Chọn layout theo role
+    if (role == "Employee")
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+    else if (role == "Admin")
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_Layout.cshtml"; // default
+    }
+
     ViewData["Title"] = "Gửi yêu cầu hỗ trợ mới";
 }
+
 
 <section class="container py-4">
 

@@ -1,9 +1,11 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.EntityFrameworkCore;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.IServices;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Models;
+using SEP490_G161_Fall2025_HRMS.Services;
 using System.Text;
 
 namespace SEP490_G161_Fall2025_HRMS.Repositories
@@ -12,10 +14,12 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
     {
         private readonly HrmContext _context;
         private readonly IFaceEmbeddingService _faceService;
-        public EmployeeRepository(HrmContext context, IFaceEmbeddingService faceService)
+        private readonly GoogleDriveService _driveService;
+        public EmployeeRepository(HrmContext context, IFaceEmbeddingService faceService, GoogleDriveService driveService)
         {
             _context = context;
             _faceService = faceService;
+            _driveService = driveService;
         }
         // Add methods for CRUD operations here
         public async Task<Employee?> GetEmployeeById(Guid EmpId)
@@ -188,6 +192,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             await _context.SaveChangesAsync();
             return true;
         }
+
 
         //AI Service
         public async Task<List<Attendance?>> GetAttendanceListByDay(DateTime day)

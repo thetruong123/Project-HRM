@@ -18,6 +18,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE
 
             // Cho phép sử dụng IHttpClientFactory (bắt buộc nếu dùng HttpClient)
             builder.Services.AddHttpClient();
+            builder.Services.AddHttpContextAccessor();
+
             builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                 .AddCookie(options =>
                 {

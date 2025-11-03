@@ -55,7 +55,11 @@
         <a asp-controller="EmployeeSupport" asp-action="Index"><i class="bi bi-chat-left-text"></i> Liên hệ HR</a>
        
         <div class="mt-auto">
-            <a href="#"><i class="bi bi-box-arrow-right"></i> Đăng xuất</a>
+            <form method="post" action="/Auth/Logout">
+                <button type="submit" class="dropdown-item text-danger">
+                    <i class="fa fa-sign-out-alt me-2"></i> Đăng xuất
+                </button>
+            </form>
         </div>
     </div>
 

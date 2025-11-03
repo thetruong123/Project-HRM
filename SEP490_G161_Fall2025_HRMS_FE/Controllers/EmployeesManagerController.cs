@@ -34,6 +34,11 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             {
                 // 1. Lấy toàn bộ danh sách phòng ban
                 var deptResponse = await client.GetAsync("api/departments/list-department?choice=0");
+                if (deptResponse.StatusCode == System.Net.HttpStatusCode.Forbidden ||
+    deptResponse.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                {
+                    return RedirectToAction("AccessDenied", "Auth");
+                }
                 if (deptResponse.IsSuccessStatusCode)
                 {
                     var deptJson = await deptResponse.Content.ReadAsStringAsync();

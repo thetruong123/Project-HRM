@@ -9,24 +9,25 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 	{
 		private readonly HttpClient _http;
 		private readonly string _apiBase = "https://localhost:7193/api/helpdesk";
-		public HelpDeskController(IHttpClientFactory clientFactory)
-		{
-			_http = clientFactory.CreateClient();
-		}
+        private readonly ILogger<HelpDeskController> _logger;
+        public HelpDeskController(IHttpClientFactory clientFactory, ILogger<HelpDeskController> logger)
+        {
+            _http = clientFactory.CreateClient();
+            _logger = logger;
+        }
 
-		// ✅ GET: /HelpDesk
-		// Cho phép empId null để vào trang không lỗi
-		[HttpGet]
+        // ✅ GET: /HelpDesk
+        // Cho phép empId null để vào trang không lỗi
+        [HttpGet]
 		public async Task<IActionResult> Index(Guid? empId)
 		{
-			// Nếu chưa có empId → load trang trống
-			if (empId == null || empId == Guid.Empty)
-			{
-				return View(new List<HelpDeskTicketVM>());
-			}
-
-			// Gọi API BE
-			var res = await _http.GetAsync($"{_apiBase}/mytickets/{empId}");
+		
+            var userRole = HttpContext.Session.GetString("UserRole");
+            var userEmail = HttpContext.Session.GetString("UserEmail");
+            _logger.LogInformation("Session UserRole: {UserRole}", userRole ?? "NULL");
+            _logger.LogInformation("Session UserEmail: {UserEmail}", userEmail ?? "NULL");
+            // Gọi API BE
+            var res = await _http.GetAsync($"{_apiBase}/mytickets/{empId}");
 			if (!res.IsSuccessStatusCode)
 				return View(new List<HelpDeskTicketVM>());
 
