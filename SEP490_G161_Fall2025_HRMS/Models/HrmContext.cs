@@ -39,11 +39,11 @@ public partial class HrmContext : DbContext
 
     public virtual DbSet<Payslip> Payslips { get; set; }
 
-    public virtual DbSet<Penalty> Penalties { get; set; }
+    public virtual DbSet<Holidays> Holidays { get; set; }
 
     public virtual DbSet<Permission> Permissions { get; set; }
 
-    public virtual DbSet<Reward> Rewards { get; set; }
+
 
     public virtual DbSet<Role> Roles { get; set; }
     public virtual DbSet<Resource> Resources { get; set; }
@@ -54,6 +54,12 @@ public partial class HrmContext : DbContext
     public virtual DbSet<Group> Group { get; set; }
     public virtual DbSet<User> Users { get; set; }
     public virtual DbSet<Notifications> Notifications { get; set; }
+    public virtual DbSet<AdvanceRequest> AdvanceRequests { get; set; } = null!;
+    public virtual DbSet<Advance> Advances { get; set; } = null!;
+    public virtual DbSet<Salary> Salaries { get; set; } = null!;
+    public virtual DbSet<Allowance> Allowances { get; set; } = null!;
+
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -151,7 +157,15 @@ public partial class HrmContext : DbContext
             entity.Property(e => e.Position).HasMaxLength(100);
             entity.Property(e => e.Status).HasMaxLength(50);
             entity.Property(e => e.UserId).HasColumnName("UserID");
+            entity.HasOne(e => e.Salary)
+                 .WithMany(s => s.Employees)
+                 .HasForeignKey(e => e.SalaryId)
+                 .OnDelete(DeleteBehavior.Restrict);
 
+            entity.HasOne(e => e.Allowance)
+                .WithMany(a => a.Employees)
+                .HasForeignKey(e => e.AllowanceId)
+                .OnDelete(DeleteBehavior.SetNull);
             entity.HasOne(d => d.Dept).WithMany(p => p.Employees)
                 .HasForeignKey(d => d.DeptId)
                 .HasConstraintName("FK__Employees__DeptI__3A81B327");
@@ -317,28 +331,7 @@ public partial class HrmContext : DbContext
                 .HasConstraintName("FK__Payslips__Payrol__4AB81AF0");
         });
 
-        modelBuilder.Entity<Penalty>(entity =>
-        {
-            entity.HasKey(e => e.PenaltyId).HasName("PK__Penaltie__567E06E7E03F748A");
 
-            entity.Property(e => e.PenaltyId).HasColumnName("PenaltyID");
-            entity.Property(e => e.Amount).HasColumnType("decimal(18, 2)");
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("(getdate())")
-                .HasColumnType("datetime");
-            entity.Property(e => e.Description).HasMaxLength(500);
-            entity.Property(e => e.EmpId).HasColumnName("EmpID");
-            entity.Property(e => e.PenaltyDate).HasDefaultValueSql("(getdate())");
-            entity.Property(e => e.Title).HasMaxLength(200);
-
-            entity.HasOne(d => d.ApprovedByNavigation).WithMany(p => p.PenaltyApprovedByNavigations)
-                .HasForeignKey(d => d.ApprovedBy)
-                .HasConstraintName("FK__Penalties__Appro__04E4BC85");
-
-            entity.HasOne(d => d.Emp).WithMany(p => p.PenaltyEmps)
-                .HasForeignKey(d => d.EmpId)
-                .HasConstraintName("FK__Penalties__EmpID__02FC7413");
-        });
 
         modelBuilder.Entity<Permission>(entity =>
         {
@@ -357,28 +350,7 @@ public partial class HrmContext : DbContext
             entity.HasKey(e => e.ResourceId);
             entity.Property(e => e.ResourceName).HasMaxLength(100);
         });
-        modelBuilder.Entity<Reward>(entity =>
-        {
-            entity.HasKey(e => e.RewardId).HasName("PK__Rewards__8250159947F9D3D7");
 
-            entity.Property(e => e.RewardId).HasColumnName("RewardID");
-            entity.Property(e => e.Amount).HasColumnType("decimal(18, 2)");
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("(getdate())")
-                .HasColumnType("datetime");
-            entity.Property(e => e.Description).HasMaxLength(500);
-            entity.Property(e => e.EmpId).HasColumnName("EmpID");
-            entity.Property(e => e.RewardDate).HasDefaultValueSql("(getdate())");
-            entity.Property(e => e.Title).HasMaxLength(200);
-
-            entity.HasOne(d => d.ApprovedByNavigation).WithMany(p => p.RewardApprovedByNavigations)
-                .HasForeignKey(d => d.ApprovedBy)
-                .HasConstraintName("FK__Rewards__Approve__7F2BE32F");
-
-            entity.HasOne(d => d.Emp).WithMany(p => p.RewardEmps)
-                .HasForeignKey(d => d.EmpId)
-                .HasConstraintName("FK__Rewards__EmpID__7D439ABD");
-        });
 
 
         modelBuilder.Entity<Role>()
@@ -462,7 +434,51 @@ public partial class HrmContext : DbContext
                         j.IndexerProperty<int>("RoleId").HasColumnName("RoleID");
                     });
         });
+        modelBuilder.Entity<Advance>(entity =>
+        {
+            entity.HasKey(e => e.AdvanceId);
 
+            entity.HasOne(e => e.Sender)
+                .WithMany(emp => emp.SentAdvances)
+                .HasForeignKey(e => e.SenderId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.Receiver)
+                .WithMany(emp => emp.ReceivedAdvances)
+                .HasForeignKey(e => e.ReceiverId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<AdvanceRequest>(entity =>
+        {
+            entity.HasKey(e => e.AdvanceRequestId);
+
+            entity.HasOne(e => e.Sender)
+                .WithMany(emp => emp.AdvanceRequests)
+                .HasForeignKey(e => e.SenderId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<Salary>(entity =>
+        {
+            entity.HasKey(e => e.SalaryId);
+
+            entity.Property(e => e.BaseSalary)
+                .HasColumnType("decimal(18,2)");
+        });
+        modelBuilder.Entity<Allowance>(entity =>
+        {
+            entity.HasKey(e => e.AllowanceId);
+
+            entity.Property(e => e.Amount)
+                .HasColumnType("decimal(18,2)");
+        });
+        modelBuilder.Entity<Holidays>(entity =>
+        {
+            entity.HasKey(e => e.HolidaysId).HasName("PK__Holidays__5B4C5C8F3D2E2C2F");
+            entity.Property(e => e.HolidaysId).HasColumnName("HolidaysID");
+            entity.Property(e => e.Name).HasMaxLength(150);
+            entity.Property(e => e.Date).HasColumnType("date");
+            entity.Property(e => e.Description).HasMaxLength(500);
+        });
         OnModelCreatingPartial(modelBuilder);
     }
 

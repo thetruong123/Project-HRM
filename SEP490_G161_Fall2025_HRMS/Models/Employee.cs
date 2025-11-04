@@ -8,6 +8,8 @@ public partial class Employee
     public Guid EmpId { get; set; }
 
     public int? UserId { get; set; }
+    public int? SalaryId { get; set; }
+    public int? AllowanceId { get; set; }
 
     public string? EmpNo { get; set; }
 
@@ -60,16 +62,15 @@ public partial class Employee
 
     public virtual ICollection<Payroll> Payrolls { get; set; } = new List<Payroll>();
 
-    public virtual ICollection<Penalty> PenaltyApprovedByNavigations { get; set; } = new List<Penalty>();
-
-    public virtual ICollection<Penalty> PenaltyEmps { get; set; } = new List<Penalty>();
-
-    public virtual ICollection<Reward> RewardApprovedByNavigations { get; set; } = new List<Reward>();
-
-    public virtual ICollection<Reward> RewardEmps { get; set; } = new List<Reward>();
 
     public virtual ICollection<TrainingParticipant> TrainingParticipants { get; set; } = new List<TrainingParticipant>();
     public virtual ICollection<Notifications> NotificationsSent { get; set; } = new List<Notifications>();
     public virtual ICollection<Notifications> NotificationsReceived { get; set; } = new List<Notifications>();
     public virtual User? User { get; set; }
+    public virtual ICollection<AdvanceRequest> AdvanceRequests { get; set; }
+    public virtual ICollection<Advance> SentAdvances { get; set; }
+    public virtual ICollection<Advance> ReceivedAdvances { get; set; }
+    public virtual Salary? Salary { get; set; }
+    public virtual Allowance? Allowance { get; set; }
+
 }
