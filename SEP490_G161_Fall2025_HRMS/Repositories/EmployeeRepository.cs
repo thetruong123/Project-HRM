@@ -1,5 +1,8 @@
-﻿using Microsoft.AspNetCore.StaticFiles;
+﻿using CloudinaryDotNet;
+using CloudinaryDotNet.Actions;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.IServices;
@@ -7,6 +10,7 @@ using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Models;
 using SEP490_G161_Fall2025_HRMS.Services;
 using System.Text;
+using System.Text.Json;
 
 namespace SEP490_G161_Fall2025_HRMS.Repositories
 {
@@ -15,11 +19,18 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         private readonly HrmContext _context;
         private readonly IFaceEmbeddingService _faceService;
         private readonly GoogleDriveService _driveService;
-        public EmployeeRepository(HrmContext context, IFaceEmbeddingService faceService, GoogleDriveService driveService)
+        private readonly Cloudinary _cloudinary;
+        public EmployeeRepository(HrmContext context, IFaceEmbeddingService faceService, GoogleDriveService driveService, IOptions<CloudinarySettings> config)
         {
             _context = context;
             _faceService = faceService;
             _driveService = driveService;
+            var acc = new Account(
+                config.Value.Name,
+                config.Value.API_Key,
+                config.Value.API_Secret
+            );
+            _cloudinary = new Cloudinary(acc);
         }
         // Add methods for CRUD operations here
         public async Task<Employee?> GetEmployeeById(Guid EmpId)
@@ -166,33 +177,111 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             await _context.SaveChangesAsync();
             return existingEmp;
         }
-        public async Task<bool> VerifyFaceAsync(string empNo, string imagePath)
+        public async Task<OperationResult> VerifyFaceAsync(string empNo, string imagePath)
         {
             var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpNo == empNo);
-            if (emp == null || emp.FaceEmbedding == null) return false;
 
-            var liveVec = _faceService.GetEmbedding(imagePath);
-            var dbVec = System.Text.Json.JsonSerializer.Deserialize<float[]>(System.Text.Encoding.UTF8.GetString(emp.FaceEmbedding));
+            if (emp == null) return new OperationResult()
+            {
+                Success = false,
+                Message = MessageProvider.GetContent("MSG18", empNo)
+            };
+            if (emp.FaceEmbedding == null) return new OperationResult()
+            {
+                Success = false,
+                Message = MessageProvider.GetContent("MSG102")
+            };
+            if (string.IsNullOrEmpty(emp.PhotoUrl)) return new OperationResult()
+            {
+                Success = false,
+                Message = MessageProvider.GetContent("MSG103")
+            };
 
-            float sim = CosineSimilarity(liveVec, dbVec);
-            return sim >= 0.7f; // threshold tuỳ chỉnh
+            //Lấy ảnh gốc từ Cloudinary
+            var tempOriginal = Path.GetTempFileName();
+            using (var client = new HttpClient())
+            {
+                var bytes = await client.GetByteArrayAsync(emp.PhotoUrl);
+                await File.WriteAllBytesAsync(tempOriginal, bytes);
+            }
+            try
+            {
+                var liveVec = _faceService.GetEmbedding(imagePath);
+                var dbVec = System.Text.Json.JsonSerializer.Deserialize<float[]>(System.Text.Encoding.UTF8.GetString(emp.FaceEmbedding));
+
+                float sim = CosineSimilarity(liveVec, dbVec);
+
+                return sim >= 0.7f
+                    ? new OperationResult { Success = true, Message = "" }
+                    : new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG41") };
+            }
+            catch
+            {
+                return new OperationResult()
+                {
+                    Success = false,
+                    Message = MessageProvider.GetContent("MSG00")
+                };
+            }
+            finally
+            {
+                if (File.Exists(tempOriginal))
+                    File.Delete(tempOriginal);
+            }
         }
-        public async Task<bool> RegisterFaceAsync(string empNo, string imagePath)
+        public async Task<OperationResult> UploadAndRegisterFaceAsync(string empNo, IFormFile file)
         {
             var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpNo == empNo);
-            if (emp == null) return false;
+            if (emp == null) return new OperationResult()
+            {
+                Success = false,
+                Message = MessageProvider.GetContent("MSG18", empNo)
+            };
 
-            var embedding = _faceService.GetEmbedding(imagePath);
-
-            // Lưu vector float[] → byte[]
-            var json = System.Text.Json.JsonSerializer.Serialize(embedding);
-            emp.FaceEmbedding = System.Text.Encoding.UTF8.GetBytes(json);
-            emp.PhotoUrl = imagePath; // hoặc URL thật sau khi upload
-
+            // Lưu tạm file để xử lý khuôn mặt
+            var tempPath = Path.GetTempFileName();
+            using (var stream = new FileStream(tempPath, FileMode.Create))
+                await file.CopyToAsync(stream);
+            float[] embedding;
+            try
+            {
+                embedding = _faceService.GetEmbedding(tempPath);
+            }
+            catch
+            {
+                File.Delete(tempPath);
+                return new OperationResult()
+                {
+                    Success = false,
+                    Message = MessageProvider.GetContent("MSG100")
+                }; // không có khuôn mặt
+            }
+            // Upload ảnh lên Cloudinary
+            var imageUrl = await UploadImageAsync(file);
+            //Add dữ liệu vào database
+            var json = JsonSerializer.Serialize(embedding);
+            emp.FaceEmbedding = Encoding.UTF8.GetBytes(json);
+            emp.PhotoUrl = imageUrl;
             await _context.SaveChangesAsync();
-            return true;
-        }
+            File.Delete(tempPath);
 
+            return new OperationResult()
+            {
+                Success = true,
+                Message = MessageProvider.GetContent("MSG101")
+            };
+        }
+        public async Task<string> UploadImageAsync(IFormFile file)
+        {
+            using var stream = file.OpenReadStream();
+            var uploadParams = new ImageUploadParams
+            {
+                File = new FileDescription(file.FileName, stream),
+                Folder = "Employee"
+            };
+            var result = await _cloudinary.UploadAsync(uploadParams);
+            return result.SecureUrl.ToString();
+        }
 
         //AI Service
         public async Task<List<Attendance?>> GetAttendanceListByDay(DateTime day)
@@ -202,7 +291,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 .Where(a => a.AttDate == DateOnly.FromDateTime(day)).ToListAsync();
             return attendance;
         }
-        public async Task<List<Attendance?>> GetEmpAttendanceListBy(Guid empId,DateTime fromDate, DateTime toDate)
+        public async Task<List<Attendance?>> GetEmpAttendanceListBy(Guid empId, DateTime fromDate, DateTime toDate)
         {
             var attendance = await _context.Attendances
                 .Include(a => a.Emp)
@@ -242,7 +331,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 .Include(e => e.User)
                 .ToListAsync();
             List<EmployeeProfileDto> profiles = new List<EmployeeProfileDto>();
-            foreach(var emp in emps)
+            foreach (var emp in emps)
             {
                 var profile = new EmployeeProfileDto
                 {

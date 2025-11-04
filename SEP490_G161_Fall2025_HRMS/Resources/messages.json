@@ -217,7 +217,7 @@
       "Code": "MSG53",
       "Content": "Yêu cầu tăng ca đã được chấp nhận!"
     },
-    
+
     {
       "Code": "MSG54",
       "Content": "Vui lòng nhập lí do từ chối "
@@ -334,7 +334,7 @@
       "Code": "MSG82",
       "Content": "Nhóm [{0}] đã tồn tại"
     },
-    
+
     {
       "Code": "MSG83",
       "Content": "Nhân viên [{0}] đã ở trong nhóm [{1}]"
@@ -374,9 +374,10 @@
     {
       "Code": "MSG92",
       "Content": "Đã xóa quyền [{1}] cho chức vụ [{0}]!"
-     
+
     },
-    { "Code": "MSG093",
+    {
+      "Code": "MSG093",
       "Content": "Yêu cầu hỗ trợ của bạn đã được gửi thành công."
     },
     {
@@ -403,8 +404,24 @@
     {
       "Code": "MSG099",
       "Content": "Bạn không có quyền thực hiện hành động này."
+    },
+    {
+      "Code": "MSG100",
+      "Content": "Không phát hiện được khuôn mặt trong ảnh! Vui lòng thử lại."
+    },
+    {
+      "Code": "MSG101",
+      "Content": "Đăng ký khuôn mặt thành công!"
+    },
+    {
+      "Code": "MSG102",
+      "Content": "Nhân viên chưa đăng ký khuôn mặt! Vui lòng đăng ký trước khi sử dụng chức năng này."
+    },
+    {
+      "Code": "MSG103",
+      "Content": "Không tìm thấy ảnh khuôn mặt của nhân viên trong hệ thống!"
     }
-    
+
 
   ]
 }
