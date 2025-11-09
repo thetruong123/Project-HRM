@@ -41,7 +41,7 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
             builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
             builder.Services.AddSingleton<IFaceEmbeddingService, FaceEmbeddingService>();
-
+            builder.Services.AddScoped<INotificationsRepository, NotificationsRepository>();
             builder.Services.AddScoped<IGroupRepository, GroupRepository>();
             builder.Services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
             builder.Services.AddSingleton<IAuthorizationPolicyProvider, DynamicPermissionPolicyProvider>();
@@ -100,9 +100,12 @@ namespace SEP490_G161_Fall2025_HRMS
                         ctx.Response.StatusCode = 403;
                         return Task.CompletedTask;
                     };
-                    // ⬇️ Thiết lập thời gian sống của cookie
-                    options.ExpireTimeSpan = TimeSpan.FromDays(7); // cookie sẽ sống 7 ngày
-                    options.SlidingExpiration = true; // nếu user hoạt động, cookie sẽ được refresh
+                  
+                    options.Cookie.SameSite = SameSiteMode.None;
+                    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                    options.ExpireTimeSpan = TimeSpan.FromDays(7);
+                    options.SlidingExpiration = true;
+
                 });
 
             builder.Services.Configure<ApiBehaviorOptions>(options =>

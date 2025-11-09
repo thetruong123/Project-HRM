@@ -147,6 +147,83 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             }
         }
 
+        [HttpGet]
+        public async Task<IActionResult> EditEmployees(Guid id)
+        {
+            try
+            {
+                var client = _httpClientFactory.CreateClient();
+                client.BaseAddress = new Uri("https://localhost:7193/");
+                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+                // Lấy thông tin nhân viên theo id
+                var response = await client.GetAsync($"api/Employees/get-employee/{id}");
+                if (!response.IsSuccessStatusCode)
+                {
+                    TempData["Message"] = "Không tìm thấy nhân viên!";
+                    return RedirectToAction("Index");
+                }
+
+                var empJson = await response.Content.ReadAsStringAsync();
+                var options = new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true,
+                    Converters = { new DateOnlyJsonConverter() }
+                };
+                var emp = JsonSerializer.Deserialize<EmployeeUpdateDto>(empJson, options);
+
+                return View(emp);
+            }
+            catch (Exception ex)
+            {
+                TempData["Message"] = "Lỗi: " + ex.Message;
+                return RedirectToAction("Index");
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditEmployees(Guid id, EmployeeUpdateDto emp)
+        {
+            try
+            {
+                var client = _httpClientFactory.CreateClient();
+                client.BaseAddress = new Uri("https://localhost:7193/");
+                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+                var options = new JsonSerializerOptions
+                {
+                    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                    Converters = { new DateOnlyJsonConverter() }
+                };
+
+                var jsonContent = new StringContent(
+                    JsonSerializer.Serialize(emp, options),
+                    System.Text.Encoding.UTF8,
+                    "application/json"
+                );
+
+                var response = await client.PutAsync($"update-employee/{id}", jsonContent);
+                var message = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    TempData["Message"] = "Cập nhật nhân viên thành công!";
+                    TempData["Success"] = true;
+                    return RedirectToAction("Index");
+                }
+
+                TempData["Message"] = message;
+                return View(emp);
+            }
+            catch (Exception ex)
+            {
+                TempData["Message"] = "Lỗi: " + ex.Message;
+                return View(emp);
+            }
+        }
+
+
         // Converter cho DateOnly
         public class DateOnlyJsonConverter : JsonConverter<DateOnly>
         {

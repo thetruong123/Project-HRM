@@ -1,4 +1,6 @@
-﻿namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
 {
     public class EmployeeDto
     {
@@ -26,5 +28,32 @@
         public string? CitizenIdNumber { get; set; }
 
     }
+        public class EmployeeUpdateDto
+        {
+            [Required]
+            public Guid Id { get; set; }  // ID của nhân viên để update
+
+            [Required(ErrorMessage = "First name is required")]
+            [StringLength(50, ErrorMessage = "First name cannot exceed 50 characters")]
+            public string FirstName { get; set; } = string.Empty;
+
+            [Required(ErrorMessage = "Last name is required")]
+            [StringLength(50, ErrorMessage = "Last name cannot exceed 50 characters")]
+            public string LastName { get; set; } = string.Empty;
+
+            [Required(ErrorMessage = "Date of birth is required")]
+            [DataType(DataType.Date)]
+            public DateOnly Dob { get; set; }
+
+            [Required(ErrorMessage = "Gender is required")]
+            [RegularExpression("Male|Female|Other", ErrorMessage = "Gender must be Male, Female, or Other")]
+            public string Gender { get; set; } = "Male";
+
+            // Optional: nếu muốn edit luôn phòng ban
+            public int? DeptId { get; set; }
+            [Required, DataType(DataType.Date)]
+            public DateOnly HireDate { get; set; } // 
+    }
+
 
 }

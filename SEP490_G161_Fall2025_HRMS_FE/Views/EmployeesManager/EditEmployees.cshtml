@@ -1,0 +1,109 @@
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeUpdateDto
+@{
+    ViewData["Title"] = "Edit Employee";
+    Layout = "_Layout_Admin";
+}
+
+<style>
+    .form-container {
+        max-width: 500px;
+        margin: 30px auto;
+        padding: 20px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        background-color: #f9f9f9;
+        box-shadow: 0px 2px 8px rgba(0,0,0,0.1);
+    }
+
+        .form-container h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+    .form-group {
+        margin-bottom: 15px;
+    }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+    .btn-submit {
+        width: 100%;
+        padding: 10px;
+        background-color: #007bff;
+        border: none;
+        color: white;
+        font-size: 16px;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+        .btn-submit:hover {
+            background-color: #0056b3;
+        }
+
+    .message {
+        text-align: center;
+        margin-bottom: 15px;
+        font-weight: bold;
+    }
+</style>
+
+<div class="form-container">
+    <h2>Edit Employee</h2>
+
+    @if (TempData["Message"] != null)
+    {
+        <div class="message" style="color:@(TempData["Success"] != null ? "green" : "red")">
+            @TempData["Message"]
+        </div>
+    }
+
+    <form asp-action="EditEmployee" asp-controller="EmployeesManager" method="post">
+        <input type="hidden" asp-for="Id" />
+
+        <div class="form-group">
+            <label asp-for="FirstName"></label>
+            <input asp-for="FirstName" />
+        </div>
+
+        <div class="form-group">
+            <label asp-for="LastName"></label>
+            <input asp-for="LastName" />
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Dob"></label>
+            <input asp-for="Dob" type="date" />
+        </div>
+
+        <div class="form-group">
+            <label asp-for="HireDate"></label>
+            <input asp-for="HireDate" type="date" />
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Gender"></label>
+            <select asp-for="Gender">
+                <option value="Male" selected="@Model.Gender == " Male"">Male</option>
+                <option value="Female" selected="@Model.Gender == " Female"">Female</option>
+                <option value="Other" selected="@Model.Gender == " Other"">Other</option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn-submit">Update Employee</button>
+    </form>
+</div>

@@ -61,7 +61,7 @@
                                 <td>@emp.HireDate.ToString("dd/MM/yyyy")</td>
                                 <td>
                                     <div class="d-flex justify-content-center gap-1">
-                                        <a href="@Url.Action("Edit", "EmployeesManager", new { id = emp.EmpId })" class="btn btn-sm btn-warning">
+                                        <a href="@Url.Action("EditEmployees", "EmployeesManager", new { id = emp.EmpId })" class="btn btn-sm btn-warning">
                                             <i class="bi bi-pencil-square">Edit</i>
                                         </a>
                                         <form asp-action="Delete" asp-route-id="@emp.EmpId" method="post" class="d-inline">
@@ -165,7 +165,8 @@
             try {
                 const response = await fetch("https://localhost:7193/api/EmployeeOnboarding/add-from-resume", {
                     method: "POST",
-                    body: formData
+                    body: formData,
+                    credentials: "include"
                 });
 
                 if (response.ok) {
