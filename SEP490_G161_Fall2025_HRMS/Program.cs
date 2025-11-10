@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SEP490_G161_Fall2025_HRMS.AI;
 using SEP490_G161_Fall2025_HRMS.Authorization;
+using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Interfaces.IServices;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Models;
@@ -29,6 +30,9 @@ namespace SEP490_G161_Fall2025_HRMS
                 builder.Configuration.GetSection("GeminiConfig")
             );
             builder.Services.Configure<GeminiConfig>("Gemini2Config", builder.Configuration.GetSection("Gemini2Config"));
+            builder.Services.Configure<CloudinarySettings>(
+                builder.Configuration.GetSection("Cloudinary"));
+
             builder.Services.AddHttpClient<GeminiService>();
             builder.Services.AddHttpClient("InternalApiClient");
             builder.Services.AddHttpClient<IGeminiDocumentService, GeminiDocumentService>();
@@ -100,11 +104,14 @@ namespace SEP490_G161_Fall2025_HRMS
                         ctx.Response.StatusCode = 403;
                         return Task.CompletedTask;
                     };
+
                   
                     options.Cookie.SameSite = SameSiteMode.None;
                     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
                     options.ExpireTimeSpan = TimeSpan.FromDays(7);
                     options.SlidingExpiration = true;
+
+
 
                 });
 

@@ -43,9 +43,9 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 using (var stream = new FileStream(filePath, FileMode.Create))
                     await req.Image.CopyToAsync(stream);
 
-                bool verified = await _repo.VerifyFaceAsync(req.EmpNo, filePath);
-                if (!verified)
-                    return BadRequest(MessageProvider.GetContent("MSG41")); // Face not matched
+                OperationResult verified = await _repo.VerifyFaceAsync(req.EmpNo, filePath);
+                if (!verified.Success)
+                    return BadRequest(verified); // Face not matched
 
                 var (empNo, time) = await _attendanceRepo.CheckIn(req.EmpNo);
 
@@ -86,9 +86,9 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 using (var stream = new FileStream(filePath, FileMode.Create))
                     await req.Image.CopyToAsync(stream);
 
-                bool verified = await _repo.VerifyFaceAsync(req.EmpNo, filePath);
-                if (!verified)
-                    return BadRequest(MessageProvider.GetContent("MSG41")); // Face not matched
+                OperationResult verified = await _repo.VerifyFaceAsync(req.EmpNo, filePath);
+                if (!verified.Success)
+                    return BadRequest(verified); // Face not matched
 
                 var (empNo, time) = await _attendanceRepo.CheckOut(req.EmpNo);
 
@@ -123,15 +123,12 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(MessageProvider.GetContent("MSG30", fields));
             }
 
-            var filePath = Path.Combine(_env.ContentRootPath, "temp", $"{Guid.NewGuid()}.jpg");
-            Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
-            using (var stream = new FileStream(filePath, FileMode.Create))
-                await req.Image.CopyToAsync(stream);
+            var result = await _repo.UploadAndRegisterFaceAsync(req.EmpNo, req.Image);
 
-            bool ok = await _repo.RegisterFaceAsync(req.EmpNo, filePath);
+            if (!result.Success)
+                return BadRequest(result);
 
-            System.IO.File.Delete(filePath); // dọn file tạm
-            return Ok(new { success = ok });
+            return Ok(result);
         }
     }
 }
