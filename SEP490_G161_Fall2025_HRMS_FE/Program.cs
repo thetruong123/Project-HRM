@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-
+using SEP490_G161_Fall2025_HRMS_FE.Sevices;
 namespace SEP490_G161_Fall2025_HRMS_FE
 {
     public class Program
@@ -15,10 +15,9 @@ namespace SEP490_G161_Fall2025_HRMS_FE
             // Đăng ký các service
             // ========================
             builder.Services.AddControllersWithViews();
-
-            // Cho phép sử dụng IHttpClientFactory (bắt buộc nếu dùng HttpClient)
             builder.Services.AddHttpClient();
             builder.Services.AddHttpContextAccessor();
+            builder.Services.AddScoped<ApiClient>();
 
             builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                 .AddCookie(options =>
@@ -26,14 +25,17 @@ namespace SEP490_G161_Fall2025_HRMS_FE
                     options.LoginPath = "/Account/Login";
                     options.AccessDeniedPath = "/Account/AccessDenied";
                 });
-            // Cho phép dùng Session để lưu thông tin đăng nhập
+
             builder.Services.AddSession(options =>
             {
-                options.IdleTimeout = TimeSpan.FromMinutes(45); // timeout session
+                options.IdleTimeout = TimeSpan.FromMinutes(45);
                 options.Cookie.HttpOnly = true;
                 options.Cookie.IsEssential = true;
             });
 
+            // ========================
+            // Build app
+            // ========================
             var app = builder.Build();
 
             // ========================
@@ -50,18 +52,16 @@ namespace SEP490_G161_Fall2025_HRMS_FE
 
             app.UseRouting();
 
-            // Kích hoạt session
             app.UseSession();
             app.UseAuthentication();
-            // Cho phép xác thực/ủy quyền (nếu có)
             app.UseAuthorization();
 
-            // Cấu hình route mặc định
             app.MapControllerRoute(
                 name: "default",
                 pattern: "{controller=Auth}/{action=Login}/{id?}");
 
             app.Run();
+
         }
     }
 }

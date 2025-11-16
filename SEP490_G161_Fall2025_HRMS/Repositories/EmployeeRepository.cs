@@ -144,6 +144,11 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 existingEmp.Gender = emp.Gender;
                 hasChanges = true;
             }
+            if (emp.HireDate != existingEmp.HireDate)
+            {
+                existingEmp.HireDate = emp.HireDate;
+                hasChanges = true;
+            }
             if (!hasChanges) return;
             _context.Employees.Update(existingEmp);
             await _context.SaveChangesAsync();

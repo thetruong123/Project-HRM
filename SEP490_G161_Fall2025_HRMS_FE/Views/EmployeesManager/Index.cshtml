@@ -15,7 +15,6 @@
         </button>
     </div>
 
-
     <!-- Search bar -->
     <div class="mb-3">
         <input type="text" id="searchInput" class="form-control" placeholder="Tìm kiếm theo tên ..." />
@@ -47,7 +46,12 @@
                                 <td>
                                     @if (!string.IsNullOrEmpty(emp.PhotoUrl))
                                     {
-                                        <img src="@emp.PhotoUrl" alt="Photo" class="rounded-circle border" style="width:50px; height:50px; object-fit:cover;" />
+                                        <img src="@emp.PhotoUrl"
+                                             alt="Photo"
+                                             class="rounded-circle border emp-photo"
+                                             style="width:50px; height:50px; object-fit:cover; cursor:pointer;"
+                                             data-photo="@emp.PhotoUrl"
+                                             data-name="@emp.FullName" />
                                     }
                                     else
                                     {
@@ -109,7 +113,6 @@
                             {
                                 <option value="@dept.DeptID">@dept.Name</option>
                             }
-
                         </select>
                     </div>
                     <div class="mb-3">
@@ -127,10 +130,22 @@
     </div>
 </div>
 
+<!-- ✅ Modal Xem ảnh -->
+<div class="modal fade" id="photoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 bg-transparent">
+            <div class="modal-body text-center position-relative">
+                <img id="photoModalImg" src="" class="img-fluid rounded-4 shadow-lg" style="max-height: 80vh; object-fit: contain;" />
+                <button type="button" class="btn-close position-absolute top-0 end-0 m-3 bg-white rounded-circle" data-bs-dismiss="modal"></button>
+                <div id="photoModalName" class="mt-2 text-white fw-bold text-shadow"></div>
+            </div>
+        </div>
+    </div>
+</div>
 
 @section Scripts {
     <script>
-        // Lọc theo tên
+        // 🔍 Lọc theo tên
         document.getElementById("searchInput").addEventListener("keyup", function () {
             var input = this.value.toLowerCase();
             var rows = document.querySelectorAll("#employeeTable tbody tr");
@@ -140,7 +155,8 @@
             });
         });
 
-         const btnAddByAI = document.getElementById("btnAddByAI");
+        // 🤖 Modal thêm bằng AI
+        const btnAddByAI = document.getElementById("btnAddByAI");
         const uploadModal = new bootstrap.Modal(document.getElementById("uploadResumeModal"));
         const btnSubmitAI = document.getElementById("btnSubmitAI");
         const aiResponse = document.getElementById("aiResponse");
@@ -149,7 +165,7 @@
             uploadModal.show();
         });
 
-                btnSubmitAI.addEventListener("click", async () => {
+        btnSubmitAI.addEventListener("click", async () => {
             const fileInput = document.getElementById("aiResumeFile");
             const deptSelect = document.getElementById("aiDeptSelect");
 
@@ -171,13 +187,8 @@
 
                 if (response.ok) {
                     const result = await response.json();
-                    // Hiển thị thông báo thành công (có thể dùng toast thay vì innerText)
                     alert(`Nhân viên "${result.FirstName} ${result.LastName}" đã được thêm thành công!`);
-
-                    // Đóng modal
                     uploadModal.hide();
-
-                    // Reload lại trang
                     window.location.reload();
                 } else {
                     const error = await response.text();
@@ -192,5 +203,17 @@
             }
         });
 
+        // 🖼️ Khi click vào ảnh → mở modal xem ảnh lớn
+        const photoModal = new bootstrap.Modal(document.getElementById("photoModal"));
+        const modalImg = document.getElementById("photoModalImg");
+        const modalName = document.getElementById("photoModalName");
+
+        document.querySelectorAll(".emp-photo").forEach(img => {
+            img.addEventListener("click", () => {
+                modalImg.src = img.dataset.photo;
+                modalName.textContent = img.dataset.name;
+                photoModal.show();
+            });
+        });
     </script>
 }

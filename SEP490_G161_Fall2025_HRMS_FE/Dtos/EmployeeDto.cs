@@ -43,16 +43,38 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
 
             [Required(ErrorMessage = "Date of birth is required")]
             [DataType(DataType.Date)]
-            public DateOnly Dob { get; set; }
+            public DateTime Dob { get; set; }
 
             [Required(ErrorMessage = "Gender is required")]
             [RegularExpression("Male|Female|Other", ErrorMessage = "Gender must be Male, Female, or Other")]
-            public string Gender { get; set; } = "Male";
+            public string Gender { get; set; } 
 
             // Optional: nếu muốn edit luôn phòng ban
             public int? DeptId { get; set; }
             [Required, DataType(DataType.Date)]
-            public DateOnly HireDate { get; set; } // 
+            public DateTime HireDate { get; set; } 
+    }
+
+    public class EmployeedetailDto
+    {
+        public Guid EmpId { get; set; }
+        public string? EmpNo { get; set; }
+
+        public string? FirstName { get; set; }
+
+        public string? LastName { get; set; }
+
+        public DateOnly? Dob { get; set; }
+
+
+        public string? Gender { get; set; }
+        public string? PhotoUrl { get; set; }
+
+
+        public string? Deptname { get; set; }
+
+        public string? Position { get; set; }
+
     }
 
 
