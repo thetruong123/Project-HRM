@@ -1,0 +1,427 @@
+﻿{
+  "Messages": [
+    {
+      "Code": "MSG00",
+      "Content": "Có gì đó không ổn! Hãy thử lại sau! Error {0}"
+    },
+    {
+      "Code": "MSG01",
+      "Content": "Tài khoản Và Mật khẩu là bắt buộc."
+    },
+    {
+      "Code": "MSG02",
+      "Content": "Tài khoản hoặc Mật khẩu không hợp lệ."
+    },
+    {
+      "Code": "MSG03",
+      "Content": "Người dùng mới đã được khởi tạo thành công."
+    },
+    {
+      "Code": "MSG04",
+      "Content": "Tài khoản đã tồn tại"
+    },
+    {
+      "Code": "MSG05",
+      "Content": "Mật khẩu cần chứa ít nhất 8 ký tự, trong đó có ít nhất 1 chữ cái In Hoa, 1 chữ cái thường, 1 số và 1 Ký tự đặc biệt"
+    },
+    {
+      "Code": "MSG06",
+      "Content": "Không tìm thấy người dùng [{0}] !"
+    },
+    {
+      "Code": "MSG07",
+      "Content": "không tìm thấy chức vụ [{0}] !"
+    },
+    {
+      "Code": "MSG08",
+      "Content": "Vai trò của người dùng [{0}] đã được cập nhật thành công!"
+    },
+    {
+      "Code": "MSG09",
+      "Content": "Đăng xuất thành công."
+    },
+    {
+      "Code": "MSG10",
+      "Content": "Tên phòng ban là bắt buộc"
+    },
+    {
+      "Code": "MSG11",
+      "Content": "Phòng ban cấp trên không tồn tại!"
+    },
+    {
+      "Code": "MSG12",
+      "Content": "Khởi tạo phòng ban mới thành công."
+    },
+    {
+      "Code": "MSG13",
+      "Content": "Không tìm thấy phòng ban [{0}] ."
+    },
+    {
+      "Code": "MSG14",
+      "Content": "userId là bắt buộc!."
+    },
+    {
+      "Code": "MSG15",
+      "Content": "Nhân viên [{0}] đã thuộc về một phòng ban khác!"
+    },
+    {
+      "Code": "MSG16",
+      "Content": "Nhân viên [{0}] đã được thêm vào phòng ban [{1}] thành công!"
+    },
+    {
+      "Code": "MSG17",
+      "Content": "Nhân viên [{0}] đã được chuyển sang phòng ban [{1}] thành công!"
+    },
+    {
+      "Code": "MSG18",
+      "Content": "Không tìm thấy nhân viên [{0}]!"
+    },
+    {
+      "Code": "MSG19",
+      "Content": "EmployeeId là bắt buộc!."
+    },
+    {
+      "Code": "MSG20",
+      "Content": "Không tìm thấy nhân viên trong phòng ban [{0}]!"
+    },
+    {
+      "Code": "MSG21",
+      "Content": "Phòng ban [{0}] vẫn còn nhân viên! không thể xóa!"
+    },
+    {
+      "Code": "MSG22",
+      "Content": "Phòng ban [{0}] là phòng ban cấp trên của những phòng ban khác! không thể xóa!"
+    },
+    {
+      "Code": "MSG23",
+      "Content": "Lựa chọn không hợp lệ!"
+    },
+    {
+      "Code": "MSG24",
+      "Content": "Không thể gộp phòng ban [{0}] vào chính nó!"
+    },
+    {
+      "Code": "MSG25",
+      "Content": "Cập nhật phòng ban [{0}] thành công."
+    },
+    {
+      "Code": "MSG26",
+      "Content": "Đã xóa hoàn toàn phòng ban [{0}] thành công."
+    },
+    {
+      "Code": "MSG27",
+      "Content": "Đã vô hiệu hóa phòng ban [{0}] thành công."
+    },
+    {
+      "Code": "MSG28",
+      "Content": "Đã kích hoạt phòng ban [{0}] thành công."
+    },
+    {
+      "Code": "MSG29",
+      "Content": "Đã gộp phòng ban [{0}] vào phòng ban [{1}] ."
+    },
+    {
+      "Code": "MSG30",
+      "Content": "[{0}] không hợp lệ, Vui lòng kiểm tra lại!"
+    },
+    {
+      "Code": "MSG31",
+      "Content": "Thêm nhân viên mới thành công!."
+    },
+    {
+      "Code": "MSG32",
+      "Content": "Thêm nhân viên [{0}] đã được chỉnh sửa!."
+    },
+    {
+      "Code": "MSG33",
+      "Content": "Đã vô hiệu hóa nhân viên [{0}] thành công."
+    },
+    {
+      "Code": "MSG34",
+      "Content": "Đã kích hoạt nhân viên [{0}] thành công."
+    },
+    {
+      "Code": "MSG35",
+      "Content": "Đã xóa hoàn toàn nhân viên [{0}] thành công."
+    },
+    {
+      "Code": "MSG36",
+      "Content": "Hôm nay bạn đã Check-In vào [{0}]!"
+    },
+    {
+      "Code": "MSG37",
+      "Content": "Còn quá sớm để check-In! Hãy quay lại sau 7:00AM"
+    },
+    {
+      "Code": "MSG38",
+      "Content": "Không có bản ghi Điểm danh hôm nay! Vui lòng báo lên phòng IT để được hỗ trợ!"
+    },
+    {
+      "Code": "MSG39",
+      "Content": "Hôm nay bạn đã Check-Out vào [{0}]!"
+    },
+    {
+      "Code": "MSG40",
+      "Content": "Không thể Check-Out trước 5:00PM!"
+    },
+    {
+      "Code": "MSG41",
+      "Content": "Khuôn mặt không trùng khớp!"
+    },
+    {
+      "Code": "MSG42",
+      "Content": "[{0}] Đã check-In vào [{1}] !"
+    },
+    {
+      "Code": "MSG43",
+      "Content": "[{0}] Đã check-out vào [{1}] , Tổng số giờ làm : [{2}] !"
+    },
+    {
+
+      "Code": "MSG44",
+      "Content": "Bạn chưa có bản ghi điểm danh hôm nay! Vui lòng check-in trước khi check-out."
+    },
+    {
+      "Code": "MSG45",
+      "Content": "Không được đăng ký tăng ca trước ngày hiện tại!"
+    },
+    {
+      "Code": "MSG46",
+      "Content": "Không được đăng ký tăng ca sau 17h!"
+    },
+    {
+      "Code": "MSG47",
+      "Content": "Đăng ký tăng ca thành công!"
+    },
+    {
+      "Code": "MSG48",
+      "Content": "Không tìm thấy bản ghi tăng ca!"
+    },
+    {
+      "Code": "MSG49",
+      "Content": "Hủy đăng ký tăng ca thành công!"
+    },
+    {
+      "Code": "MSG50",
+      "Content": "Bạn phải Check-In trước khi đăng ký tăng ca cho hôm nay!"
+    },
+    {
+      "Code": "MSG51",
+      "Content": "Nhân viên yêu cầu tăng ca không check-in làm việc hôm nay . Tự động từ chối yêu cầu"
+    },
+    {
+      "Code": "MSG52",
+      "Content": "Yêu cầu tăng ca đã bị từ chối!"
+    },
+    {
+      "Code": "MSG53",
+      "Content": "Yêu cầu tăng ca đã được chấp nhận!"
+    },
+
+    {
+      "Code": "MSG54",
+      "Content": "Vui lòng nhập lí do từ chối "
+    },
+    {
+      "Code": "MSG55",
+      "Content": "Không tìm thấy tài nguyên [{0}] "
+    },
+    {
+      "Code": "MSG56",
+      "Content": "Không thể xóa tài nguyên [{0}] !"
+    },
+    {
+      "Code": "MSG57",
+      "Content": "Tạo mới tài nguyên thành công !"
+    },
+    {
+      "Code": "MSG58",
+      "Content": "Đã xóa tài nguyên [{0}]!"
+    },
+    {
+      "Code": "MSG59",
+      "Content": "Không tìm thấy quyền [{0}]!"
+    },
+    {
+      "Code": "MSG60",
+      "Content": "Thêm quyền mới thành công!"
+    },
+    {
+      "Code": "MSG61",
+      "Content": "Đã chỉnh sửa quyền [{0}]!"
+    },
+    {
+      "Code": "MSG62",
+      "Content": "Đã xóa quyền [{0}]!"
+    },
+    {
+      "Code": "MSG63",
+      "Content": "Tạo mới chức vụ thành công!"
+    },
+    {
+      "Code": "MSG64",
+      "Content": "Không thể xóa chức vụ [{0}] !"
+    },
+    {
+      "Code": "MSG65",
+      "Content": "Đã chỉnh sửa chức vụ[{0}] !"
+    },
+    {
+      "Code": "MSG66",
+      "Content": "Không tìm thấy nhóm chức vụ [{0}]"
+    },
+    {
+      "Code": "MSG67",
+      "Content": "Chức vụ [{0}] đã được gắn cho nhóm [{1}] rồi !"
+    },
+    {
+      "Code": "MSG68",
+      "Content": "Đã thêm Chức vụ [{0}] cho nhóm [{1}] !"
+    },
+    {
+      "Code": "MSG69",
+      "Content": "Nhóm [{0}] không có chức vụ [{1}] !"
+    },
+    {
+      "Code": "MSG70",
+      "Content": "Đã xóa Chức vụ [{0}] cho nhóm [{1}] !"
+    },
+    {
+      "Code": "MSG71",
+      "Content": "Chức vụ [{0}] đã được gắn cho người dùng [{1}] rồi !"
+    },
+    {
+      "Code": "MSG72",
+      "Content": "Đã thêm Chức vụ [{0}] cho người dùng [{1}] !"
+    },
+    {
+      "Code": "MSG73",
+      "Content": "Người dùng [{0}] không có chức vụ [{1}] !"
+    },
+    {
+      "Code": "MSG74",
+      "Content": "Đã xóa Chức vụ [{0}] cho người dùng [{1}] !"
+    },
+    {
+      "Code": "MSG75",
+      "Content": "Chức vụ [{0}] đã tồn tại !"
+    },
+    {
+      "Code": "MSG76",
+      "Content": "Quyền [{0}] cho [{1}] đã tồn tại !"
+    },
+    {
+      "Code": "MSG77",
+      "Content": "Tạo nhóm chức vụ thành công !"
+    },
+    {
+      "Code": "MSG78",
+      "Content": "Không tìm thấy nhóm [{0}] !"
+    },
+    {
+      "Code": "MSG79",
+      "Content": "Đã xóa nhóm chức vụ [{0}]!"
+    },
+    {
+      "Code": "MSG80",
+      "Content": "Nhóm [{0}] vẫn còn user, không thể xóa !"
+    },
+    {
+      "Code": "MSG81",
+      "Content": "Đã cập nhật nhóm [{0}]!"
+    },
+    {
+      "Code": "MSG82",
+      "Content": "Nhóm [{0}] đã tồn tại"
+    },
+
+    {
+      "Code": "MSG83",
+      "Content": "Nhân viên [{0}] đã ở trong nhóm [{1}]"
+    },
+    {
+      "Code": "MSG84",
+      "Content": "Nhân viên [{0}] đã được thêm vào trong nhóm [{1}]"
+    },
+    {
+      "Code": "MSG85",
+      "Content": "Nhân viên [{0}] không thuộc nhóm [{1}]"
+    },
+    {
+      "Code": "MSG86",
+      "Content": "Nhân viên [{0}] đã bị xóa khỏi nhóm [{1}]"
+    },
+    {
+      "Code": "MSG87",
+      "Content": "Nhóm không có nhân viên!"
+    },
+    {
+      "Code": "MSG88",
+      "Content": "Đã chuyển [{0}] nhân viên từ nhóm [{1}] sang nhóm [{2}]!"
+    },
+    {
+      "Code": "MSG89",
+      "Content": "Chức vụ [{0}] đã có quyền [{1}] rồi!"
+    },
+    {
+      "Code": "MSG90",
+      "Content": "Đã thêm quyền [{1}] cho chức vụ [{0}] thành công!"
+    },
+    {
+      "Code": "MSG91",
+      "Content": "Chức vụ [{0}] không có quyền [{1}]!"
+    },
+    {
+      "Code": "MSG92",
+      "Content": "Đã xóa quyền [{1}] cho chức vụ [{0}]!"
+
+    },
+    {
+      "Code": "MSG093",
+      "Content": "Yêu cầu hỗ trợ của bạn đã được gửi thành công."
+    },
+    {
+      "Code": "MSG094",
+      "Content": "Không thể gửi yêu cầu hỗ trợ. Vui lòng thử lại sau."
+    },
+    {
+      "Code": "MSG095",
+      "Content": "Không tìm thấy yêu cầu hỗ trợ này."
+    },
+
+    {
+      "Code": "MSG096",
+      "Content": "Trạng thái yêu cầu của bạn đã được cập nhật thành công."
+    },
+    {
+      "Code": "MSG097",
+      "Content": "Đã xảy ra lỗi hệ thống trong quá trình xử lý yêu cầu hỗ trợ. Vui lòng thử lại sau."
+    },
+    {
+      "Code": "MSG098",
+      "Content": "Không thể tải danh sách yêu cầu hỗ trợ. Vui lòng kiểm tra lại kết nối."
+    },
+    {
+      "Code": "MSG099",
+      "Content": "Bạn không có quyền thực hiện hành động này."
+    },
+    {
+      "Code": "MSG100",
+      "Content": "Không phát hiện được khuôn mặt trong ảnh! Vui lòng thử lại."
+    },
+    {
+      "Code": "MSG101",
+      "Content": "Đăng ký khuôn mặt thành công!"
+    },
+    {
+      "Code": "MSG102",
+      "Content": "Nhân viên chưa đăng ký khuôn mặt! Vui lòng đăng ký trước khi sử dụng chức năng này."
+    },
+    {
+      "Code": "MSG103",
+      "Content": "Không tìm thấy ảnh khuôn mặt của nhân viên trong hệ thống!"
+    }
+
+
+  ]
+}

@@ -1,0 +1,178 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SEP490_G161_Fall2025_HRMS.Helpers;
+using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
+using SEP490_G161_Fall2025_HRMS.Models;
+
+namespace SEP490_G161_Fall2025_HRMS.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class DepartmentsController : ControllerBase
+    {
+        private readonly IDepartmentRepository _service;
+       
+        public DepartmentsController(IDepartmentRepository service)
+        {
+            _service = service;
+        }
+
+        [HttpGet("list-department")]    
+       [Authorize(Policy = ("Perm-Department-View"))]
+        public async Task<IActionResult> GetDepartmentList(int choice)
+        {
+            try
+            {
+                var result = await _service.ViewListDepartment(choice);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+        [HttpGet("get-department/{id}")]
+        [Authorize]
+        public async Task<IActionResult> GetDepartmentById(int id)
+        {
+            try
+            {
+                var department = await _service.GetDepartmentById(id);
+                return Ok(department);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+        [HttpPost("add-new-department")]
+        [Authorize]
+        public async Task<IActionResult> AddNewDepartment([FromForm] string name,[FromForm] string abbreviation, [FromForm] int? parentId)
+        {
+
+                await _service.AddNewDepartment(name,abbreviation, parentId);
+                return Ok(new { message = MessageProvider.GetContent("MSG12") });
+
+        }
+
+        [HttpPost("add-employee-to-department")]
+        [Authorize]
+        public async Task<IActionResult> AddEmployeeToDepartment([FromForm] Guid empId, [FromForm] int deptId)
+        {
+            try
+            {
+                if (empId == Guid.Empty)
+                    return BadRequest("EmpId không hợp lệ");
+
+                await _service.AddEmployeeToDepartment(empId, deptId);
+                return Ok(new { message = MessageProvider.GetContent("MSG16", empId, deptId) });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+
+        [HttpPut("transfer-employee-to-department")]
+        [Authorize]
+        public async Task<IActionResult> TransferEmployeeToDepartment([FromForm] int empId, [FromForm] int depId)
+        {
+            try
+            {
+                await _service.TransferEmployeeToDepartment(empId, depId);
+                return Ok(new { message = MessageProvider.GetContent("MSG17", empId, depId) });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        [HttpGet("list-department's-employees/{depId}")]
+        [Authorize]
+        public async Task<IActionResult> GetEmployeesByDepartmentId(int depId)
+        {
+            try
+            {
+                var employees = await _service.GetEmployeesByDepartmentId(depId);
+                return Ok(employees);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(MessageProvider.GetContent("MSG13"));
+            }
+        }
+        [HttpPut("update-department/{deptId}")]
+        [Authorize]
+        public async Task<IActionResult> UpdateDepartment([FromForm] string? name, [FromForm] string? abbreviation, [FromForm] int? parentId, [FromForm] int deptId, [FromForm] Guid? heapEmpId)
+        {
+            try
+            {
+                await _service.UpdateDepartment(name,abbreviation, parentId, deptId,heapEmpId);
+                return Ok(new { message = MessageProvider.GetContent("MSG25", deptId) });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(MessageProvider.GetContent("MSG00"));
+            }
+        }
+        [HttpDelete("force-delete-department/{deptId}")]
+        [Authorize]
+        public async Task<IActionResult> ForceDeleteDepartment([FromRoute] int deptId)
+        {
+            try
+            {
+                await _service.ForceDeleteDepartment(deptId);
+                return Ok(new { message = MessageProvider.GetContent("MSG26", deptId) });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        [HttpPut("disable-department/{deptId}")]
+        [Authorize]
+        public async Task<IActionResult> DisableDepartment([FromForm] int deptId)
+        {
+            try
+            {
+                await _service.DisableDepartment(deptId);
+                return Ok(new { message = MessageProvider.GetContent("MSG27", deptId) });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+        [HttpPut("enable-department/{deptId}")]
+        [Authorize]
+        public async Task<IActionResult> EnableDepartment([FromForm] int deptId)
+        {
+            try
+            {
+                await _service.EnableDepartment(deptId);
+                return Ok(new { message = MessageProvider.GetContent("MSG28", deptId) });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+        [HttpPut("merge")]
+        [Authorize]
+        public async Task<IActionResult> MergeDepartments([FromForm] int sourceDeptId, [FromForm] int targetDeptId)
+        {
+            try
+            {
+                await _service.Mergedepartments(sourceDeptId, targetDeptId);
+                return Ok(new { message = MessageProvider.GetContent("MSG29", sourceDeptId, targetDeptId) });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+    }
+}

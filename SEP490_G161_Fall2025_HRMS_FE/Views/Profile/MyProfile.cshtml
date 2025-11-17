@@ -1,0 +1,86 @@
+﻿@{
+    ViewBag.Title = "Profile của tôi";
+    Layout = "_Layout_Employee";
+    var employee = ViewBag.Employee as SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDto;
+}
+
+<section class="bg-light py-3 py-md-5 py-xl-8">
+    <div class="container">
+        <div class="row justify-content-md-center">
+            <div class="col-12 col-md-10 col-lg-8 col-xl-7 col-xxl-6">
+                <h2 class="mb-4 display-5 text-center">Hồ sơ cá nhân</h2>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="row gy-4 gy-lg-0">
+            <div class="col-12 col-lg-4 col-xl-3">
+                <div class="card widget-card border-light shadow-sm">
+                    <div class="card-header text-bg-primary">
+                        Chào mừng, @employee?.FirstName @employee?.LastName
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center mb-3">
+                            <img src="@(employee?.PhotoUrl ?? "/assets/img/profile-img-1.jpg")" class="img-fluid rounded-circle" alt="User">
+
+                        </div>
+                        <h5 class="text-center mb-1">@employee?.FirstName @employee?.LastName</h5>
+                     
+                        <div class="d-grid m-0">
+                            <button class="btn btn-outline-primary" type="button">Theo dõi</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Các card khác: Social, Giới thiệu, Kỹ năng -->
+                
+            </div>
+
+            <div class="col-12 col-lg-8 col-xl-9">
+                <div class="card widget-card border-light shadow-sm">
+                    <div class="card-body p-4">
+                        <ul class="nav nav-tabs" id="profileTab" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview-tab-pane" type="button" role="tab" aria-controls="overview-tab-pane" aria-selected="true">Tổng quan</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile-tab-pane" type="button" role="tab" aria-controls="profile-tab-pane" aria-selected="false">Hồ sơ</button>
+                            </li>
+                        </ul>
+                        <div class="tab-content pt-4" id="profileTabContent">
+                            <div class="tab-pane fade show active" id="overview-tab-pane" role="tabpanel" aria-labelledby="overview-tab" tabindex="0">
+                                <h5 class="mb-3">Giới thiệu</h5>
+                                
+                                <h5 class="mb-3">Hồ sơ</h5>
+                                <div class="row g-0">
+                                    <div class="col-5 col-md-3 bg-light border-bottom border-white border-3">
+                                        <div class="p-2">Tên</div>
+                                    </div>
+                                    <div class="col-7 col-md-9 bg-light border-start border-bottom border-white border-3">
+                                        <div class="p-2">@employee?.FirstName</div>
+                                    </div>
+                                    <div class="col-5 col-md-3 bg-light border-bottom border-white border-3">
+                                        <div class="p-2">Họ</div>
+                                    </div>
+                                    <div class="col-7 col-md-9 bg-light border-start border-bottom border-white border-3">
+                                        <div class="p-2">@employee?.LastName</div>
+                                    </div>
+                                    <div class="col-5 col-md-3 bg-light border-bottom border-white border-3">
+                                        <div class="p-2">Email</div>
+                                    </div>
+                                    <div class="col-7 col-md-9 bg-light border-start border-bottom border-white border-3">
+                                        <div class="p-2">@employee?.EmpNo@@gmail.com</div>
+                                    </div>
+                                    <div class="col-5 col-md-3 bg-light border-bottom border-white border-3">
+                                        <div class="p-2">Số điện thoại</div>
+                                    </div>
+                                 
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

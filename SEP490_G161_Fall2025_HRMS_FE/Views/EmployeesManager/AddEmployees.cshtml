@@ -1,0 +1,80 @@
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeCreateDto
+@{
+    ViewData["Title"] = "Add New Employee";
+    Layout = "_Layout_Admin";
+}
+
+<div style="display:flex; justify-content:center; align-items:center; height:100vh;">
+    <div style="width:100%; max-width:550px;">
+        <h2 style="margin-bottom:20px; color:#333; text-align:center;">Thêm nhân viên</h2>
+
+        @if (TempData["Message"] != null)
+        {
+            <div style="margin-bottom:15px; font-weight:bold; text-align:center;
+                            color:@(TempData["Success"] != null ? "green" : "red");">
+                @TempData["Message"]
+            </div>
+        }
+
+        <form asp-action="AddEmployees" asp-controller="EmployeesManager" method="post"
+              style="padding:20px; border:1px solid #ccc; border-radius:8px; background:#f9f9f9; box-shadow:0 4px 10px rgba(0,0,0,0.1);">
+
+            <div style="margin-bottom:15px;">
+                <label style="font-weight:bold;">Tên:</label>
+                <input asp-for="FirstName" style="width:100%; padding:8px; border-radius:4px; border:1px solid #ccc;" />
+                <span asp-validation-for="FirstName" class="text-danger"></span>
+            </div>
+
+            <div style="margin-bottom:15px;">
+                <label style="font-weight:bold;">Họ + Tên đệm:</label>
+                <input asp-for="LastName" style="width:100%; padding:8px; border-radius:4px; border:1px solid #ccc;" />
+                <span asp-validation-for="LastName" class="text-danger"></span>
+            </div>
+
+            <div style="margin-bottom:15px;">
+                <label style="font-weight:bold;">Giới tính:</label>
+                <select asp-for="Gender" style="width:100%; padding:8px; border-radius:4px; border:1px solid #ccc;">
+                    <option value="">Chọn</option>
+                    <option value="Male">Nam</option>
+                    <option value="Female">Nữ</option>
+                </select>
+                <span asp-validation-for="Gender" class="text-danger"></span>
+            </div>
+
+            <div style="margin-bottom:15px;">
+                <label style="font-weight:bold;">Ngày sinh:</label>
+                <input asp-for="Dob" type="date"
+                       value="@(Model.Dob != default ? Model.Dob.ToString("yyyy-MM-dd") : DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd"))"
+                       style="width:100%; padding:8px; border-radius:4px; border:1px solid #ccc;" />
+                <span asp-validation-for="Dob" class="text-danger"></span>
+            </div>
+
+            <div style="margin-bottom:15px;">
+                <label style="font-weight:bold;">Ngày vào:</label>
+                <input asp-for="HireDate" type="date"
+                       value="@(Model.HireDate != default ? Model.HireDate.ToString("yyyy-MM-dd") : DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd"))"
+                       style="width:100%; padding:8px; border-radius:4px; border:1px solid #ccc;" />
+                <span asp-validation-for="HireDate" class="text-danger"></span>
+            </div>
+
+            <div style="margin-bottom:15px;">
+                <label style="font-weight:bold;">Số CCCD:</label>
+                <input asp-for="CitizenIdNumber" type="number" inputmode="numeric"
+                       style="width:100%; padding:8px; border-radius:4px; border:1px solid #ccc;" onwheel="this.blur()" />
+                <span asp-validation-for="CitizenIdNumber" class="text-danger"></span>
+            </div>
+
+            <div style="text-align:center;">
+                <button type="submit"
+                        style="padding:10px 20px; border:none; border-radius:5px; background:#007bff;
+                               color:#fff; font-weight:bold; cursor:pointer;">
+                    Thêm nhân viên
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

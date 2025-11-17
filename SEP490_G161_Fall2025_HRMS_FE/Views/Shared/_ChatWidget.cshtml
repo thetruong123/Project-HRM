@@ -1,0 +1,234 @@
+﻿<!-- 💬 Chat AI Widget -->
+<div id="chat-widget">
+    <div id="chat-toggle">💬</div>
+
+    <div id="chat-container" class="hidden">
+        <div id="chat-header">
+            Chat AI
+            <span id="close-chat">✖</span>
+        </div>
+        <div id="chat-box"></div>
+        <div id="input-box">
+            <input type="text" id="user-input" placeholder="Nhập tin nhắn...">
+            <button id="send-btn">Gửi</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    #chat-widget {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        font-family: 'Inter', sans-serif;
+        z-index: 9999;
+    }
+
+    #chat-toggle {
+        background: #007bff;
+        color: white;
+        width: 55px;
+        height: 55px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        cursor: pointer;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        transition: transform 0.3s;
+    }
+
+        #chat-toggle:hover {
+            transform: scale(1.1);
+        }
+
+    #chat-container {
+        position: fixed;
+        bottom: 90px;
+        right: 20px;
+        width: 350px;
+        height: 500px;
+        background: #fff;
+        border-radius: 15px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        transition: opacity 0.3s ease;
+    }
+
+        #chat-container.hidden {
+            display: none;
+        }
+
+    #chat-header {
+        background: #007bff;
+        color: #fff;
+        padding: 10px 15px;
+        font-weight: 600;
+        font-size: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    #chat-box {
+        flex: 1;
+        padding: 10px;
+        overflow-y: auto;
+        background: #f9f9f9;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .message {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        max-width: 80%;
+        word-wrap: break-word;
+    }
+
+        .message.user {
+            align-self: flex-end;
+            justify-content: flex-end;
+        }
+
+        .message.ai {
+            align-self: flex-start;
+            justify-content: flex-start;
+        }
+
+    .avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #ccc;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: bold;
+        color: #fff;
+        flex-shrink: 0;
+    }
+
+    .message .text {
+        padding: 8px 12px;
+        border-radius: 18px;
+        background: #e4e6eb;
+        font-size: 14px;
+    }
+
+    .message.user .text {
+        background: #007bff;
+        color: white;
+    }
+
+    #input-box {
+        display: flex;
+        padding: 10px;
+        border-top: 1px solid #ddd;
+        background: #fff;
+    }
+
+        #input-box input {
+            flex: 1;
+            padding: 8px 12px;
+            border-radius: 25px;
+            border: 1px solid #ccc;
+            outline: none;
+            font-size: 14px;
+            margin-right: 8px;
+        }
+
+        #input-box button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 25px;
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+        }
+
+            #input-box button:hover {
+                background: #0056b3;
+            }
+
+    #close-chat {
+        cursor: pointer;
+        font-size: 14px;
+    }
+
+    #chat-box::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    #chat-box::-webkit-scrollbar-thumb {
+        background: rgba(0,0,0,0.2);
+        border-radius: 3px;
+    }
+</style>
+
+<script>
+    const chatContainer = document.getElementById('chat-container');
+    const toggleButton = document.getElementById('chat-toggle');
+    const closeButton = document.getElementById('close-chat');
+    const chatBox = document.getElementById('chat-box');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+
+    function appendMessage(sender, text) {
+        const msgDiv = document.createElement('div');
+        msgDiv.classList.add('message', sender);
+
+        const avatar = document.createElement('div');
+        avatar.classList.add('avatar');
+        avatar.innerText = sender === 'user' ? 'U' : 'AI';
+
+        const textDiv = document.createElement('div');
+        textDiv.classList.add('text');
+        textDiv.innerText = text;
+
+        if (sender === 'user') {
+            msgDiv.appendChild(textDiv);
+            msgDiv.appendChild(avatar);
+        } else {
+            msgDiv.appendChild(avatar);
+            msgDiv.appendChild(textDiv);
+        }
+
+        chatBox.appendChild(msgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function sendMessage() {
+        const message = userInput.value.trim();
+        if (!message) return;
+
+        appendMessage('user', message);
+        userInput.value = '';
+
+        try {
+            const res = await fetch(`https://localhost:7193/api/AIChat/chat?message=${encodeURIComponent(message)}`);
+            const data = await res.json();
+            appendMessage('ai', data.response);
+        } catch {
+            appendMessage('ai', '❌ Lỗi khi gửi tin nhắn.');
+        }
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    userInput.addEventListener('keypress', e => {
+        if (e.key === 'Enter') sendMessage();
+    });
+
+    toggleButton.addEventListener('click', () => {
+        chatContainer.classList.toggle('hidden');
+    });
+
+    closeButton.addEventListener('click', () => {
+        chatContainer.classList.add('hidden');
+    });
+</script>

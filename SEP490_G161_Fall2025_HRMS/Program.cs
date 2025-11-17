@@ -1,0 +1,204 @@
+﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SEP490_G161_Fall2025_HRMS.AI;
+using SEP490_G161_Fall2025_HRMS.Authorization;
+using SEP490_G161_Fall2025_HRMS.Dtos;
+using SEP490_G161_Fall2025_HRMS.Interfaces.IServices;
+using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
+using SEP490_G161_Fall2025_HRMS.Models;
+using SEP490_G161_Fall2025_HRMS.Repositories;
+using SEP490_G161_Fall2025_HRMS.Services;
+using SEP490_G161_Fall2025_HRMS.Services.AI;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
+
+namespace SEP490_G161_Fall2025_HRMS
+{
+    public class Program
+    {
+        public static void Main(string[] args)
+        {
+            var builder = WebApplication.CreateBuilder(args);
+
+            // ==========================================================
+            // 1️⃣ Database + Background service
+            // ==========================================================
+            builder.Services.AddDbContext<HrmContext>(options =>
+                options.UseSqlServer(builder.Configuration.GetConnectionString("MyCnn")));
+            builder.Services.AddHostedService<DailyAttendanceService>();
+            builder.Services.Configure<GeminiConfig>(
+                builder.Configuration.GetSection("GeminiConfig")
+            );
+            builder.Services.Configure<GeminiConfig>("Gemini2Config", builder.Configuration.GetSection("Gemini2Config"));
+            builder.Services.Configure<CloudinarySettings>(
+                builder.Configuration.GetSection("Cloudinary"));
+
+            builder.Services.AddHttpClient<GeminiService>();
+            builder.Services.AddHttpClient("InternalApiClient");
+            builder.Services.AddHttpClient<IGeminiDocumentService, GeminiDocumentService>();
+            // ==========================================================
+            // 2️⃣ Dependency Injection
+            // ==========================================================
+            builder.Services.AddScoped<IUserRepository, UserRepository>();
+            builder.Services.AddScoped<IRoleRepository, RoleRepository>();
+            builder.Services.AddScoped<IDepartmentRepository, DepartmentRepository>();
+            builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+            builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
+            builder.Services.AddSingleton<IFaceEmbeddingService, FaceEmbeddingService>();
+            builder.Services.AddScoped<INotificationsRepository, NotificationsRepository>();
+            builder.Services.AddScoped<IGroupRepository, GroupRepository>();
+            builder.Services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
+            builder.Services.AddSingleton<IAuthorizationPolicyProvider, DynamicPermissionPolicyProvider>();
+            builder.Services.AddScoped<IOvertimeRequestRepository, OvertimeRequestRepository>();
+            builder.Services.AddScoped<IResourceRepository, ResourceRepository>();
+            builder.Services.AddScoped<IPermissionRepsitory, PermissionRepsitory>();
+            builder.Services.AddSingleton<AiEndpointService>();
+            builder.Services.AddTransient<AiAgentService>();
+            builder.Services.AddScoped<IAdminDashboardRepository, AdminDashboardRepository>();
+            builder.Services.AddSingleton<GoogleDriveService>();
+
+
+            builder.Services.AddScoped<IHelpDeskRepository, HelpDeskRepository>();
+
+
+			// ==========================================================
+			// 3️⃣ CORS – Cho phép frontend MVC (https://localhost:7275)
+			// ==========================================================
+			builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("AllowFrontend", policy =>
+                {
+                    policy.WithOrigins("https://localhost:7275")
+                          .AllowAnyHeader()
+                          .AllowAnyMethod()
+                          .AllowCredentials();
+                });
+            });
+
+            // ==========================================================
+            // 4️⃣ Controllers + JSON options
+            // ==========================================================
+            builder.Services.AddControllers()
+                .AddJsonOptions(opt =>
+                {
+                    opt.JsonSerializerOptions.ReferenceHandler =
+                        System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+                    opt.JsonSerializerOptions.WriteIndented = true;
+                });
+
+            // ==========================================================
+            // 5️⃣ Cookie Authentication
+            // ==========================================================
+            builder.Services.AddAuthentication(options =>
+            {
+                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultSignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+            })
+// COOKIE
+.AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
+{
+    options.LoginPath = "/api/Users/login";
+    options.AccessDeniedPath = "/forbidden";
+    options.Events.OnRedirectToLogin = ctx =>
+    {
+        ctx.Response.StatusCode = 401;
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = ctx =>
+    {
+        ctx.Response.StatusCode = 403;
+        return Task.CompletedTask;
+    };
+
+    options.Cookie.SameSite = SameSiteMode.None;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.ExpireTimeSpan = TimeSpan.FromDays(7);
+    options.SlidingExpiration = true;
+})
+
+// JWT
+.AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
+{
+    var jwtSettings = builder.Configuration.GetSection("Jwt");
+    var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]);
+
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+
+        ValidIssuer = jwtSettings["Issuer"],
+        ValidAudience = jwtSettings["Audience"],
+        IssuerSigningKey = new SymmetricSecurityKey(key)
+    };
+
+    // Không redirect khi lỗi 401
+    options.Events = new JwtBearerEvents
+    {
+        OnChallenge = ctx =>
+        {
+            ctx.HandleResponse();
+            ctx.Response.StatusCode = 401;
+            return Task.CompletedTask;
+        }
+    };
+});
+
+
+            builder.Services.Configure<ApiBehaviorOptions>(options =>
+            {
+                options.SuppressModelStateInvalidFilter = true;
+            });
+
+            builder.Services.AddAuthorization();
+
+            // ==========================================================
+            // 6️⃣ Swagger
+            // ==========================================================
+            builder.Services.AddEndpointsApiExplorer();
+            builder.Services.AddSwaggerGen();
+
+            // ==========================================================
+            // 7️⃣ Build app
+            // ==========================================================
+            var app = builder.Build();
+
+            // ==========================================================
+            // 8️⃣ Middleware pipeline
+            // ==========================================================
+            if (app.Environment.IsDevelopment())
+            {
+                app.UseSwagger();
+                app.UseSwaggerUI();
+            }
+
+            app.UseHttpsRedirection();
+
+            // 🚀 Bắt buộc: Cho phép CORS trước Authentication
+            app.UseCors("AllowFrontend");
+
+            app.UseAuthentication();
+            app.UseAuthorization();
+
+            app.MapControllers();
+
+            // ==========================================================
+            // 9️⃣ Khởi tạo Attendance tự động
+            // ==========================================================
+            using (var scope = app.Services.CreateScope())
+            {
+                var repo = scope.ServiceProvider.GetRequiredService<IAttendanceRepository>();
+                repo.CreateTodayAttendanceForAllAsync().Wait();
+            }
+
+
+            app.Run();
+        }
+    }
+}

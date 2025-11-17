@@ -1,0 +1,127 @@
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeUpdateDto
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Edit Employee";
+    Layout = "_Layout_Admin";
+
+    var genderList = new List<SelectListItem>
+    {
+        new SelectListItem { Value = "Male", Text = "Male" },
+        new SelectListItem { Value = "Female", Text = "Female" },
+        new SelectListItem { Value = "Other", Text = "Other" }
+    };
+}
+
+<style>
+    .form-container {
+        max-width: 600px;
+        margin: 40px auto;
+        padding: 30px;
+        border-radius: 10px;
+        background-color: #ffffff;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+        .form-container h2 {
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 28px;
+            color: #343a40;
+            font-weight: 600;
+        }
+
+    .form-group {
+        margin-bottom: 18px;
+    }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #495057;
+        }
+
+    .form-control {
+        width: 100%;
+        padding: 10px 12px;
+        font-size: 15px;
+        border: 1px solid #ced4da;
+        border-radius: 6px;
+        transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+        .form-control:focus {
+            border-color: #007bff;
+            box-shadow: 0 0 5px rgba(0, 123, 255, 0.3);
+            outline: none;
+        }
+
+    .btn-submit {
+        width: 100%;
+        padding: 12px;
+        font-size: 16px;
+        font-weight: 600;
+        color: #fff;
+        background-color: #007bff;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+    }
+
+        .btn-submit:hover {
+            background-color: #0056b3;
+        }
+
+    .message {
+        text-align: center;
+        margin-bottom: 18px;
+        font-weight: 600;
+        font-size: 16px;
+    }
+</style>
+
+<div class="form-container">
+    <h2>Edit Employee</h2>
+
+    @if (TempData["Message"] != null)
+    {
+        <div class="message" style="color:@(TempData["Success"] != null ? "green" : "red")">
+            @TempData["Message"]
+        </div>
+    }
+
+    <form asp-action="EditEmployees" asp-controller="EmployeesManager" method="post">
+        <input type="hidden" asp-for="Id" />
+
+        <div class="form-group">
+            <label asp-for="FirstName"></label>
+            <input asp-for="FirstName" class="form-control" placeholder="Enter first name" />
+        </div>
+
+        <div class="form-group">
+            <label asp-for="LastName"></label>
+            <input asp-for="LastName" class="form-control" placeholder="Enter last name" />
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Dob"></label>
+            <input asp-for="Dob" type="date" class="form-control" />
+        </div>
+
+        <div class="form-group">
+            <label asp-for="HireDate"></label>
+            <input asp-for="HireDate" type="date" class="form-control" />
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Gender"></label>
+            <select asp-for="Gender" asp-items="genderList" class="form-control">
+                <option value="">-- Select Gender --</option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn-submit">Update Employee</button>
+    </form>
+</div>

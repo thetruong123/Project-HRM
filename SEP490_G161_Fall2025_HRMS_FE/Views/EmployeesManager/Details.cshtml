@@ -1,0 +1,33 @@
+﻿@using SEP490_G161_Fall2025_HRMS_FE.Dtos
+@model EmployeeDetailsDto
+@{
+    ViewData["Title"] = "Employee Details";
+}
+<div class="container mt-4">
+    <h2 class="mb-3">Employee Details</h2>
+    <div class="card shadow-sm p-4">
+        <div class="row mb-3">
+            <div class="col-md-3 text-center">
+                <img src="@Model.PhotoUrl" class="img-thumbnail rounded-circle mb-2"
+                     alt="Employee Photo" style="width:150px;height:150px;object-fit:cover;" />
+                <h5>@Model.FullName</h5>
+                <p class="text-muted">@Model.Position</p>
+            </div>
+            <div class="col-md-9">
+                <table class="table table-bordered">
+                    <tr><th>Employee No</th><td>@Model.EmpNo</td></tr>
+                    <tr><th>Gender</th><td>@Model.Gender</td></tr>
+                    <tr><th>Date of Birth</th><td>@Model.Dob?.ToString("dd/MM/yyyy")</td></tr>
+                    <tr><th>Hire Date</th><td>@Model.HireDate?.ToString("dd/MM/yyyy")</td></tr>
+                    <tr><th>Citizen ID</th><td>@Model.CitizenIdNumber</td></tr>
+                    <tr><th>Status</th><td>@Model.Status</td></tr>
+                    <tr><th>Department</th><td>@Model.DepartmentName</td></tr>
+                    <tr><th>Email</th><td>@Model.Email</td></tr>
+                    <tr><th>Roles</th><td>@string.Join(", ", Model.Roles ?? new List<string>())</td></tr>
+                    <tr><th>Groups</th><td>@string.Join(", ", Model.Groups ?? new List<string>())</td></tr>
+                </table>
+            </div>
+        </div>
+        <a asp-action="Index" class="btn btn-secondary">Back</a>
+    </div>
+</div>

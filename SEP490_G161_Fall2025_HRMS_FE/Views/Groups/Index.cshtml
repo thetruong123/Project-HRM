@@ -1,0 +1,164 @@
+﻿@model List<SEP490_G161_Fall2025_HRMS_FE.Models.GroupVM>
+
+@{
+    ViewData["Title"] = "Quản lý Group";
+    Layout = "_Layout_Admin";
+}
+
+<h2 class="mt-4 mb-4">Danh sách Group</h2>
+
+<button class="btn btn-success mb-3" onclick="openAddModal()">+ Thêm Group</button>
+
+<table class="table table-bordered table-striped" id="groupTable">
+    <thead class="table-dark">
+        <tr>
+            <th>#</th>
+            <th>Tên Group</th>
+            <th>Mô tả</th>
+            <th>Số nhân viên</th>
+            <th>Hành động</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model != null && Model.Any())
+        {
+            int index = 1;
+            foreach (var g in Model)
+            {
+                <tr>
+                    <td>@index</td>
+                    <td>@g.Name</td>
+                    <td>@g.Description</td>
+                    <td>@g.UserCount</td>
+                    <td>
+                        <button class="btn btn-primary btn-sm"
+                                onclick="openEditModal(@g.GroupId, '@g.Name', '@g.Description')">
+                            Sửa
+                        </button>
+
+                        <button class="btn btn-danger btn-sm"
+                                onclick="openDeleteModal(@g.GroupId)">
+                            Xóa
+                        </button>
+
+                        <a href="/Groups/Users/@g.GroupId" class="btn btn-info btn-sm">Xem User</a>
+                    </td>
+                </tr>
+                index++;
+            }
+        }
+        else
+        {
+            <tr>
+                <td colspan="5" class="text-center">Không có dữ liệu.</td>
+            </tr>
+        }
+    </tbody>
+</table>
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Xóa Group</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <input type="hidden" id="DeleteGroupId" />
+                <p>Bạn có chắc muốn xóa group này?</p>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button class="btn btn-danger" onclick="deleteGroup()">Xóa</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- MODAL ADD/EDIT -->
+<div class="modal fade" id="groupModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="groupModalTitle">Thêm Group</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <input type="hidden" id="GroupId" />
+
+                <div class="mb-3">
+                    <label>Tên Group</label>
+                    <input type="text" id="GroupName" class="form-control" />
+                </div>
+
+                <div class="mb-3">
+                    <label>Mô tả</label>
+                    <textarea id="GroupDesc" class="form-control"></textarea>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button class="btn btn-primary" onclick="saveGroup()">Lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    // mở modal thêm
+    function openAddModal() {
+        $('#GroupId').val("");
+        $('#GroupName').val("");
+        $('#GroupDesc').val("");
+        $('#groupModalTitle').text("Thêm Group");
+        $('#groupModal').modal('show');
+    }
+
+    // mở modal sửa
+    function openEditModal(id, name, desc) {
+        $('#GroupId').val(id);
+        $('#GroupName').val(name);
+        $('#GroupDesc').val(desc);
+        $('#groupModalTitle').text("Sửa Group");
+        $('#groupModal').modal('show');
+    }
+
+    // mở modal xóa
+    function openDeleteModal(id) {
+        $('#DeleteGroupId').val(id);
+        $('#deleteModal').modal('show');
+    }
+
+    // Lưu (Add or Update)
+    function saveGroup() {
+        let id = $('#GroupId').val();
+        let url = id ? "/Groups/Update" : "/Groups/Create";
+
+        $.ajax({
+            url: url,
+            type: "POST",
+            data: {
+                GroupId: id,
+                Name: $('#GroupName').val(),
+                Description: $('#GroupDesc').val()
+            },
+            success: function () {
+                location.reload();
+            }
+        });
+    }
+
+    // Xóa
+    function deleteGroup() {
+        let id = $('#DeleteGroupId').val();
+
+        $.ajax({
+            url: "/Groups/Delete/" + id,
+            type: "POST",
+            success: function () {
+                location.reload();
+            }
+        });
+    }
+</script>
