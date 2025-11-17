@@ -96,22 +96,9 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         private EmployeeDto MapGeminiResultToEmployeeDto(GeminiEmployeeResult geminiResult, int deptId)
         {
             // Xử lý FirstName và LastName từ FullName
-            string? firstName = null;
-            string? lastName = null;
-            if (!string.IsNullOrEmpty(geminiResult.FullName))
-            {
-                var nameParts = geminiResult.FullName.Trim().Split(' ');
-                if (nameParts.Length > 1)
-                {
-                    lastName = string.Join(" ", nameParts.Take(nameParts.Length - 1)); // Họ + tên đệm
-                    firstName = nameParts.Last(); // Tên chính
-                }
-                else
-                {
-                    firstName = geminiResult.FullName;
-                    lastName = "";
-                }
-            }
+            var firstName = geminiResult.FirstName;
+            var lastName = geminiResult.LastName;
+
 
             // Xử lý DateOfBirth
             DateOnly? dob = null;

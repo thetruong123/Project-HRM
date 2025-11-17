@@ -4,8 +4,10 @@ namespace SEP490_G161_Fall2025_HRMS.AIModels
 {
     public class GeminiEmployeeResult
     {
-        [JsonPropertyName("FullName")]
-        public string? FullName { get; set; }
+        [JsonPropertyName("FirstName")]
+        public string? FirstName { get; set; }
+        [JsonPropertyName("LastName")]
+        public string? LastName { get; set; }
 
         [JsonPropertyName("DateOfBirth")]
         public string? DateOfBirth { get; set; } // Giữ dạng string để dễ dàng xử lý ngày tháng từ nhiều định dạng khác nhau

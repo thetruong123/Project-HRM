@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS_FE.Dtos;
 using SEP490_G161_Fall2025_HRMS_FE.Models;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -107,7 +108,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddEmployees(EmployeeCreateDto emp)
         {
-            
+
 
             try
             {
@@ -144,6 +145,46 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             {
                 TempData["Message"] = "Lỗi: " + ex.Message;
                 return View(emp);
+            }
+        }
+
+        public async Task<IActionResult> Details(Guid empId)
+        {
+            var emp = await GetApiDataAsync<EmployeeDetailsDto>($"api/Employees/get-employee/{empId}");
+            if(emp == null)
+            {
+                return RedirectToAction("AccessDenied", "Auth");
+            }
+            return View(emp);
+        }
+        private async Task<T> GetApiDataAsync<T>(string relativePath)
+        {
+            try
+            {
+                var client = _httpClientFactory.CreateClient();
+                client.BaseAddress = new Uri("https://localhost:7193/");
+                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+                using var response = await client.GetAsync(relativePath);
+                if (response.StatusCode == System.Net.HttpStatusCode.Forbidden ||
+        response.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
+        response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    return default;
+                }
+                response.EnsureSuccessStatusCode();
+
+                var json = await response.Content.ReadAsStringAsync();
+
+                return System.Text.Json.JsonSerializer.Deserialize<T>(json, new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[ERROR] {ex.Message}");
+                return default;
             }
         }
 

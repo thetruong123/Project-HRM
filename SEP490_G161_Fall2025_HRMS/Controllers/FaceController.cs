@@ -94,11 +94,11 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 if (!verified.Success)
                     return BadRequest(verified); // Face not matched
 
-                var (empNo, time) = await _attendanceRepo.CheckOut(req.EmpNo);
+                var (empNo, time,totalHours) = await _attendanceRepo.CheckOut(req.EmpNo);
 
                 return Ok(new
                 {
-                    message = MessageProvider.GetContent("MSG43", empNo, time)
+                    message = MessageProvider.GetContent("MSG43", empNo, time, totalHours)
                 });
             }
             catch (Exception ex)

@@ -17,39 +17,37 @@ namespace SEP490_G161_Fall2025_HRMS.Services
         {
             while (!stoppingToken.IsCancellationRequested)
             {
-                // Tính toán thời gian chờ đến 00:00 hôm sau
                 var now = DateTime.Now;
-                var target = DateTime.Today.AddDays(1).AddHours(0); // 00:00 hôm sau
-                var delay = target - now;
-                await Task.Delay(delay, stoppingToken);
-                // Thực hiện công việc vào lúc 00:00
-                //Tạo scrope mới để lấy DbContext
+                var midnight = DateTime.Today.AddDays(1);
+                await Task.Delay(midnight - now, stoppingToken);
+
                 using var scope = _scopeFactory.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<HrmContext>();
-                //Cập nhật NotCheckOut cho các bản ghi ngày hôm trước
+
                 var yesterday = DateOnly.FromDateTime(DateTime.Today.AddDays(-1));
-                var notCheckedOut = await db.Attendances
+                var yRecords = await db.Attendances
                     .Where(a => a.AttDate == yesterday && a.CheckOut == null)
-                    .ToListAsync();
+                    .ToListAsync(stoppingToken);
 
-                foreach (var a in notCheckedOut)
-                    a.Status = "NotCheckOut";
+                foreach (var a in yRecords)
+                    if (a.Status != "Absent" && a.CheckOut == null)
+                        a.Status += ", NotCheckOut";
 
-                //Kiểm tra và thêm bản ghi điểm danh với trạng thái "Vắng mặt" cho tất cả nhân viên
                 var today = DateOnly.FromDateTime(DateTime.Today);
-                var existing = await db.Attendances.AnyAsync(a => a.AttDate == today);
-                if (!existing)
+                if (!await db.Attendances.AnyAsync(a => a.AttDate == today, stoppingToken))
                 {
-                    var employees = await db.Employees.ToListAsync();
-                    var records = employees.Select(e => new Attendance
-                    {
-                        EmpId = e.EmpId,
-                        AttDate = today,
-                        Status = "Absent"
-                    }).ToList();
-                    db.Attendances.AddRange(records);
-                    await db.SaveChangesAsync();
+                    var emps = await db.Employees.ToListAsync(stoppingToken);
+                    db.Attendances.AddRange(
+                        emps.Select(e => new Attendance
+                        {
+                            EmpId = e.EmpId,
+                            AttDate = today,
+                            Status = "Absent"
+                        })
+                    );
                 }
+
+                await db.SaveChangesAsync(stoppingToken);
             }
         }
     }

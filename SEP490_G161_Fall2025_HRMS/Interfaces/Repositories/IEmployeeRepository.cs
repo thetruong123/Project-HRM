@@ -5,7 +5,7 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
 {
     public interface IEmployeeRepository
     {
-        Task<Employee?> GetEmployeeById(Guid EmpId);
+        Task<EmployeeDetailsDto?> GetEmployeeById(Guid EmpId);
         Task AddNewEmp(Employee emp);
         Task<List<Employee>> GetAllEmployees();
         Task UpdateEmp(Guid empId, Employee emp);

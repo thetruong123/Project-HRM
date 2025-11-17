@@ -29,6 +29,7 @@ public partial class Employee
     public string? Position { get; set; }
 
     public Guid? ManagerId { get; set; }
+    public int? remainingLeaveDays { get; set; }
 
     public DateOnly? HireDate { get; set; }
 
@@ -72,5 +73,7 @@ public partial class Employee
     public virtual ICollection<Advance> ReceivedAdvances { get; set; }
     public virtual Salary? Salary { get; set; }
     public virtual Allowance? Allowance { get; set; }
+    public virtual ICollection<EmployeeSummaryWorkUnit> EmployeeSummaryWorkUnits { get; set;} = new List<EmployeeSummaryWorkUnit>();
+    public virtual ICollection<DepartmentSummaryWorkUnit> DepartmentSummaryWorkUnits { get;set; } = new List<DepartmentSummaryWorkUnit>();
 
 }
