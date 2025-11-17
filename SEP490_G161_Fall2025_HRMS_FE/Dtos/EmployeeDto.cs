@@ -1,4 +1,6 @@
-﻿namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
+using System.ComponentModel.DataAnnotations;
+
+namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
 {
     public class EmployeeDto
     {
@@ -26,6 +28,7 @@
         public string? CitizenIdNumber { get; set; }
 
     }
+
     public class EmployeeDetailsDto
     {
         public Guid EmpId { get; set; }
@@ -45,6 +48,53 @@
         public string Email { get; set; }
         public List<string> Roles { get; set; }
         public List<string> Groups { get; set; }
+    }
+        public class EmployeeUpdateDto
+        {
+            [Required]
+            public Guid Id { get; set; }  // ID của nhân viên để update
+
+            [Required(ErrorMessage = "First name is required")]
+            [StringLength(50, ErrorMessage = "First name cannot exceed 50 characters")]
+            public string FirstName { get; set; } = string.Empty;
+
+            [Required(ErrorMessage = "Last name is required")]
+            [StringLength(50, ErrorMessage = "Last name cannot exceed 50 characters")]
+            public string LastName { get; set; } = string.Empty;
+
+            [Required(ErrorMessage = "Date of birth is required")]
+            [DataType(DataType.Date)]
+            public DateTime Dob { get; set; }
+
+            [Required(ErrorMessage = "Gender is required")]
+            [RegularExpression("Male|Female|Other", ErrorMessage = "Gender must be Male, Female, or Other")]
+            public string Gender { get; set; } 
+
+            // Optional: nếu muốn edit luôn phòng ban
+            public int? DeptId { get; set; }
+            [Required, DataType(DataType.Date)]
+            public DateTime HireDate { get; set; } 
+    }
+
+    public class EmployeedetailDto
+    {
+        public Guid EmpId { get; set; }
+        public string? EmpNo { get; set; }
+
+        public string? FirstName { get; set; }
+
+        public string? LastName { get; set; }
+
+        public DateOnly? Dob { get; set; }
+
+
+        public string? Gender { get; set; }
+        public string? PhotoUrl { get; set; }
+
+
+        public string? Deptname { get; set; }
+
+        public string? Position { get; set; }
 
     }
 }

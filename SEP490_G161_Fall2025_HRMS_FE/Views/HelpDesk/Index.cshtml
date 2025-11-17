@@ -4,7 +4,7 @@
     // Lấy role từ session
     var role = HttpContextAccessor.HttpContext?.Session.GetString("UserRole") ?? "";
     // Chọn layout theo role
-    if (role == "Employees")
+    if (role == "Employee")
     {
         Layout = "~/Views/Shared/_Layout_Employee.cshtml";
     }

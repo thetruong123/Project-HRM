@@ -84,10 +84,20 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             };
             return result;
         }
+
+        public async Task<Employee?> GetEmployeeByUserId(int UserId)
+        {
+            var emp = await _context.Employees.FirstOrDefaultAsync(e => e.UserId.Equals(UserId));
+            
+            return emp;
+        }
         public async Task<List<Employee>> GetAllEmployees()
         {
-            return await _context.Employees.ToListAsync();
+            return await _context.Employees
+                                 .Where(e => e.Status == "Active")
+                                 .ToListAsync();
         }
+
         public async Task AddNewEmp(Employee emp)
         {
             const int maxRetries = 3;
@@ -185,6 +195,11 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             if (emp.Gender != null && emp.Gender != existingEmp.Gender)
             {
                 existingEmp.Gender = emp.Gender;
+                hasChanges = true;
+            }
+            if (emp.HireDate != existingEmp.HireDate)
+            {
+                existingEmp.HireDate = emp.HireDate;
                 hasChanges = true;
             }
             if (!hasChanges) return;

@@ -1,4 +1,5 @@
-﻿<!DOCTYPE html>
+﻿
+<!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
@@ -48,11 +49,11 @@
     <div class="sidebar d-flex flex-column p-3">
         <h4 class="text-center mt-2 mb-4">HRMS</h4>
         <a asp-controller="EmployeeDashboard" asp-action="Index" class="active"><i class="bi bi-house-door"></i> Dashboard</a>
-        <a asp-controller="EmployeeProfile" asp-action="Index"><i class="bi bi-person"></i> Hồ sơ cá nhân</a>
+        <a asp-controller="Profile" asp-action="MyProfile"><i class="bi bi-person"></i> Hồ sơ cá nhân</a>
         <a asp-controller="EmployeeRequest" asp-action="Index"><i class="bi bi-journal-text"></i> Đơn từ</a>
         <a asp-controller="EmployeeSalary" asp-action="Index"><i class="bi bi-cash-stack"></i> Lương thưởng</a>
         <a asp-controller="EmployeeNotification" asp-action="Index"><i class="bi bi-bell"></i> Thông báo</a>
-        <a asp-controller="EmployeeSupport" asp-action="Index"><i class="bi bi-chat-left-text"></i> Liên hệ HR</a>
+        <a asp-controller="Overtimes" asp-action="OvertimesRequest"><i class="bi bi-chat-left-text"></i> Gửi yêu cầu tăng ca</a>
        
         <div class="mt-auto">
             <form method="post" action="/Auth/Logout">
@@ -65,14 +66,7 @@
 
     <!-- Main Content -->
     <div class="content">
-        <nav class="navbar navbar-expand-lg navbar-light mb-4">
-            <div class="container-fluid">
-                <span class="navbar-brand">Xin chào, <strong>@User.Identity?.Name</strong></span>
-                <div class="d-flex align-items-center">
-                    <img src="/images/avatar.png" class="rounded-circle" width="40" height="40" />
-                </div>
-            </div>
-        </nav>
+       
 
         <main role="main" class="pb-3">
             @RenderBody()

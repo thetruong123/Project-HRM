@@ -1,9 +1,20 @@
-﻿@{
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDto
+
+@{
     ViewData["Title"] = "Employee Dashboard";
     Layout = "_Layout_Employee";
 }
 
 <div class="container-fluid">
+
+    <!-- Header chào mừng -->
+    <div class="row mb-4">
+        <div class="col-md-12 d-flex align-items-center">
+            <img src="@Model.PhotoUrl" alt="Avatar" class="rounded-circle me-3" style="width:60px; height:60px; object-fit:cover; border:2px solid #ddd;">
+            <h4 class="fw-bold">Xin chào, @Model.FullName</h4>
+        </div>
+    </div>
+
     <!-- Hàng thống kê -->
     <div class="row g-3">
         <div class="col-md-3">

@@ -141,6 +141,17 @@
                     </a>
                 </li>
                 <li>
+                    <a href="/Groups/Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Employees" ? "active" : "")">
+                        <i class="fa fa-users me-2"></i> Nhóm quyền
+                    </a>
+                </li>
+                <li>
+                    <a href="/Face/RegisterFace" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Face" ? "active" : "")">
+                        <i class="fa fa-camera me-2"></i> Đăng ký khuôn mặt
+                    </a>
+                </li>
+
+                <li>
                     <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Attendance" ? "active" : "")">
                         <i class="fa fa-calendar-check me-2"></i> Chấm công
                     </a>

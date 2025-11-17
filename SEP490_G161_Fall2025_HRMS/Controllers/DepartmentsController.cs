@@ -18,7 +18,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
         [HttpGet("list-department")]    
-        [Authorize(Policy = ("Perm-Department-View"))]
+       [Authorize(Policy = ("Perm-Department-View"))]
         public async Task<IActionResult> GetDepartmentList(int choice)
         {
             try
@@ -57,18 +57,22 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         [HttpPost("add-employee-to-department")]
         [Authorize]
-        public async Task<IActionResult> AddEmployeeToDepartment([FromForm] int empId, [FromForm] int depId)
+        public async Task<IActionResult> AddEmployeeToDepartment([FromForm] Guid empId, [FromForm] int deptId)
         {
             try
             {
-                await _service.AddEmployeeToDepartment(empId, depId);
-                return Ok(new { message = MessageProvider.GetContent("MSG16", empId, depId) });
+                if (empId == Guid.Empty)
+                    return BadRequest("EmpId không hợp lệ");
+
+                await _service.AddEmployeeToDepartment(empId, deptId);
+                return Ok(new { message = MessageProvider.GetContent("MSG16", empId, deptId) });
             }
             catch (Exception ex)
             {
                 return BadRequest(ex.Message);
             }
         }
+
 
         [HttpPut("transfer-employee-to-department")]
         [Authorize]

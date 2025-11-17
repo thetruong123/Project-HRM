@@ -1,30 +1,53 @@
 ﻿@{
     ViewData["Title"] = "Đăng ký tăng ca";
     Layout = "_Layout_Employee";
+
+    var empId = ViewBag.EmpId;
 }
 
-<div class="d-flex justify-content-center align-items-center" style="min-height: 70vh;">
-    <div class="card p-4" style="width: 400px; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.2); background-color: rgba(255,255,255,0.95);">
-        <h2 class="text-center mb-4" style="color:#ff4b2b;">Đăng ký tăng ca</h2>
+<div class="d-flex justify-content-center align-items-center" style="min-height: 80vh; background: linear-gradient(to right, #ff4b2b, #ff416c);">
+    <div class="card p-5" style="width: 420px; border-radius: 20px; box-shadow: 0 12px 40px rgba(0,0,0,0.25); background: rgba(255,255,255,0.95); transition: transform 0.3s;">
+        <h2 class="text-center mb-4 fw-bold" style="color:#ff4b2b; font-family: 'Segoe UI', sans-serif;">Đăng ký tăng ca</h2>
 
-        <form id="otForm">
+        <form asp-action="OvertimesRequest" method="post">
+            <input type="hidden" name="EmpId" value="@empId" />
+
+            @if (ViewBag.Success != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @ViewBag.Success
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @ViewBag.Error
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+
             <div class="mb-3">
-                <label for="OtDate" class="form-label">Ngày tăng ca</label>
-                <input type="text" class="form-control" id="OtDate" autocomplete="off" placeholder="Chọn ngày tăng ca">
+                <label for="OtDate" class="form-label fw-semibold">Ngày tăng ca</label>
+                <input type="text" name="OtDate" class="form-control form-control-lg" id="OtDate" autocomplete="off" placeholder="Chọn ngày tăng ca" style="border-radius: 10px;" />
             </div>
 
             <div class="mb-3">
-                <label for="Reason" class="form-label">Lý do</label>
-                <textarea class="form-control" id="Reason" rows="4" maxlength="255" placeholder="Nhập lý do tăng ca..."></textarea>
+                <label for="Reason" class="form-label fw-semibold">Lý do</label>
+                <textarea name="Reason" class="form-control" id="Reason" rows="4" maxlength="255" placeholder="Nhập lý do tăng ca..." style="border-radius: 10px;"></textarea>
             </div>
 
-            <button type="submit" class="btn btn-primary w-100 mt-2">Đăng ký</button>
+            <button type="submit" class="btn btn-gradient w-100 mt-3 fw-bold" style="background: linear-gradient(to right, #ff4b2b, #ff416c); color:white; border:none; height:50px; border-radius: 12px; transition: all 0.3s;">
+                Đăng ký
+            </button>
         </form>
 
         <hr />
 
-        <div class="text-center mt-2">
-            <a asp-controller="EmployeeRequest" asp-action="OvertimeHistory" class="btn btn-outline-secondary w-100">
+        <div class="text-center mt-3">
+            <a asp-controller="EmployeeRequest" asp-action="OvertimeHistory" class="btn btn-outline-dark w-100 fw-semibold" style="border-radius: 12px;">
                 <i class="bi bi-clock-history"></i> Xem lịch sử tăng ca
             </a>
         </div>
@@ -42,6 +65,14 @@
                 dateFormat: "yy-mm-dd",
                 minDate: 0
             });
+
+            $(".card").hover(function () { $(this).css("transform", "scale(1.03)"); }, function () { $(this).css("transform", "scale(1)"); });
+            $(".btn-gradient").hover(function () { $(this).css("opacity", "0.9"); }, function () { $(this).css("opacity", "1"); });
+
+            // Tự động ẩn alert sau 5 giây
+            setTimeout(() => {
+                $(".alert").fadeOut();
+            }, 10000);
         });
     </script>
 }
