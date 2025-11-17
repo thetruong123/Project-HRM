@@ -13,11 +13,14 @@ public partial class Payroll
 
     public DateOnly? PeriodEnd { get; set; }
 
-    public decimal? Gross { get; set; }
+    public decimal? Gross { get; set; } // Total earnings before deductions
 
-    public decimal? Tax { get; set; }
+    public decimal? Tax { get; set; }   // Total tax deductions
 
-    public decimal? Net { get; set; }
+    public decimal? Net { get; set; }   // Total earnings after deductions
+    public decimal? Insurance { get; set; } // Total insurance deductions
+    public decimal? Advance { get; set; } // Salary advance deductions
+    public decimal? Loan { get; set; } // Loan repayments deductions
 
     public DateTime? CreatedAt { get; set; }
 

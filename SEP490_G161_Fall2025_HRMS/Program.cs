@@ -4,8 +4,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SEP490_G161_Fall2025_HRMS.AI;
 using SEP490_G161_Fall2025_HRMS.Authorization;
+using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Interfaces.IServices;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
+using SEP490_G161_Fall2025_HRMS.Interfaces.Services;
 using SEP490_G161_Fall2025_HRMS.Models;
 using SEP490_G161_Fall2025_HRMS.Repositories;
 using SEP490_G161_Fall2025_HRMS.Services;
@@ -29,6 +31,9 @@ namespace SEP490_G161_Fall2025_HRMS
                 builder.Configuration.GetSection("GeminiConfig")
             );
             builder.Services.Configure<GeminiConfig>("Gemini2Config", builder.Configuration.GetSection("Gemini2Config"));
+            builder.Services.Configure<CloudinarySettings>(
+                builder.Configuration.GetSection("Cloudinary"));
+
             builder.Services.AddHttpClient<GeminiService>();
             builder.Services.AddHttpClient("InternalApiClient");
             builder.Services.AddHttpClient<IGeminiDocumentService, GeminiDocumentService>();
@@ -53,6 +58,8 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddScoped<IAdminDashboardRepository, AdminDashboardRepository>();
             builder.Services.AddSingleton<GoogleDriveService>();
 			builder.Services.AddScoped<ILeaveRepository, LeaveRepository>();
+			builder.Services.AddScoped<IHolidaysRepository, HolidaysRepository>();
+			builder.Services.AddScoped<IHolidaysService, HolidaysService>();
 
 
 
@@ -102,6 +109,8 @@ namespace SEP490_G161_Fall2025_HRMS
                         ctx.Response.StatusCode = 403;
                         return Task.CompletedTask;
                     };
+                    options.ExpireTimeSpan = TimeSpan.FromDays(7); // cookie sẽ sống 7 ngày
+                    options.SlidingExpiration = true; // nếu user hoạt động, cookie sẽ được refresh
                 });
 
             builder.Services.Configure<ApiBehaviorOptions>(options =>
