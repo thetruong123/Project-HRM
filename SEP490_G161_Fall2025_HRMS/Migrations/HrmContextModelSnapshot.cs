@@ -165,6 +165,10 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<TimeOnly?>("CheckOut")
                         .HasColumnType("time");
 
+                    b.Property<Guid?>("CheckedById")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("CheckedBy");
+
                     b.Property<Guid?>("EmpId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("EmpID");
@@ -177,8 +181,16 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<float?>("TotalWorkingHours")
+                        .HasColumnType("real");
+
+                    b.Property<float?>("WorkDayEquivalent")
+                        .HasColumnType("real");
+
                     b.HasKey("AttId")
                         .HasName("PK__Attendan__29E012C04128E105");
+
+                    b.HasIndex("CheckedById");
 
                     b.HasIndex("EmpId");
 
@@ -266,6 +278,46 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.ToTable("Departments");
                 });
 
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.DepartmentSummaryWorkUnit", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AcceptedByDirector")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("DepartmentDeptId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DeptId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("EmployeeEmpId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("int");
+
+                    b.Property<float>("TotalWorkUnits")
+                        .HasColumnType("real");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DepartmentDeptId");
+
+                    b.HasIndex("DeptId");
+
+                    b.HasIndex("EmployeeEmpId");
+
+                    b.ToTable("DepartmentSummaryWorkUnits");
+                });
+
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Employee", b =>
                 {
                     b.Property<Guid>("EmpId")
@@ -331,6 +383,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasColumnType("int")
                         .HasColumnName("UserID");
 
+                    b.Property<int?>("remainingLeaveDays")
+                        .HasColumnType("int");
+
                     b.HasKey("EmpId")
                         .HasName("PK__Employee__AF2DBA794C6E310A");
 
@@ -349,6 +404,57 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasFilter("[EmpNo] IS NOT NULL");
 
                     b.ToTable("Employees");
+                });
+
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.EmployeeSummaryWorkUnit", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AcceptedByDirector")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("AcceptedByManager")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("DepartmentDeptId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DeptId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("EmpId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("EmployeeEmpId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("int");
+
+                    b.Property<float>("TotalWorkUnits")
+                        .HasColumnType("real");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("isLocked")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DepartmentDeptId");
+
+                    b.HasIndex("DeptId");
+
+                    b.HasIndex("EmpId");
+
+                    b.HasIndex("EmployeeEmpId");
+
+                    b.ToTable("EmployeeSummaryWorkUnits");
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Group", b =>
@@ -1051,10 +1157,17 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Attendance", b =>
                 {
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "CheckedBy")
+                        .WithMany()
+                        .HasForeignKey("CheckedById")
+                        .HasConstraintName("FK__Attendance__CheckedBy");
+
                     b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Emp")
                         .WithMany("Attendances")
                         .HasForeignKey("EmpId")
                         .HasConstraintName("FK__Attendanc__EmpID__3F466844");
+
+                    b.Navigation("CheckedBy");
 
                     b.Navigation("Emp");
                 });
@@ -1084,6 +1197,25 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Navigation("HeadEmp");
 
                     b.Navigation("Parent");
+                });
+
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.DepartmentSummaryWorkUnit", b =>
+                {
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", null)
+                        .WithMany("DepartmentSummaryWorkUnits")
+                        .HasForeignKey("DepartmentDeptId");
+
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", "Dept")
+                        .WithMany()
+                        .HasForeignKey("DeptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", null)
+                        .WithMany("DepartmentSummaryWorkUnits")
+                        .HasForeignKey("EmployeeEmpId");
+
+                    b.Navigation("Dept");
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Employee", b =>
@@ -1122,6 +1254,33 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Navigation("Salary");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.EmployeeSummaryWorkUnit", b =>
+                {
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", null)
+                        .WithMany("EmployeeSummaryWorkUnits")
+                        .HasForeignKey("DepartmentDeptId");
+
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", "Dept")
+                        .WithMany()
+                        .HasForeignKey("DeptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Emp")
+                        .WithMany()
+                        .HasForeignKey("EmpId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", null)
+                        .WithMany("EmployeeSummaryWorkUnits")
+                        .HasForeignKey("EmployeeEmpId");
+
+                    b.Navigation("Dept");
+
+                    b.Navigation("Emp");
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.HelpDeskLog", b =>
@@ -1309,6 +1468,10 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Department", b =>
                 {
+                    b.Navigation("DepartmentSummaryWorkUnits");
+
+                    b.Navigation("EmployeeSummaryWorkUnits");
+
                     b.Navigation("Employees");
 
                     b.Navigation("InverseParent");
@@ -1322,7 +1485,11 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.Navigation("Attendances");
 
+                    b.Navigation("DepartmentSummaryWorkUnits");
+
                     b.Navigation("Departments");
+
+                    b.Navigation("EmployeeSummaryWorkUnits");
 
                     b.Navigation("HelpDeskLogs");
 

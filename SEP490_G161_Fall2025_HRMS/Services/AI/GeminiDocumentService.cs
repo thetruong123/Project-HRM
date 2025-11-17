@@ -37,7 +37,8 @@ namespace SEP490_G161_Fall2025_HRMS.Services.AI
 
             string prompt = @"Bạn là một AI chuyên đọc và trích xuất thông tin từ sơ yếu lý lịch hoặc hồ sơ nhân viên.
             Hãy trích xuất các thông tin sau một cách chính xác nhất có thể:
-            - Họ và Tên (FullName): Bao gồm cả họ và tên đầy đủ.
+            - Họ (LastName): phần đầu của tên, gồm họ và tên đệm.
+            - Tên (FirstName): phần cuối cùng của tên.
             - Ngày sinh (DateOfBirth): Định dạng YYYY-MM-DD. Nếu chỉ có năm và tháng, mặc định ngày là 01.
             - Giới tính (Gender): Nam (Male) hoặc Nữ (Female).
             - Email (Email): Địa chỉ email.
@@ -51,7 +52,8 @@ namespace SEP490_G161_Fall2025_HRMS.Services.AI
             Vui lòng trả về kết quả dưới dạng JSON theo schema sau. Đảm bảo JSON hợp lệ, không có ký tự thừa.
             Nếu không tìm thấy thông tin nào, hãy để giá trị là null hoặc mảng rỗng [] cho Experiences và Skills.
             {
-              ""FullName"": null,
+              ""FirstName"": null,
+              ""LastName"": null,
               ""DateOfBirth"": null,
               ""Gender"": null,
               ""Email"": null,

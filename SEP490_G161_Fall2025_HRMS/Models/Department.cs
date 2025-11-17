@@ -23,4 +23,6 @@ public partial class Department
 
     public virtual Department? Parent { get; set; }
     public virtual ICollection<Notifications> Notifications { get; set; } = new List<Notifications>();
+    public virtual ICollection<EmployeeSummaryWorkUnit> EmployeeSummaryWorkUnits { get; set; }
+    public virtual ICollection<DepartmentSummaryWorkUnit> DepartmentSummaryWorkUnits { get; set; }
 }

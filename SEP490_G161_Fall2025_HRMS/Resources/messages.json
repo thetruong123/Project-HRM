@@ -174,7 +174,7 @@
     },
     {
       "Code": "MSG43",
-      "Content": "[{0}] Đã check-out vào [{1}] !"
+      "Content": "[{0}] Đã check-out vào [{1}] , Tổng số giờ làm : [{2}] !"
     },
     {
 

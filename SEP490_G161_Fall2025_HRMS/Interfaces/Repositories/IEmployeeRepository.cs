@@ -1,12 +1,16 @@
-﻿using SEP490_G161_Fall2025_HRMS.Dtos;
+using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Models;
 
 namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
 {
     public interface IEmployeeRepository
     {
+
+        Task<EmployeeDetailsDto?> GetEmployeeById(Guid EmpId);
+
         Task<Employee?> GetEmployeeById(Guid EmpId);
          Task<Employee?> GetEmployeeByUserId(int UserId);
+
         Task AddNewEmp(Employee emp);
         Task<List<Employee>> GetAllEmployees();
         Task UpdateEmp(Guid empId, Employee emp);

@@ -58,6 +58,8 @@ public partial class HrmContext : DbContext
     public virtual DbSet<Advance> Advances { get; set; } = null!;
     public virtual DbSet<Salary> Salaries { get; set; } = null!;
     public virtual DbSet<Allowance> Allowances { get; set; } = null!;
+    public DbSet<EmployeeSummaryWorkUnit> EmployeeSummaryWorkUnits { get; set; }
+    public DbSet<DepartmentSummaryWorkUnit> DepartmentSummaryWorkUnits { get; set; }
 
 
 
@@ -71,12 +73,19 @@ public partial class HrmContext : DbContext
 
             entity.Property(e => e.AttId).HasColumnName("AttID");
             entity.Property(e => e.EmpId).HasColumnName("EmpID");
+            entity.Property(e => e.CheckedById).HasColumnName("CheckedBy");
             entity.Property(e => e.Note).HasMaxLength(255);
             entity.Property(e => e.Status).HasMaxLength(50);
+            entity.Property(e => e.TotalWorkingHours);
+            entity.Property(e => e.WorkDayEquivalent);
 
             entity.HasOne(d => d.Emp).WithMany(p => p.Attendances)
                 .HasForeignKey(d => d.EmpId)
                 .HasConstraintName("FK__Attendanc__EmpID__3F466844");
+            entity.HasOne(d => d.CheckedBy)
+                .WithMany()
+                .HasForeignKey(d => d.CheckedById)
+                .HasConstraintName("FK__Attendance__CheckedBy");
         });
         modelBuilder.Entity<Notifications>(entity =>
         {
@@ -478,6 +487,21 @@ public partial class HrmContext : DbContext
             entity.Property(e => e.Name).HasMaxLength(150);
             entity.Property(e => e.Date).HasColumnType("date");
             entity.Property(e => e.Description).HasMaxLength(500);
+        });
+        modelBuilder.Entity<EmployeeSummaryWorkUnit>(entity =>
+        {
+            entity.HasOne(x => x.Emp)
+               .WithMany()
+               .HasForeignKey(x => x.EmpId);
+            entity.HasOne(x => x.Dept)
+                .WithMany()
+                .HasForeignKey(x => x.DeptId);
+        });
+        modelBuilder.Entity<DepartmentSummaryWorkUnit>(entity =>
+        {
+            entity.HasOne(x => x.Dept)
+            .WithMany()
+            .HasForeignKey(x => x.DeptId);
         });
         OnModelCreatingPartial(modelBuilder);
     }
