@@ -61,6 +61,9 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                     HttpContext.Session.SetString("JwtToken", userResp.Token);
                     HttpContext.Session.SetString("UserRole", userResp.User.RoleName ?? "");
                     HttpContext.Session.SetString("UserName", userResp.User.Username ?? "");
+                    if (userResp.User.EmpId != Guid.Empty)
+                        HttpContext.Session.SetString("EmpId", userResp.User.EmpId.ToString());
+
 
                     // Redirect theo role
                     return userResp.User.RoleName switch
@@ -130,5 +133,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         public string RoleName { get; set; } = "";
         public DateTime CreatedAt { get; set; }
         public string Status { get; set; } = "";
+
+        public Guid? EmpId { get; set; }
     }
 }

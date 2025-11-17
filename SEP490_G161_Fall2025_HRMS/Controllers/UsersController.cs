@@ -13,11 +13,13 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
     {
         private readonly IUserRepository _service;
         private readonly IConfiguration _config;
+        private readonly IEmployeeRepository _employeeRepo;
 
-        public UsersController(IUserRepository service, IConfiguration config)
+        public UsersController(IUserRepository service, IConfiguration config, IEmployeeRepository employeeRepository)
         {
             _service = service;
             _config = config;
+            _employeeRepo = employeeRepository;
         }
 
         [HttpPost("login")]
@@ -52,7 +54,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
             // Sinh JWT token kèm claims
             var token = JwtTokenHelper.GenerateJwtToken(user, _config, claims);
-
+            var emp = await _employeeRepo.GetEmployeeByUserId(user.UserId);
             // DTO trả về FE
             var userDto = new UserDto
             {
@@ -63,7 +65,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     ? string.Join(",", user.Roles.Select(r => r.Name))
                     : "Employee",
                 CreatedAt = user.CreatedAt,
-                Status = user.Status
+                Status = user.Status,
+                EmpId = emp?.EmpId
             };
 
             return Ok(new

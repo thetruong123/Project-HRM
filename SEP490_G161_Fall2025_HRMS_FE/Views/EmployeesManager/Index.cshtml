@@ -17,7 +17,7 @@
 
     <!-- Search bar -->
     <div class="mb-3">
-        <input type="text" id="searchInput" class="form-control" placeholder="Tìm kiếm theo tên ..." />
+        <input type="text" id="searchInput" class="form-control" placeholder="Tìm kiếm theo tên và mã ..." />
     </div>
 
     <div class="card shadow-sm rounded-4">
@@ -28,6 +28,7 @@
                         <th>#</th>
                         <th>Ảnh</th>
                         <th>Tên</th>
+                       <th>Mã nhân viên</th>
                         <th>Ngày sinh</th>
                         <th>Giới tính</th>
                         <th>Phòng ban</th>
@@ -59,6 +60,7 @@
                                     }
                                 </td>
                                 <td class="text-start">@emp.FullName</td>
+                                <td>@emp.EmpNo</td>
                                 <td>@emp.Dob.ToString("dd/MM/yyyy")</td>
                                 <td>@emp.Gender</td>
                                 <td>@emp.DepartmentName</td>
@@ -146,14 +148,28 @@
 @section Scripts {
     <script>
         // 🔍 Lọc theo tên
+                // 🔍 Lọc theo tên và mã nhân viên
         document.getElementById("searchInput").addEventListener("keyup", function () {
             var input = this.value.toLowerCase();
             var rows = document.querySelectorAll("#employeeTable tbody tr");
+
             rows.forEach(row => {
+                // Lấy cell Tên và Mã nhân viên
                 var nameCell = row.cells[2];
-                row.style.display = nameCell.innerText.toLowerCase().includes(input) ? "" : "none";
+                var empNoCell = row.cells[3];
+
+                // Hiển thị nếu match tên hoặc mã nhân viên
+                if (
+                    nameCell.innerText.toLowerCase().includes(input) ||
+                    empNoCell.innerText.toLowerCase().includes(input)
+                ) {
+                    row.style.display = "";
+                } else {
+                    row.style.display = "none";
+                }
             });
         });
+
 
         // 🤖 Modal thêm bằng AI
         const btnAddByAI = document.getElementById("btnAddByAI");
@@ -165,7 +181,7 @@
             uploadModal.show();
         });
 
-        btnSubmitAI.addEventListener("click", async () => {
+               btnSubmitAI.addEventListener("click", async () => {
             const fileInput = document.getElementById("aiResumeFile");
             const deptSelect = document.getElementById("aiDeptSelect");
 
@@ -173,6 +189,10 @@
                 alert("Vui lòng chọn file và phòng ban.");
                 return;
             }
+
+            // 🔒 Disable nút để tránh bấm nhiều lần
+            btnSubmitAI.disabled = true;
+            btnSubmitAI.innerText = "Đang xử lý...";
 
             const formData = new FormData();
             formData.append("File", fileInput.files[0]);
@@ -200,8 +220,13 @@
                 aiResponse.innerText = `Lỗi kết nối API: ${err.message}`;
                 aiResponse.classList.remove("text-success");
                 aiResponse.classList.add("text-danger");
+            } finally {
+                // 🔓 Enable lại nút sau khi request xong
+                btnSubmitAI.disabled = false;
+                btnSubmitAI.innerText = "Gửi";
             }
         });
+
 
         // 🖼️ Khi click vào ảnh → mở modal xem ảnh lớn
         const photoModal = new bootstrap.Modal(document.getElementById("photoModal"));

@@ -138,6 +138,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         [HttpGet]
         public async Task<IActionResult> EditEmployees(Guid id)
         {
+             TempData.Remove("Message");
+    TempData.Remove("Success");
             var client = GetAuthorizedClient();
             var response = await client.GetAsync($"api/Employees/get-employee/{id}");
             if (!response.IsSuccessStatusCode) return RedirectToAction("Index");
@@ -172,6 +174,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> EditEmployees(Guid id, EmployeeUpdateDto empDto)
         {
+
             var client = GetAuthorizedClient();
 
             // Chuyển từ DateTime -> DateOnly
@@ -307,6 +310,35 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             return RedirectToAction("Detail", new { id = empId });
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Delete(Guid id)
+        {
+            try
+            {
+                var client = GetAuthorizedClient();
+
+                // Gọi API disable-employee hoặc delete employee
+                var response = await client.PostAsync($"api/Employees/disable-employee/{id}", null);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    TempData["Message"] = $"Nhân viên {id} đã được xóa thành công!";
+                    TempData["Success"] = true;
+                }
+                else
+                {
+                    var error = await response.Content.ReadAsStringAsync();
+                    TempData["Message"] = "Lỗi khi xóa nhân viên: " + error;
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["Message"] = "Lỗi: " + ex.Message;
+            }
+
+            return RedirectToAction("Index");
+        }
 
 
 

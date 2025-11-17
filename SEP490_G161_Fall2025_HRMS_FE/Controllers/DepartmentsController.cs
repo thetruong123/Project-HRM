@@ -136,7 +136,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             try
             {
                 var client = GetAuthorizedClient();
-                var response = await client.DeleteAsync($"api/Departments/force-delete-department/{id}");
+                var response = await client.DeleteAsync($"api/Departments/disable-department/{id}");
 
                 if (response.IsSuccessStatusCode)
                     TempData["Success"] = "Xóa phòng ban thành công!";
