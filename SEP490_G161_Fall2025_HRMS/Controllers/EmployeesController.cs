@@ -4,6 +4,7 @@ using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Models;
+using System.Security.Claims;
 
 namespace SEP490_G161_Fall2025_HRMS.Controllers
 {
@@ -17,11 +18,31 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             _service = service;
         }
         [HttpGet("get-employee/{id}")]
-        [Authorize(Policy =("Perm-Employee-View"))]
+        [Authorize]
         public async Task<IActionResult> GetEmployeeById(Guid id)
         {
             try
             {
+                var userRole = User.FindFirstValue(ClaimTypes.Role);
+
+                // Lấy EmpId claim (nếu có)
+                var empIdClaim = User.FindFirstValue("EmpId");
+                Guid? empId = null;
+
+                if (!string.IsNullOrEmpty(empIdClaim))
+                {
+                    empId = Guid.Parse(empIdClaim);
+                }
+
+                // Nếu không phải admin, chỉ cho phép xem chính mình
+                if (userRole != "Admin")
+                {
+                    if (empId == null || empId.Value != id)
+                    {
+                        return Forbid(MessageProvider.GetContent("MSG107"));
+                    }
+                }
+
                 var employee = await _service.GetEmployeeById(id);
                 return Ok(employee);
             }
@@ -30,6 +51,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
+
+
         [HttpGet("list-employee")]
         [Authorize(Policy = ("Perm-Employee-View"))]
         public async Task<IActionResult> GetAllEmployees()

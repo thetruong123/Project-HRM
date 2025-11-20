@@ -34,7 +34,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         /// <summary>
         /// Gửi yêu cầu tăng ca
-        /// </summary>
+        /// <summary>
+       
         [HttpPost("add-overtime-request")]
         [Authorize]
         public async Task<IActionResult> AddOvertimeRequest([FromBody] OvertimeRequestCreateDto dto)
@@ -42,14 +43,58 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            await _repository.AddAsync(dto);
-
-            return Ok(new
+            try
             {
-                message = MessageProvider.GetContent("MSG47"),
-            });
+                await _repository.AddAsync(dto);
+
+                return Ok(new
+                {
+                    message = MessageProvider.GetContent("MSG47"), // "Đăng ký tăng ca thành công!" hoặc nội dung từ MessageProvider
+                });
+            }
+            catch (Exception ex)
+            {
+                // Trả về message gọn gàng, không lộ stack trace
+                return BadRequest(new
+                {
+                    message = ex.Message
+                });
+            }
         }
 
+
+        [HttpPut("update/{id}")]
+        [Authorize]
+        public async Task<IActionResult> Update(int id, [FromBody] OvertimeRequestCreateDto dto)
+        {
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+
+            try
+            {
+                await _repository.UpdateAsync(id, dto);
+                return Ok(new { message = MessageProvider.GetContent("MSG53") });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        // DELETE: api/OvertimeRequests/delete/{id}
+        [HttpDelete("delete/{id}")]
+        [Authorize]
+        public async Task<IActionResult> Delete(int id)
+        {
+            try
+            {
+                await _repository.DeleteAsync(id);
+                return Ok(new { message = MessageProvider.GetContent("MSG53") });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
         /// Duyệt yêu cầu tăng ca
         [HttpPost("approve-overtime-request")]
         [Authorize]
@@ -93,5 +138,26 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             await _repository.RejectAsync(dto);
             return Ok(new { message = MessageProvider.GetContent("MSG52") });
         }
+
+        /// <summary>
+        /// Lấy danh sách yêu cầu tăng ca theo EmployeeId
+        /// </summary>
+        [HttpGet("by-employee/{empId}")]
+
+        public async Task<IActionResult> GetOvertimeByEmployeeId(Guid empId)
+        {
+            var requests = await _repository.GetByEmployeeIdAsync(empId);
+
+            if (requests == null || !requests.Any())
+            {
+                return NotFound(new
+                {
+                    message = MessageProvider.GetContent("MSG104")
+                });
+            }
+
+            return Ok(requests);
+        }
+
     }
 }

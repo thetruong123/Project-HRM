@@ -420,8 +420,24 @@
     {
       "Code": "MSG103",
       "Content": "Không tìm thấy ảnh khuôn mặt của nhân viên trong hệ thống!"
-    }
+    },
+    {
+      "Code": "MSG104",
+      "Content": "Không tìm thấy yêu cầu tăng ca nào cho nhân viên này."
+    },
+    {
+      "Code": "MSG105",
+      "Content": "Yêu cầu đã được duyệt không thể sửa "
+    },
+    {
+      "Code": "MSG106",
+      "Content": "Bạn đã gửi yêu cầu tăng ca cho ngày này rồi! "
+    },
+    {
 
+      "Code": "MSG107",
+      "Content": "Bạn không có quyền xem hồ sơ này. "
+    }
 
   ]
 }
