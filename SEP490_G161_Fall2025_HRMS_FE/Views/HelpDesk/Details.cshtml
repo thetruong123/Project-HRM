@@ -1,25 +1,30 @@
 ﻿@model SEP490_G161_Fall2025_HRMS_FE.Models.HelpDeskTicketDetailVM
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
 @{
-    Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    var role = HttpContextAccessor.HttpContext?.Session.GetString("UserRole") ?? "";
+
+    if (role == "Employees")
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+    else if (role == "Admin")
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+
     ViewData["Title"] = "Chi tiết yêu cầu hỗ trợ";
 }
 
 <section class="container py-4">
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger">@ViewBag.Error</div>
+    }
+    @if (ViewBag.Message != null)
+    {
+        <div class="alert alert-success">@ViewBag.Message</div>
+    }
 
-    <!-- 🟦 Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2 class="fw-bold text-primary mb-1">
-                <i class="bi bi-ticket-detailed"></i> Chi tiết yêu cầu hỗ trợ
-            </h2>
-            <p class="text-muted mb-0">Xem thông tin và lịch sử xử lý của yêu cầu này.</p>
-        </div>
-        <a asp-action="Index" class="btn btn-outline-primary">
-            <i class="bi bi-arrow-left"></i> Quay lại danh sách
-        </a>
-    </div>
-
-    <!-- 🟩 Nếu dữ liệu tồn tại -->
     @if (Model?.Ticket != null)
     {
         <!-- Thông tin chính -->
@@ -29,7 +34,6 @@
                     <i class="bi bi-info-circle"></i> @Model.Ticket.Title
                 </h4>
                 <p class="mb-3">@Model.Ticket.Description</p>
-                
                 <div class="d-flex flex-wrap align-items-center gap-3">
                     <span class="badge rounded-pill
                             @(Model.Ticket.Status == "Resolved" ? "bg-success" :
@@ -84,7 +88,6 @@
     }
     else
     {
-        <!-- 🟥 Khi không có Ticket hoặc lỗi -->
         <div class="alert alert-danger shadow-sm mt-3">
             <i class="bi bi-exclamation-triangle"></i>
             Không tìm thấy yêu cầu hỗ trợ hoặc dữ liệu không hợp lệ.
@@ -93,5 +96,4 @@
             <i class="bi bi-arrow-left"></i> Quay lại danh sách
         </a>
     }
-
 </section>

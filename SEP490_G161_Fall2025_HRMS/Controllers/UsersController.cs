@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
@@ -32,6 +32,9 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             if (user == null)
                 return Unauthorized(MessageProvider.GetContent("MSG02"));
 
+            // Lấy thông tin employee
+            var emp = await _employeeRepo.GetEmployeeByUserId(user.UserId);
+
             // 🔹 Tạo danh sách claim cho JWT
             var claims = new List<Claim>
                 {
@@ -39,6 +42,12 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     new Claim(ClaimTypes.Name, user.Username),
                     new Claim(ClaimTypes.Email, user.Email ?? "")
                 };
+
+            // 🔹 Thêm claim EmpId nếu employee tồn tại
+            if (emp != null)
+            {
+                claims.Add(new Claim("EmpId", emp.EmpId.ToString()));
+            }
 
             // 🔹 Lấy tất cả permissions từ DB theo user
             var permissions = user.Roles?
@@ -54,11 +63,13 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
             // Sinh JWT token kèm claims
             var token = JwtTokenHelper.GenerateJwtToken(user, _config, claims);
+
             var emp = await _employeeRepo.GetEmployeeByUserId(user.UserId);
             if (emp != null)
             {
                 claims.Add(new Claim("EmpId", emp.EmpId.ToString()));
             }
+
             // DTO trả về FE
             var userDto = new UserDto
             {
@@ -79,6 +90,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 User = userDto
             });
         }
+
 
 
         [HttpPost("logout")]

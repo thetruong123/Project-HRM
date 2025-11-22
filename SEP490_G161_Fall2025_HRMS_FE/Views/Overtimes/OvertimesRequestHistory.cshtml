@@ -1,0 +1,271 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.OvertimeRequestResponseDto>
+
+@{
+    ViewData["Title"] = "Lịch sử Overtime";
+    Layout = "_Layout_Employee";
+}
+
+<style>
+    .page-title {
+        font-size: 28px;
+        font-weight: 700;
+        color: #343a40;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .filter-card {
+        background: #fff;
+        padding: 18px;
+        border-radius: 12px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        margin-bottom: 25px;
+    }
+
+    .table thead th {
+        background: linear-gradient(135deg, #343a40, #495057) !important;
+        color: #fff !important;
+        text-align: center;
+    }
+
+    .table tbody tr:hover {
+        background-color: #f1f3f5 !important;
+    }
+
+    .badge {
+        padding: 8px 12px;
+        font-size: 14px;
+        border-radius: 8px;
+    }
+
+    .back-btn {
+        background-color: #6c757d;
+        color: white;
+        border-radius: 8px;
+        padding: 10px 16px;
+        text-decoration: none;
+    }
+
+        .back-btn:hover {
+            background-color: #5a6268;
+            color: white;
+        }
+
+    .custom-card {
+        background: white;
+        padding: 20px;
+        border-radius: 16px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+</style>
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between mb-4">
+        <h2 class="page-title">📅 Lịch sử Overtime Request</h2>
+
+        <a href="javascript:history.back()" class="back-btn">
+            ⬅ Quay lại
+        </a>
+    </div>
+
+    <!-- 🔍 FILTER AREA -->
+    <div class="filter-card">
+        <div class="row g-3">
+
+            <!-- Lọc trạng thái -->
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Trạng thái</label>
+                <select id="statusFilter" class="form-select">
+                    <option value="">Tất cả</option>
+                    <option value="Pending">Chờ duyệt</option>
+                    <option value="Approved">Đã duyệt</option>
+                    <option value="Rejected">Từ chối</option>
+                </select>
+            </div>
+
+            <!-- Từ ngày -->
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Từ ngày</label>
+                <input type="date" id="fromDate" class="form-control" />
+            </div>
+
+            <!-- Đến ngày -->
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Đến ngày</label>
+                <input type="date" id="toDate" class="form-control" />
+            </div>
+        </div>
+    </div>
+
+    <div class="custom-card">
+
+        @if (ViewBag.Error != null)
+        {
+            <div class="alert alert-danger">@ViewBag.Error</div>
+        }
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle" id="otTable">
+                <thead>
+                    <tr>
+                        <th>Người gửi</th>
+                        <th>Ngày OT</th>
+                        <th>Lý do</th>
+                        <th>Ngày gửi</th>
+                        <th>Trạng thái</th>
+                        <th>Người duyệt</th>
+                        <th>Ngày duyệt</th>
+                        <th>Lý do từ chối</th>
+                        <th class="text-center">Hành động</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.EmployeeName</td>
+
+                            <!-- Cột Ngày OT (để JS đọc được) -->
+                            <td class="ot-date" data-date="@item.OtDate.ToString("yyyy-MM-dd")">
+                                @item.OtDate.ToString("dd/MM/yyyy")
+                            </td>
+
+                            <td>@item.Reason</td>
+                            <td>@item.RequestDate.ToString("dd/MM/yyyy HH:mm")</td>
+
+                            <td class="status" data-status="@item.Status">
+                                @if (item.Status == "Pending")
+                                {
+                                    <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                                }
+                                else if (item.Status == "Approved")
+                                {
+                                    <span class="badge bg-success">Đã duyệt</span>
+                                }
+                                else if (item.Status == "Rejected")
+                                {
+                                    <span class="badge bg-danger">Từ chối</span>
+                                }
+                            </td>
+
+                            <td>@(item.ApproverName ?? "-")</td>
+                            <td>@(item.ApprovedAt.HasValue? item.ApprovedAt.Value.ToString("dd/MM/yyyy HH:mm") : "-")</td>
+                            <td>@(item.RejectReason ?? "-")</td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-primary me-2" onclick="openEditModal(@item.OtId)">
+                                    ✏️ Sửa
+                                </button>
+
+
+                                <button class="btn btn-sm btn-danger" onclick="deleteOT('@item.OtId')">
+                                    🗑 Xóa
+                                </button>
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+@if (ViewBag.Success != null)
+{
+    <div class="alert alert-success">@ViewBag.Success</div>
+}
+
+
+<!-- Modal chỉnh sửa -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="UpdateOvertimeRequest" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Chỉnh sửa yêu cầu Overtime</h5>
+                    <button class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <input type="hidden" name="OtId" id="edit_otId" />
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Ngày OT</label>
+                        <input type="date" name="OtDate" id="edit_otDate" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Lý do</label>
+                        <textarea name="Reason" id="edit_reason" class="form-control" rows="3" required></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+
+<!-- 🔥 FILTER SCRIPT -->
+<script>
+
+        function openEditModal(otId) {
+        const row = document.querySelector(`#otTable tbody tr td button[onclick*='${otId}']`).closest('tr');
+        const otDate = row.querySelector('.ot-date').dataset.date;
+        const reason = row.cells[2].innerText;
+
+        document.getElementById('edit_otId').value = otId;
+        document.getElementById('edit_otDate').value = otDate;
+        document.getElementById('edit_reason').value = reason;
+
+        new bootstrap.Modal(document.getElementById('editModal')).show();
+    }
+
+    const statusFilter = document.getElementById("statusFilter");
+    const fromDate = document.getElementById("fromDate");
+    const toDate = document.getElementById("toDate");
+    const rows = document.querySelectorAll("#otTable tbody tr");
+
+    function filterTable() {
+        const statusVal = statusFilter.value;
+        const fromVal = fromDate.value;
+        const toVal = toDate.value;
+
+        rows.forEach(row => {
+            const rowStatus = row.querySelector(".status").dataset.status;
+            const rowDate = row.querySelector(".ot-date").dataset.date;
+
+            let show = true;
+
+            // Lọc trạng thái
+            if (statusVal && rowStatus !== statusVal) {
+                show = false;
+            }
+
+            // Lọc từ ngày
+            if (fromVal && rowDate < fromVal) {
+                show = false;
+            }
+
+            // Lọc đến ngày
+            if (toVal && rowDate > toVal) {
+                show = false;
+            }
+
+            row.style.display = show ? "" : "none";
+        });
+    }
+
+    statusFilter.addEventListener("change", filterTable);
+    fromDate.addEventListener("change", filterTable);
+    toDate.addEventListener("change", filterTable);
+
+    
+
+</script>

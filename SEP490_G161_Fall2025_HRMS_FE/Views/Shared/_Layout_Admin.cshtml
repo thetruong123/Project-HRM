@@ -167,6 +167,12 @@
                     </a>
                 </li>
                 <li>
+                    <a href="/Holiday/Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Holiday" ? "active" : "")">
+                        <i class="fa fa-calendar-day me-2"></i> Quản lí ngày lễ
+                    </a>
+                </li>
+
+                <li>
                     <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" ? "active" : "")">
                         <i class="fa fa-chart-line me-2"></i> Báo cáo
                     </a>
@@ -176,11 +182,7 @@
                         <i class="fa fa-cog me-2"></i> Đăng thông báo
                     </a>
                 </li>
-                <li>
-                    <a href="/Helpdesk/Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "HelpDeskTicket" ? "active" : "")">
-                        <i class="fa fa-cog me-2"></i> Yêu cầu trợ giúp IT
-                    </a>
-                </li>
+               
             </ul>
 
             <hr style="border-top:1px solid rgba(255,255,255,0.08);margin-top:auto" />

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,6 +10,7 @@ using SEP490_G161_Fall2025_HRMS.Authorization;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Interfaces.IServices;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
+using SEP490_G161_Fall2025_HRMS.Interfaces.Services;
 using SEP490_G161_Fall2025_HRMS.Models;
 using SEP490_G161_Fall2025_HRMS.Repositories;
 using SEP490_G161_Fall2025_HRMS.Services;
@@ -59,11 +60,19 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddSingleton<AiEndpointService>();
             builder.Services.AddTransient<AiAgentService>();
             builder.Services.AddScoped<IAdminDashboardRepository, AdminDashboardRepository>();
+
+            builder.Services.AddSingleton<GoogleDriveService>();
+			builder.Services.AddScoped<ILeaveRepository, LeaveRepository>();
+			builder.Services.AddScoped<IHolidaysRepository, HolidaysRepository>();
+			builder.Services.AddScoped<IHolidaysService, HolidaysService>();
+
             builder.Services.AddScoped<IEmployeeSummaryWorkUnitsRepository, EmployeeSummaryWorkUnitsRepository>();
             builder.Services.AddScoped<IDepartmentSummaryWorkUnitsRepository, DepartmentSummaryWorkUnitsRepository>();
 
 
-            builder.Services.AddScoped<IHelpDeskRepository, HelpDeskRepository>();
+
+
+			builder.Services.AddScoped<IHelpDeskRepository, HelpDeskRepository>();
 
 
             // ==========================================================

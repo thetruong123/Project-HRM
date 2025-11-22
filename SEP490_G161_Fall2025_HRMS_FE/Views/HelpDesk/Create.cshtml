@@ -1,10 +1,10 @@
 ﻿@model SEP490_G161_Fall2025_HRMS_FE.Models.HelpDeskTicketVM
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
 @{
-    // Lấy role từ session
-    var role = Context.Session.GetString("RoleName") ?? "";
+    var role = HttpContextAccessor.HttpContext?.Session.GetString("UserRole") ?? "";
 
     // Chọn layout theo role
-    if (role == "Employee")
+    if (role == "Employees")
     {
         Layout = "~/Views/Shared/_Layout_Employee.cshtml";
     }
@@ -12,16 +12,21 @@
     {
         Layout = "~/Views/Shared/_Layout_Admin.cshtml";
     }
-    else
-    {
-        Layout = "~/Views/Shared/_Layout.cshtml"; // default
-    }
 
     ViewData["Title"] = "Gửi yêu cầu hỗ trợ mới";
 }
 
-
 <section class="container py-4">
+
+    <!-- Hiển thị thông báo từ ViewBag -->
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger">@ViewBag.Error</div>
+    }
+    @if (ViewBag.Message != null)
+    {
+        <div class="alert alert-success">@ViewBag.Message</div>
+    }
 
     <!-- Header -->
     <div class="mb-4">
@@ -61,6 +66,5 @@
 </section>
 
 @section Scripts {
-    <!-- ✅ Validation Scripts -->
     <partial name="_ValidationScriptsPartial" />
 }

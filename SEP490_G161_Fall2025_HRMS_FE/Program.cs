@@ -16,8 +16,16 @@ namespace SEP490_G161_Fall2025_HRMS_FE
             // ========================
             builder.Services.AddControllersWithViews();
             builder.Services.AddHttpClient();
+
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddScoped<ApiClient>();
+
+			builder.Services.AddHttpClient("HRMSApi", client =>
+			{
+				client.BaseAddress = new Uri("https://localhost:7193/api/");
+			});
+			builder.Services.AddHttpContextAccessor();
+
 
             builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                 .AddCookie(options =>
