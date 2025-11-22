@@ -1,4 +1,4 @@
-﻿using CloudinaryDotNet;
+using CloudinaryDotNet;
 using CloudinaryDotNet.Actions;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
@@ -18,13 +18,13 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
     {
         private readonly HrmContext _context;
         private readonly IFaceEmbeddingService _faceService;
-      
+
         private readonly Cloudinary _cloudinary;
-        public EmployeeRepository(HrmContext context, IFaceEmbeddingService faceService, GoogleDriveService driveService, IOptions<CloudinarySettings> config)
+        public EmployeeRepository(HrmContext context, IFaceEmbeddingService faceService, IOptions<CloudinarySettings> config)
         {
             _context = context;
             _faceService = faceService;
-          
+
             var acc = new Account(
                 config.Value.Name,
                 config.Value.API_Key,
@@ -143,6 +143,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
                     await _context.Employees.AddAsync(emp);
                     await _context.SaveChangesAsync();
+                    
 
                     // Tạo bản ghi điểm danh ban đầu
                     var attendance = new Attendance
