@@ -289,9 +289,6 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<bool>("AcceptedByDirector")
                         .HasColumnType("bit");
 
-                    b.Property<int?>("DepartmentDeptId")
-                        .HasColumnType("int");
-
                     b.Property<int>("DeptId")
                         .HasColumnType("int");
 
@@ -308,8 +305,6 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("DepartmentDeptId");
 
                     b.HasIndex("DeptId");
 
@@ -606,16 +601,13 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<bool>("AcceptedByManager")
                         .HasColumnType("bit");
 
-                    b.Property<int?>("DepartmentDeptId")
-                        .HasColumnType("int");
+                    b.Property<Guid?>("CheckedById")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("DeptId")
                         .HasColumnType("int");
 
                     b.Property<Guid>("EmpId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("EmployeeEmpId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Month")
@@ -632,13 +624,11 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DepartmentDeptId");
+                    b.HasIndex("CheckedById");
 
                     b.HasIndex("DeptId");
 
                     b.HasIndex("EmpId");
-
-                    b.HasIndex("EmployeeEmpId");
 
                     b.ToTable("EmployeeSummaryWorkUnits");
                 });
@@ -1387,12 +1377,8 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.DepartmentSummaryWorkUnit", b =>
                 {
-                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", null)
-                        .WithMany("DepartmentSummaryWorkUnits")
-                        .HasForeignKey("DepartmentDeptId");
-
                     b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", "Dept")
-                        .WithMany()
+                        .WithMany("DepartmentSummaryWorkUnits")
                         .HasForeignKey("DeptId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1492,25 +1478,24 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.EmployeeSummaryWorkUnit", b =>
                 {
-                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", null)
-                        .WithMany("EmployeeSummaryWorkUnits")
-                        .HasForeignKey("DepartmentDeptId");
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "CheckedBy")
+                        .WithMany()
+                        .HasForeignKey("CheckedById")
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", "Dept")
-                        .WithMany()
+                        .WithMany("EmployeeSummaryWorkUnits")
                         .HasForeignKey("DeptId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Emp")
-                        .WithMany()
+                        .WithMany("EmployeeSummaryWorkUnits")
                         .HasForeignKey("EmpId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", null)
-                        .WithMany("EmployeeSummaryWorkUnits")
-                        .HasForeignKey("EmployeeEmpId");
+                    b.Navigation("CheckedBy");
 
                     b.Navigation("Dept");
 

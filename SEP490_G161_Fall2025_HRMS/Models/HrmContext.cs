@@ -525,16 +525,23 @@ public partial class HrmContext : DbContext
         modelBuilder.Entity<EmployeeSummaryWorkUnit>(entity =>
         {
             entity.HasOne(x => x.Emp)
-               .WithMany()
-               .HasForeignKey(x => x.EmpId);
+                  .WithMany(e => e.EmployeeSummaryWorkUnits)
+                  .HasForeignKey(x => x.EmpId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.CheckedBy)
+                  .WithMany()
+                  .HasForeignKey(x => x.CheckedById)
+                  .OnDelete(DeleteBehavior.NoAction);
+
             entity.HasOne(x => x.Dept)
-                .WithMany()
-                .HasForeignKey(x => x.DeptId);
+                  .WithMany(d => d.EmployeeSummaryWorkUnits)
+                  .HasForeignKey(x => x.DeptId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<DepartmentSummaryWorkUnit>(entity =>
         {
             entity.HasOne(x => x.Dept)
-            .WithMany()
+            .WithMany(d=> d.DepartmentSummaryWorkUnits)
             .HasForeignKey(x => x.DeptId);
         });
         modelBuilder.Entity<EmployeeCertification>(entity =>
