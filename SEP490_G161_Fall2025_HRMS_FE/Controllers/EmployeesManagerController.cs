@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS_FE.Dtos;
 using SEP490_G161_Fall2025_HRMS_FE.Models;
-using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -136,50 +135,9 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             }
         }
 
-        public async Task<IActionResult> Details(Guid empId)
-        {
-            var emp = await GetApiDataAsync<EmployeeDetailsDto>($"api/Employees/get-employee/{empId}");
-            if(emp == null)
-            {
-                return RedirectToAction("AccessDenied", "Auth");
-            }
-            return View(emp);
-        }
-        private async Task<T> GetApiDataAsync<T>(string relativePath)
-        {
-            try
-            {
-                var client = _httpClientFactory.CreateClient();
-                client.BaseAddress = new Uri("https://localhost:7193/");
-                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-
-                using var response = await client.GetAsync(relativePath);
-                if (response.StatusCode == System.Net.HttpStatusCode.Forbidden ||
-        response.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
-        response.StatusCode == HttpStatusCode.NotFound)
-                {
-                    return default;
-                }
-                response.EnsureSuccessStatusCode();
-
-                var json = await response.Content.ReadAsStringAsync();
-
-                return System.Text.Json.JsonSerializer.Deserialize<T>(json, new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                });
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[ERROR] {ex.Message}");
-                return default;
-            }
-        }
         [HttpGet]
         public async Task<IActionResult> EditEmployees(Guid id)
         {
-             TempData.Remove("Message");
-    TempData.Remove("Success");
             var client = GetAuthorizedClient();
             var response = await client.GetAsync($"api/Employees/get-employee/{id}");
             if (!response.IsSuccessStatusCode) return RedirectToAction("Index");
@@ -214,7 +172,6 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> EditEmployees(Guid id, EmployeeUpdateDto empDto)
         {
-
             var client = GetAuthorizedClient();
 
             // Chuyển từ DateTime -> DateOnly
@@ -256,12 +213,12 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Detail(Guid id)
+        public async Task<IActionResult> Detail(Guid empId)
         {
             var client = GetAuthorizedClient();
 
             // 1. Lấy nhân viên
-            var empResponse = await client.GetAsync($"api/Employees/get-employee/{id}");
+            var empResponse = await client.GetAsync($"api/Employees/get-employee/{empId}");
             if (!empResponse.IsSuccessStatusCode)
             {
                 TempData["Message"] = "Không tìm thấy nhân viên!";
@@ -350,35 +307,10 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             return RedirectToAction("Detail", new { id = empId });
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Delete(Guid id)
-        {
-            try
-            {
-                var client = GetAuthorizedClient();
 
-                // Gọi API disable-employee hoặc delete employee
-                var response = await client.PostAsync($"api/Employees/disable-employee/{id}", null);
 
-                if (response.IsSuccessStatusCode)
-                {
-                    TempData["Message"] = $"Nhân viên {id} đã được xóa thành công!";
-                    TempData["Success"] = true;
-                }
-                else
-                {
-                    var error = await response.Content.ReadAsStringAsync();
-                    TempData["Message"] = "Lỗi khi xóa nhân viên: " + error;
-                }
-            }
-            catch (Exception ex)
-            {
-                TempData["Message"] = "Lỗi: " + ex.Message;
-            }
 
-            return RedirectToAction("Index");
-        }
+
         // Converter cho DateOnly
         public class DateOnlyJsonConverter : JsonConverter<DateOnly>
         {

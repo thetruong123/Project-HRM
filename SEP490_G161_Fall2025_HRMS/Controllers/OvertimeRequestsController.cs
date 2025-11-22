@@ -107,7 +107,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var request = await _repository.GetByIdAsync(dto.RequestId);
 
             if (request == null)
-                return NotFound(new { message = "Overtime request not found." });
+                return NotFound(new { message = MessageProvider.GetContent("MSG48") });
 
             // 3️⃣ Tạo record tương ứng
             var overtimeRecord = new OvertimeRecord

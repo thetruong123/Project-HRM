@@ -4,7 +4,7 @@
     // Lấy role từ session
     var role = HttpContextAccessor.HttpContext?.Session.GetString("UserRole") ?? "";
     // Chọn layout theo role
-    if (role == "Employee")
+    if (role == "Employees")
     {
         Layout = "~/Views/Shared/_Layout_Employee.cshtml";
     }
@@ -12,15 +12,19 @@
     {
         Layout = "~/Views/Shared/_Layout_Admin.cshtml";
     }
-   
 
     ViewData["Title"] = "Yêu cầu hỗ trợ IT";
 }
 
 <section class="container py-4">
-    @if (TempData["Error"] != null)
+    @* Hiển thị thông báo từ ViewBag *@
+    @if (ViewBag.Error != null)
     {
-        <div class="alert alert-danger">@TempData["Error"]</div>
+        <div class="alert alert-danger">@ViewBag.Error</div>
+    }
+    @if (ViewBag.Message != null)
+    {
+        <div class="alert alert-success">@ViewBag.Message</div>
     }
 
     <!-- Header -->
@@ -101,9 +105,9 @@
                                 <td>@t.Title</td>
                                 <td class="text-center">
                                     <span class="badge rounded-pill
-                                                @(t.Status == "Resolved" ? "bg-success" :
-                                                                                    t.Status == "Pending" ? "bg-warning text-dark" :
-                                                                                    "bg-secondary")">
+                                                        @(t.Status == "Resolved" ? "bg-success" :
+                                                                                            t.Status == "Pending" ? "bg-warning text-dark" :
+                                                                                            "bg-secondary")">
                                 @t.Status
                             </span>
                         </td>
@@ -120,5 +124,4 @@
             </div>
         </div>
     }
-
 </section>

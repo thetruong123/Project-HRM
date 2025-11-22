@@ -18,39 +18,43 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             _service = service;
         }
         [HttpGet("get-employee/{id}")]
-        [Authorize]
+        [Authorize(Policy = ("Perm-Employee-View"))]
         public async Task<IActionResult> GetEmployeeById(Guid id)
         {
             try
             {
-                var userRole = User.FindFirstValue(ClaimTypes.Role);
+                var userRole = User.FindFirstValue(ClaimTypes.Role)?.Trim();
 
-                // Lấy EmpId claim (nếu có)
+                // 🔹 Admin luôn được phép
+                if (!string.IsNullOrEmpty(userRole) &&
+                    string.Equals(userRole, "Admin", StringComparison.OrdinalIgnoreCase))
+                {
+                    var employee = await _service.GetEmployeeById(id);
+                    return Ok(employee);
+                }
+
+                // 🔹 Employee: lấy EmpId từ claim
                 var empIdClaim = User.FindFirstValue("EmpId");
-                Guid? empId = null;
-
-                if (!string.IsNullOrEmpty(empIdClaim))
+                if (!Guid.TryParse(empIdClaim, out Guid empId))
                 {
-                    empId = Guid.Parse(empIdClaim);
+                    return Forbid(MessageProvider.GetContent("MSG107"));
                 }
 
-                // Nếu không phải admin, chỉ cho phép xem chính mình
-                if (userRole != "Admin")
+                if (empId != id)
                 {
-                    if (empId == null || empId.Value != id)
-                    {
-                        return Forbid(MessageProvider.GetContent("MSG107"));
-                    }
+                    return Forbid(MessageProvider.GetContent("MSG107"));
                 }
 
-                var employee = await _service.GetEmployeeById(id);
-                return Ok(employee);
+                var employeeData = await _service.GetEmployeeById(id);
+                return Ok(employeeData);
             }
             catch (Exception ex)
             {
                 return BadRequest(ex.Message);
             }
         }
+
+
 
 
         [HttpGet("list-employee")]

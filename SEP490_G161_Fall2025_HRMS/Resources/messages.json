@@ -434,9 +434,20 @@
       "Content": "Bạn đã gửi yêu cầu tăng ca cho ngày này rồi! "
     },
     {
-
       "Code": "MSG107",
       "Content": "Bạn không có quyền xem hồ sơ này. "
+    },
+    {
+      "Code": "MSG108",
+      "Content": "Không tìm thấy file holidays.json. "
+    },
+    {
+      "Code": "MSG109",
+      "Content": "Ngày này đã có trong danh sách nghỉ lễ."
+    },
+    {
+      "Code": "MSG110",
+      "Content": "Ngày lễ đã tồn tại"
     }
 
   ]
