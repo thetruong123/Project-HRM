@@ -64,7 +64,6 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             // Sinh JWT token kèm claims
             var token = JwtTokenHelper.GenerateJwtToken(user, _config, claims);
 
-            var emp = await _employeeRepo.GetEmployeeByUserId(user.UserId);
             if (emp != null)
             {
                 claims.Add(new Claim("EmpId", emp.EmpId.ToString()));

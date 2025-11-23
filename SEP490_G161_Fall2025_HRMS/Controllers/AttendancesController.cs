@@ -53,6 +53,25 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _repo.UpdateWorkUnits(checkerId, dto.AttId, dto.WorkUnits, dto.Reason);
             return Ok(result);
         }
+        [HttpGet("daily-attendances")]
+        public async Task<IActionResult> GetDailyAttendances([FromQuery] int day, [FromQuery] int month, [FromQuery] int year)
+        {
+            var empId = GetEmpId(); // Lấy EmpId của người dùng đăng nhập (từ JWT token)
+
+            // Tạo đối tượng DateOnly từ các tham số
+            DateOnly selectedDate;
+            try
+            {
+                selectedDate = new DateOnly(year, month, day);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return BadRequest("Invalid date provided.");
+            }
+
+            var result = await _repo.GetDailyAttendancesByDepartment(empId, selectedDate);
+            return Ok(result);
+        }
         //========Private Function=================//
         private Guid GetEmpId()
         {

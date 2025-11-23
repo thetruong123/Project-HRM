@@ -69,7 +69,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                     return userResp.User.RoleName switch
                     {
                         "Admin" => RedirectToAction("Index", "AdminDashboard"),
-                        "Employees" => RedirectToAction("Index", "EmployeeDashboard"),
+                        "Employee" => RedirectToAction("Index", "EmployeeDashboard"),
+                        "Manager" => RedirectToAction("Index", "EmployeeDashboard"),
                         _ => RedirectToAction("Login", "Auth")
                     };
                 }

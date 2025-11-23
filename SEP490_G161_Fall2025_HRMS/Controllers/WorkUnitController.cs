@@ -22,7 +22,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         //=========Manager APIs =============//
         [Authorize]
         [HttpPost("create-summary")]
-        public async Task<IActionResult> CreateSummary([FromForm]int month, [FromForm] int? year)
+        public async Task<IActionResult> CreateSummary(int month, int? year)
         {
             var empId =  GetEmpId();
             var result = await _service.CreateSummary(empId, month, year);

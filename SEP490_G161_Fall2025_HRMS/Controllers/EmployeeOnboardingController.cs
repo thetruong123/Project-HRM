@@ -98,7 +98,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             // Xử lý FirstName và LastName từ FullName
             var firstName = geminiResult.FirstName;
             var lastName = geminiResult.LastName;
-
+            var address = geminiResult.Address;
 
             // Xử lý DateOfBirth
             DateOnly? dob = null;
@@ -155,6 +155,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 LastName = lastName,
                 Dob = dob,
                 Gender = gender,
+                Address = address,
                 DeptId = deptId,
                 CitizenIdNumber = citizenIdNumber, // ✅ giờ là string
                 HireDate = DateOnly.FromDateTime(DateTime.Now)
@@ -172,6 +173,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 LastName = dto.LastName,
                 CitizenIdNumber = dto.CitizenIdNumber,
                 Dob = dto.Dob,
+                Address = dto.Address,
                 Gender = dto.Gender,
                 DeptId = dto.DeptId,
                 HireDate = dto.HireDate ?? DateOnly.FromDateTime(DateTime.Now), // Default HireDate nếu không có
