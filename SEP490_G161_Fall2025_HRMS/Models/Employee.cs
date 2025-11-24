@@ -77,7 +77,6 @@ public partial class Employee
     public virtual Salary? Salary { get; set; }
     public virtual Allowance? Allowance { get; set; }
     public virtual ICollection<EmployeeSummaryWorkUnit> EmployeeSummaryWorkUnits { get; set;} = new List<EmployeeSummaryWorkUnit>();
-    public virtual ICollection<DepartmentSummaryWorkUnit> DepartmentSummaryWorkUnits { get;set; } = new List<DepartmentSummaryWorkUnit>();
     public virtual ICollection<EmployeeCertification> EmployeeCertifications { get; set; } = new List<EmployeeCertification>();
     public virtual ICollection<EmployeeProfileRaw> ProfileRawRequests { get; set; } = new List<EmployeeProfileRaw>();
     public virtual ICollection<EmployeeCertificationRaw> CertificationRawRequests { get; set; } = new List<EmployeeCertificationRaw>();

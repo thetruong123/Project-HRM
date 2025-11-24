@@ -1,11 +1,7 @@
 ﻿@{
-    ViewData["Title"] = "Create Summary";
+    ViewData["Title"] = "Attendance";
 
-    // Lấy claim role
-    var roleClaim = User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value;
-
-    // Chọn layout dựa trên role
-    Layout = roleClaim == "Admin" ? "_Layout_Admin" : "_Layout_Employee";
+    Layout ="_Layout_Employee";
 }
 <div class="container">
     <div class="header">

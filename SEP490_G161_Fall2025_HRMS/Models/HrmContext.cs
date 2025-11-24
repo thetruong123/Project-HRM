@@ -522,12 +522,17 @@ public partial class HrmContext : DbContext
             entity.Property(e => e.Date).HasColumnType("date");
             entity.Property(e => e.Description).HasMaxLength(500);
         });
+        // EmployeeSummaryWorkUnit
         modelBuilder.Entity<EmployeeSummaryWorkUnit>(entity =>
         {
+            entity.HasKey(x => x.Id);
+
             entity.HasOne(x => x.Emp)
                   .WithMany(e => e.EmployeeSummaryWorkUnits)
                   .HasForeignKey(x => x.EmpId)
+                  .IsRequired()
                   .OnDelete(DeleteBehavior.Cascade);
+
             entity.HasOne(x => x.CheckedBy)
                   .WithMany()
                   .HasForeignKey(x => x.CheckedById)
@@ -536,13 +541,20 @@ public partial class HrmContext : DbContext
             entity.HasOne(x => x.Dept)
                   .WithMany(d => d.EmployeeSummaryWorkUnits)
                   .HasForeignKey(x => x.DeptId)
-                  .OnDelete(DeleteBehavior.Cascade);
+                  .IsRequired(false) // nullable nếu muốn optional
+                  .OnDelete(DeleteBehavior.Restrict);
         });
+
+        // DepartmentSummaryWorkUnit
         modelBuilder.Entity<DepartmentSummaryWorkUnit>(entity =>
         {
+            entity.HasKey(x => x.Id);
+
             entity.HasOne(x => x.Dept)
-            .WithMany(d=> d.DepartmentSummaryWorkUnits)
-            .HasForeignKey(x => x.DeptId);
+                  .WithMany(d => d.DepartmentSummaryWorkUnits)
+                  .HasForeignKey(x => x.DeptId)
+                  .IsRequired() // non-nullable
+                  .OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<EmployeeCertification>(entity =>
         {

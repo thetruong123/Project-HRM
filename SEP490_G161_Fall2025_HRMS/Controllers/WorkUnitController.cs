@@ -30,7 +30,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
         [Authorize]
         [HttpGet("get-all-summary")]
-        public async Task<IActionResult> GetAllSummary([FromQuery] int? month, [FromQuery] int? year)
+        public async Task<IActionResult> GetAllSummary( int? month,int? year)
         {
             var empId =  GetEmpId();
 

@@ -1,4 +1,10 @@
-﻿
+﻿@{
+    var roles = User.Claims
+                    .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
+                    .Select(c => c.Value)
+                    .Distinct()
+                    .ToList();
+}
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -44,6 +50,8 @@
         }
     </style>
 </head>
+
+
 <body>
     <!-- Sidebar -->
     <div class="sidebar d-flex flex-column p-3">
@@ -51,6 +59,10 @@
         <a asp-controller="EmployeeDashboard" asp-action="Index" class="active"><i class="bi bi-house-door"></i> Dashboard</a>
         <a asp-controller="Profile" asp-action="MyProfile"><i class="bi bi-person"></i> Hồ sơ cá nhân</a>
         <a asp-controller="Attendance" asp-action="Index"><i class="bi bi-person"></i> Điểm danh</a>
+        @if(roles.Contains("Manager") || roles.Contains("Admin"))
+        {
+            <a asp-controller="Attendance" asp-action="Summary"><i class="bi bi-person"></i> Báo cáo Công</a>
+        }
         <a asp-controller="EmployeeRequest" asp-action="Index"><i class="bi bi-journal-text"></i> Đơn từ</a>
         <a asp-controller="EmployeeSalary" asp-action="Index"><i class="bi bi-cash-stack"></i> Lương thưởng</a>
         <a asp-controller="EmployeeNotification" asp-action="Index"><i class="bi bi-bell"></i> Thông báo</a>

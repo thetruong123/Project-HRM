@@ -6,7 +6,7 @@ namespace SEP490_G161_Fall2025_HRMS.Models
     {
         public int Id { get; set; }
         public Guid EmpId { get; set; }
-        public int DeptId { get; set; }
+        public int? DeptId { get; set; }
         public int Year { get; set; }
         public int Month { get; set; }
         public float TotalWorkUnits { get; set; }

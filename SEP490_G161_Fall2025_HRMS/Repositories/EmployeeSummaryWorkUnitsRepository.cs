@@ -3,6 +3,7 @@ using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Models;
+using System.Collections.Generic;
 
 namespace SEP490_G161_Fall2025_HRMS.Repositories
 {
@@ -55,34 +56,37 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 }
                 else
                 {
-                    _context.EmployeeSummaryWorkUnits.Add(new EmployeeSummaryWorkUnit
+                    var raw = new EmployeeSummaryWorkUnit
                     {
                         EmpId = emp.EmpId,
-                        DeptId = emp.DeptId.Value,
+                        DeptId = emp.DeptId ?? null,
                         Year = year,
                         Month = month,
                         TotalWorkUnits = totalWU
-                    });
+                    };
+                    _context.EmployeeSummaryWorkUnits.Add(raw);
                 }
             }
 
             await _context.SaveChangesAsync();
             return new OperationResult { Success = true, Message = "" };
         }
-        public async Task<List<EmployeeSummaryWorkUnit>> GetAllSummary(Guid managerId, int? month, int? inputYear = null)
+        public async Task<GetAllSummaryResponseDto> GetAllSummary(Guid managerId, int? month, int? inputYear = null)
         {
             if (month < 1 || month > 12) throw new Exception(MessageProvider.GetContent(""));
             int year = inputYear ?? DateTime.Now.Year;
-            var query = _context.EmployeeSummaryWorkUnits.Where(s=>s.Year == year).AsQueryable();
-            if (managerId != adminId)
+
+            var manager = await GetEmployee(managerId);
+            if (manager == null)
+                throw new Exception("Không tìm thấy nhân viên.");
+            bool isAdmin = manager.User.Roles.Any(r => r.Name == "Admin");
+
+            var query = _context.EmployeeSummaryWorkUnits.Where(s => s.Year == year).AsQueryable();
+            if (!isAdmin)
             {
-                var manager = await GetManager(managerId);
-                if (manager == null)
-                {
-                    throw new Exception(MessageProvider.GetContent(""));
-                }
-                query = query.Where(s => s.DeptId == manager.DeptId); 
+                query = query.Where(s => s.DeptId == manager.DeptId);
             }
+
             if (month != null)
             {
                 if (1 <= month && month <= 12)
@@ -95,15 +99,41 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 }
             }
 
-            var summaries = await query.ToListAsync();
-            return summaries;
+            var summaries = await query.Include(s => s.Emp)
+                                            .ThenInclude(e => e.Dept)
+                                        .Include(s => s.CheckedBy)
+                                        .ToListAsync();
+            var dtoList = summaries.Select(s => new EmployeeSummaryDto
+            {
+                Id = s.Id,
+                EmpId = s.EmpId,
+                EmpFullName = $"{s.Emp.FirstName} {s.Emp.LastName}",
+                DeptId = s.Emp.DeptId ?? 0,
+                DeptName = s.Emp.Dept?.Name,
+                DeptAbbreviation = s.Emp.Dept?.Abbreviation,
+                Year = s.Year,
+                Month = s.Month,
+                TotalWorkUnits = s.TotalWorkUnits,
+                AcceptedByManagerName = s.CheckedBy != null ? $"{s.CheckedBy.FirstName} {s.CheckedBy.LastName}" : null,
+                AcceptedByManager = s.AcceptedByManager,
+                AcceptedByDirector = s.AcceptedByDirector,
+                IsLocked = s.isLocked
+            }).ToList();
+
+            return new GetAllSummaryResponseDto
+            {
+                IsAdmin = isAdmin,
+                DeptId = manager.DeptId,
+                DeptName = manager.Dept?.Name,
+                Summaries = dtoList
+            };
 
         }
         public async Task<OperationResult> ApproveEmpSummary(Guid managerId, int summaryId, bool isApprove)
         {
-            if(managerId != adminId)
+            if (managerId != adminId)
             {
-                var manager = await GetManager(managerId);
+                var manager = await GetEmployee(managerId);
                 if (manager == null)
                 {
                     throw new Exception(MessageProvider.GetContent(""));
@@ -155,20 +185,22 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             if (month < 1 || month > 12) return new OperationResult { Success = false, Message = "" };
             int year = inputYear ?? DateTime.Now.Year;
 
-            var manager = await GetManager(managerId);
+            var manager = await GetEmployee(managerId);
 
             var query = _context.EmployeeSummaryWorkUnits.Where(s => s.Year == year && s.Month == month && s.AcceptedByManager);
 
             var managerDeptId = manager?.DeptId;
-            if (managerId != adminId) {
-                if(managerDeptId == null) return new OperationResult { Success = false, Message = "" };
-                query = query.Where(s => s.DeptId == managerDeptId);
+            if (managerId == adminId)
+            {
+                return new OperationResult { Success = false, Message = "" };
             }
+            if (managerDeptId == null) return new OperationResult { Success = false, Message = "" };
+            query = query.Where(s => s.DeptId == managerDeptId);
 
             float totalWU = await query.SumAsync(s => s.TotalWorkUnits);
 
             var deptSummary = await _context.DepartmentSummaryWorkUnits
-                .FirstOrDefaultAsync(d => d.Month == month && d.Year == year && (managerId != adminId ? d.DeptId == manager!.DeptId : true));
+                .FirstOrDefaultAsync(d => d.Month == month && d.Year == year && d.DeptId == manager.DeptId);
             if (deptSummary != null)
             {
                 deptSummary.TotalWorkUnits = totalWU;
@@ -176,40 +208,27 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 _context.DepartmentSummaryWorkUnits.Update(deptSummary);
             }
             else
-            {   if(managerId == adminId)
+            {
+                var raw = new DepartmentSummaryWorkUnit
                 {
-                    var departments = await _context.Departments.ToListAsync();
-                    foreach(var dept in departments)
-                    {
-                        _context.DepartmentSummaryWorkUnits.Add(new DepartmentSummaryWorkUnit
-                        {
-                            DeptId =dept.DeptId,
-                            Month = month,
-                            Year = year,
-                            TotalWorkUnits = totalWU,
-                            AcceptedByDirector = false
-                        });
-                    }
-                }
-                else
-                {
-                    _context.DepartmentSummaryWorkUnits.Add(new DepartmentSummaryWorkUnit
-                    {
-                        DeptId = managerId != adminId ? manager!.DeptId!.Value : 0,
-                        Month = month,
-                        Year = year,
-                        TotalWorkUnits = totalWU,
-                        AcceptedByDirector = false
-                    });
-                }
+                    DeptId = manager.DeptId.Value,
+                    Month = month,
+                    Year = year,
+                    TotalWorkUnits = totalWU,
+                    AcceptedByDirector = false
+                };
+
+                _context.DepartmentSummaryWorkUnits.Add(raw);
+
             }
             await _context.SaveChangesAsync();
             return new OperationResult { Success = true, Message = "" };
         }
-        private async Task<Employee?> GetManager(Guid managerId)
+        private async Task<Employee?> GetEmployee(Guid id)
         {
-            if (managerId == adminId) return null; // Admin
-            return await _context.Employees.Include(e => e.Dept).FirstOrDefaultAsync(e => e.EmpId == managerId);
+            return await _context.Employees.Include(e => e.Dept)
+                            .Include(e => e.User).ThenInclude(u => u.Roles)
+                            .FirstOrDefaultAsync(e => e.EmpId == id);
         }
     }
 }

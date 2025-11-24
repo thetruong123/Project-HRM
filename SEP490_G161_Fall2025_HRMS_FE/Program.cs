@@ -1,8 +1,11 @@
 ﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.IdentityModel.Tokens;
 using SEP490_G161_Fall2025_HRMS_FE.Sevices;
+using System.Text;
 namespace SEP490_G161_Fall2025_HRMS_FE
 {
     public class Program
@@ -26,13 +29,44 @@ namespace SEP490_G161_Fall2025_HRMS_FE
 			});
 			builder.Services.AddHttpContextAccessor();
 
-
-            builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-                .AddCookie(options =>
+            builder.Services.AddAuthentication(options =>
+            {
+                options.DefaultAuthenticateScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+            })
+            .AddCookie(options =>
+            {
+                options.LoginPath = "/Account/Login";
+                options.AccessDeniedPath = "/Account/AccessDenied";
+            })
+            .AddJwtBearer(options =>
+            {
+                options.Events = new JwtBearerEvents
                 {
-                    options.LoginPath = "/Account/Login";
-                    options.AccessDeniedPath = "/Account/AccessDenied";
-                });
+                    OnMessageReceived = context =>
+                    {
+                        // Lấy token từ session (hoặc cookie nếu muốn)
+                        var token = context.HttpContext.Session.GetString("JwtToken");
+                        if (!string.IsNullOrEmpty(token))
+                        {
+                            context.Token = token;
+                        }
+                        return Task.CompletedTask;
+                    }
+                };
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = "HRMS",
+                    ValidateAudience = true,
+                    ValidAudience = "HRMSClients",
+                    ValidateLifetime = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(
+                        Encoding.UTF8.GetBytes(builder.Configuration["Jwt:SecretKey"])),
+                    ValidateIssuerSigningKey = true
+                };
+            });
+
 
             builder.Services.AddSession(options =>
             {
