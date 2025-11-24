@@ -65,10 +65,10 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers.Api
             if (dto.Status != "Approved" && dto.Status != "Rejected")
                 return BadRequest("Invalid status");
 
-            if (dto.ReviewierId == null || dto.ReviewierId == Guid.Empty)
+            if (dto.ReviewerId == null || dto.ReviewerId == Guid.Empty)
                 return BadRequest("ReviewerId is required");
 
-            await _repo.ReviewAsync(id, dto.ReviewierId.Value, dto.Status, dto.Comment);
+            await _repo.ReviewAsync(id, dto.ReviewerId.Value, dto.Status, dto.Comment);
 
             return Ok("Reviewed successfully");
         }

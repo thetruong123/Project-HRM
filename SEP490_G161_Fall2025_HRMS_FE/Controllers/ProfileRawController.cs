@@ -14,10 +14,17 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             _httpClientFactory = httpClientFactory;
         }
 
+        // =============================
+        // CLIENT + JWT
+        // =============================
         private HttpClient GetAuthorizedClient()
         {
             var client = _httpClientFactory.CreateClient();
             client.BaseAddress = new Uri("https://localhost:7193/");
+
+            client.DefaultRequestHeaders.Accept.Clear();
+            client.DefaultRequestHeaders.Accept.Add(
+                new MediaTypeWithQualityHeaderValue("application/json"));
 
             var token = HttpContext.Session.GetString("JwtToken");
 
@@ -30,28 +37,43 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             return client;
         }
 
-        // ================== INDEX ==================
+        // =============================
+        // INDEX – danh sách yêu cầu pending
+        // =============================
         public async Task<IActionResult> Index()
         {
             try
             {
                 var client = GetAuthorizedClient();
-
                 var response = await client.GetAsync("api/EmployeesProfileRaw/pending");
 
-                if (!response.IsSuccessStatusCode)
+                // Token expired → redirect login
+                if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                 {
-                    TempData["Error"] = "Không thể tải danh sách yêu cầu!";
-                    return View(new List<EmployeeProfileRawDto>());
+                    TempData["Error"] = "Phiên đăng nhập hết hạn.";
+                    return RedirectToAction("Login", "Auth");
                 }
 
                 var json = await response.Content.ReadAsStringAsync();
 
-                var data = JsonSerializer.Deserialize<List<EmployeeProfileRawDto>>(json,
-                    new JsonSerializerOptions
+                if (!response.IsSuccessStatusCode)
+                {
+                    // cố lấy message từ API
+                    string errorMsg = "Không thể tải danh sách yêu cầu!";
+                    try
                     {
-                        PropertyNameCaseInsensitive = true
-                    });
+                        var doc = JsonDocument.Parse(json);
+                        if (doc.RootElement.TryGetProperty("message", out var msg))
+                            errorMsg = msg.GetString();
+                    }
+                    catch { }
+
+                    TempData["Error"] = errorMsg;
+                    return View(new List<EmployeeProfileRawDto>());
+                }
+
+                var data = JsonSerializer.Deserialize<List<EmployeeProfileRawDto>>(json,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
                 return View(data ?? new List<EmployeeProfileRawDto>());
             }
@@ -61,6 +83,11 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 return View(new List<EmployeeProfileRawDto>());
             }
         }
+
+
+        // =============================
+        // DETAIL – xem chi tiết 1 yêu cầu
+        // =============================
         [HttpGet]
         public async Task<IActionResult> Detail(int id)
         {
@@ -69,15 +96,38 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 var client = GetAuthorizedClient();
                 var response = await client.GetAsync($"api/EmployeesProfileRaw/{id}");
 
-                if (!response.IsSuccessStatusCode)
+                // Token hết hạn → logout
+                if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                 {
-                    TempData["Error"] = "Không tìm thấy yêu cầu!";
-                    return RedirectToAction("Index");
+                    TempData["Error"] = "Phiên đăng nhập đã hết hạn.";
+                    return RedirectToAction("Login", "Auth");
                 }
 
                 var json = await response.Content.ReadAsStringAsync();
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    string errorMsg = "Không tìm thấy yêu cầu!";
+                    try
+                    {
+                        var doc = JsonDocument.Parse(json);
+                        if (doc.RootElement.TryGetProperty("message", out var msg))
+                            errorMsg = msg.GetString();
+                    }
+                    catch { }
+
+                    TempData["Error"] = errorMsg;
+                    return RedirectToAction("Index");
+                }
+
                 var data = JsonSerializer.Deserialize<EmployeeProfileRawResponseDto>(
                     json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+                if (data == null)
+                {
+                    TempData["Error"] = "Không thể tải dữ liệu!";
+                    return RedirectToAction("Index");
+                }
 
                 return View(data);
             }
@@ -87,6 +137,5 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 return RedirectToAction("Index");
             }
         }
-
     }
 }

@@ -102,7 +102,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         [HttpGet]
         public async Task<IActionResult> OvertimesRequestHistory()
         {
-            var empId = HttpContext.Session.GetString("EmpId");
+            var empId = User.FindFirst("EmpId")?.Value;
+
 
             if (string.IsNullOrEmpty(empId))
             {
@@ -137,7 +138,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         [HttpPost]
         public async Task<IActionResult> UpdateOvertimeRequest(OvertimeRequestUpdateDto dto)
         {
-            var empIdStr = HttpContext.Session.GetString("EmpId");
+            var empIdStr = User.FindFirst("EmpId")?.Value;
             if (string.IsNullOrEmpty(empIdStr))
             {
                 ViewBag.Error = "Không tìm thấy thông tin nhân viên.";

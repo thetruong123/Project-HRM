@@ -27,7 +27,7 @@
 
     public class EmployeeProfileReviewDto
     {
-        public Guid? ReviewierId { get; set; }
+        public Guid? ReviewerId { get; set; }
         public string Status { get; set; } = null!; // "Approved" | "Rejected"
         public string? Comment { get; set; }
     }

@@ -292,9 +292,6 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<int>("DeptId")
                         .HasColumnType("int");
 
-                    b.Property<Guid?>("EmployeeEmpId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("Month")
                         .HasColumnType("int");
 
@@ -307,8 +304,6 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DeptId");
-
-                    b.HasIndex("EmployeeEmpId");
 
                     b.ToTable("DepartmentSummaryWorkUnits");
                 });
@@ -604,7 +599,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<Guid?>("CheckedById")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("DeptId")
+                    b.Property<int?>("DeptId")
                         .HasColumnType("int");
 
                     b.Property<Guid>("EmpId")
@@ -1380,12 +1375,8 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", "Dept")
                         .WithMany("DepartmentSummaryWorkUnits")
                         .HasForeignKey("DeptId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", null)
-                        .WithMany("DepartmentSummaryWorkUnits")
-                        .HasForeignKey("EmployeeEmpId");
 
                     b.Navigation("Dept");
                 });
@@ -1486,8 +1477,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", "Dept")
                         .WithMany("EmployeeSummaryWorkUnits")
                         .HasForeignKey("DeptId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Emp")
                         .WithMany("EmployeeSummaryWorkUnits")
@@ -1705,8 +1695,6 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Navigation("Attendances");
 
                     b.Navigation("CertificationRawRequests");
-
-                    b.Navigation("DepartmentSummaryWorkUnits");
 
                     b.Navigation("Departments");
 

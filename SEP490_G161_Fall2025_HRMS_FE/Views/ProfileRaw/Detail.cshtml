@@ -3,10 +3,13 @@
 @{
     ViewData["Title"] = "Chi tiết yêu cầu thay đổi hồ sơ";
     Layout = "_Layout_Admin";
+
+    // Lấy EmpId từ claim
+    var reviewerId = User.FindFirst("EmpId")?.Value;
 }
 
 <div class="container mt-4">
-    <input type="hidden" id="reviewerId" value="@Context.Session.GetString("EmpId")" />
+    <input type="hidden" id="reviewerId" value="@reviewerId" />
 
     <h3 class="mb-3">📄 Chi tiết yêu cầu thay đổi hồ sơ</h3>
 
@@ -15,10 +18,9 @@
 
             <h5 class="fw-bold mb-3">👤 Nhân viên yêu cầu</h5>
             <table class="table table-bordered">
-             
                 <tr>
                     <th>Họ tên</th>
-                    <td>@Model.LastName  @Model.FirstName </td>
+                    <td>@Model.LastName @Model.FirstName</td>
                 </tr>
                 <tr>
                     <th>Email</th>
@@ -29,7 +31,6 @@
             <hr />
 
             <h5 class="fw-bold mb-3">📌 Thông tin yêu cầu thay đổi</h5>
-
             <table class="table table-striped">
                 <tr>
                     <th>Họ</th>
@@ -67,8 +68,6 @@
 
             <hr />
 
-            
-
             <div class="mt-4 d-flex gap-3">
                 <button id="btnApprove" class="btn btn-success px-4">✔ Duyệt</button>
                 <button id="btnReject" class="btn btn-danger px-4">✖ Từ chối</button>
@@ -82,37 +81,10 @@
     const id = @Model.Id;
     const reviewerId = document.getElementById("reviewerId").value;
 
-    document.getElementById("btnApprove").addEventListener("click", async () => {
-        if (!confirm("Xác nhận duyệt yêu cầu này?")) return;
-
+    async function reviewRequest(status, comment = null) {
         const payload = {
-            ReviewierId: reviewerId,
-            Status: "Approved",
-            Comment: null
-        };
-
-        const res = await fetch(`https://localhost:7193/api/EmployeesProfileRaw/review/${id}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-            credentials: "include"
-        });
-
-        if (res.ok) {
-            alert("Đã duyệt yêu cầu!");
-            window.location.href = "/ProfileRaw/Index";
-        } else {
-            alert("Lỗi duyệt yêu cầu!");
-        }
-    });
-
-    document.getElementById("btnReject").addEventListener("click", async () => {
-        let comment = prompt("Nhập lý do từ chối:");
-        if (comment === null) return;
-
-        const payload = {
-            ReviewierId: reviewerId,
-            Status: "Rejected",
+            ReviewerId: reviewerId,
+            Status: status,
             Comment: comment
         };
 
@@ -124,11 +96,23 @@
         });
 
         if (res.ok) {
-            alert("Đã từ chối yêu cầu!");
+            alert(`Đã ${status === "Approved" ? "duyệt" : "từ chối"} yêu cầu!`);
             window.location.href = "/ProfileRaw/Index";
         } else {
-            alert("Lỗi từ chối yêu cầu!");
+            alert(`Lỗi ${status === "Approved" ? "duyệt" : "từ chối"} yêu cầu!`);
+        }
+    }
+
+    document.getElementById("btnApprove").addEventListener("click", () => {
+        if (confirm("Xác nhận duyệt yêu cầu này?")) {
+            reviewRequest("Approved");
+        }
+    });
+
+    document.getElementById("btnReject").addEventListener("click", () => {
+        const comment = prompt("Nhập lý do từ chối:");
+        if (comment !== null) {
+            reviewRequest("Rejected", comment);
         }
     });
 </script>
-

@@ -34,8 +34,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
         public async Task<IActionResult> Index()
         {
-            // 1️⃣ Lấy EmpId từ session
-            var empIdStr = HttpContext.Session.GetString("EmpId");
+            // 1️⃣ Lấy EmpId từ claim
+            var empIdStr = User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value;
             if (string.IsNullOrEmpty(empIdStr))
             {
                 TempData["Error"] = "Không tìm thấy thông tin nhân viên.";

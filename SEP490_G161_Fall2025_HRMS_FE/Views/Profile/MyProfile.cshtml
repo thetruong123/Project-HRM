@@ -1,7 +1,8 @@
-﻿@{
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDto
+@{
     ViewBag.Title = "Profile của tôi";
     Layout = "_Layout_Employee";
-    var employee = ViewBag.Employee as SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDto;
+    
 }
 
 <section class="bg-light py-3 py-md-5 py-xl-8">
@@ -17,14 +18,14 @@
             <div class="col-12 col-lg-4 col-xl-3">
                 <div class="card widget-card border-light shadow-sm">
                     <div class="card-header text-bg-primary">
-                        Chào mừng, @employee?.FirstName @employee?.LastName
+                        Chào mừng, @Model?.FirstName @Model?.LastName
                     </div>
                     <div class="card-body">
                         <div class="text-center mb-3">
-                            <img src="@(employee?.PhotoUrl ?? "/assets/img/profile-img-1.jpg")" class="img-fluid rounded-circle" alt="User">
+                            <img src="@(@Model?.PhotoUrl ?? "/assets/img/profile-img-1.jpg")" class="img-fluid rounded-circle" alt="User">
 
                         </div>
-                        <h5 class="text-center mb-1">@employee?.FirstName @employee?.LastName</h5>
+                        <h5 class="text-center mb-1">@Model?.FirstName @Model?.LastName</h5>
                      
                         <div class="d-grid m-0">
                             <button class="btn btn-outline-primary" type="button">Theo dõi</button>
@@ -60,25 +61,25 @@
                                         <div class="p-2">Tên</div>
                                     </div>
                                     <div class="col-7 col-md-9 bg-light border-start border-bottom border-white border-3">
-                                        <div class="p-2">@employee?.FirstName</div>
+                                        <div class="p-2">@Model?.FirstName</div>
                                     </div>
                                     <div class="col-5 col-md-3 bg-light border-bottom border-white border-3">
                                         <div class="p-2">Họ</div>
                                     </div>
                                     <div class="col-7 col-md-9 bg-light border-start border-bottom border-white border-3">
-                                        <div class="p-2">@employee?.LastName</div>
+                                        <div class="p-2">@Model?.LastName</div>
                                     </div>
                                     <div class="col-5 col-md-3 bg-light border-bottom border-white border-3">
                                         <div class="p-2">Email</div>
                                     </div>
                                     <div class="col-7 col-md-9 bg-light border-start border-bottom border-white border-3">
-                                        <div class="p-2">@employee?.EmpNo@@gmail.com</div>
+                                        <div class="p-2">@Model?.EmpNo@@gmail.com</div>
                                     </div>
                                     <div class="col-5 col-md-3 bg-light border-bottom border-white border-3">
                                         <div class="p-2">Số điện thoại</div>
                                     </div>
                                     <div class="col-7 col-md-9 bg-light border-start border-bottom border-white border-3">
-                                        <div class="p-2">@employee?.PhoneNumber</div>
+                                        <div class="p-2">@Model?.PhoneNumber</div>
                                     </div>
                                 </div>
                             </div>
