@@ -1,7 +1,10 @@
-﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 using SEP490_G161_Fall2025_HRMS.AI;
 using SEP490_G161_Fall2025_HRMS.Authorization;
 using SEP490_G161_Fall2025_HRMS.Dtos;
@@ -12,8 +15,6 @@ using SEP490_G161_Fall2025_HRMS.Models;
 using SEP490_G161_Fall2025_HRMS.Repositories;
 using SEP490_G161_Fall2025_HRMS.Services;
 using SEP490_G161_Fall2025_HRMS.Services.AI;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
 namespace SEP490_G161_Fall2025_HRMS
@@ -59,20 +60,29 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddSingleton<AiEndpointService>();
             builder.Services.AddTransient<AiAgentService>();
             builder.Services.AddScoped<IAdminDashboardRepository, AdminDashboardRepository>();
-            builder.Services.AddSingleton<GoogleDriveService>();
+
+           
 			builder.Services.AddScoped<ILeaveRepository, LeaveRepository>();
 			builder.Services.AddScoped<IHolidaysRepository, HolidaysRepository>();
 			builder.Services.AddScoped<IHolidaysService, HolidaysService>();
+
             builder.Services.AddScoped<IEmployeeRawRepository, EmployeeRawRepository>();
+
+
+            builder.Services.AddScoped<IEmployeeSummaryWorkUnitsRepository, EmployeeSummaryWorkUnitsRepository>();
+            builder.Services.AddScoped<IDepartmentSummaryWorkUnitsRepository, DepartmentSummaryWorkUnitsRepository>();
+
+
+
 
 
 			builder.Services.AddScoped<IHelpDeskRepository, HelpDeskRepository>();
 
 
-			// ==========================================================
-			// 3️⃣ CORS – Cho phép frontend MVC (https://localhost:7275)
-			// ==========================================================
-			builder.Services.AddCors(options =>
+            // ==========================================================
+            // 3️⃣ CORS – Cho phép frontend MVC (https://localhost:7275)
+            // ==========================================================
+            builder.Services.AddCors(options =>
             {
                 options.AddPolicy("AllowFrontend", policy =>
                 {
@@ -94,66 +104,66 @@ namespace SEP490_G161_Fall2025_HRMS
                     opt.JsonSerializerOptions.WriteIndented = true;
                 });
 
-            // ==========================================================
-            // 5️⃣ Cookie Authentication
-            // ==========================================================
             builder.Services.AddAuthentication(options =>
             {
                 options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
                 options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-                options.DefaultSignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+                // options.DefaultSignInScheme bỏ đi hoặc cũng đặt JwtBearerDefaults.AuthenticationScheme
             })
-// COOKIE
-.AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
-{
-    options.LoginPath = "/api/Users/login";
-    options.AccessDeniedPath = "/forbidden";
-    options.Events.OnRedirectToLogin = ctx =>
-    {
-        ctx.Response.StatusCode = 401;
-        return Task.CompletedTask;
-    };
-    options.Events.OnRedirectToAccessDenied = ctx =>
-    {
-        ctx.Response.StatusCode = 403;
-        return Task.CompletedTask;
-    };
+            // COOKIE (nếu vẫn cần cho web)
+            .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
+            {
+                options.LoginPath = "/api/Users/login";
+                options.AccessDeniedPath = "/forbidden";
+                options.Events.OnRedirectToLogin = ctx =>
+                {
+                    ctx.Response.StatusCode = 401;
+                    return Task.CompletedTask;
+                };
+                options.Events.OnRedirectToAccessDenied = ctx =>
+                {
+                    ctx.Response.StatusCode = 403;
+                    return Task.CompletedTask;
+                };
 
-    options.Cookie.SameSite = SameSiteMode.None;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-    options.ExpireTimeSpan = TimeSpan.FromDays(7);
-    options.SlidingExpiration = true;
-})
+                options.Cookie.SameSite = SameSiteMode.None;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                options.ExpireTimeSpan = TimeSpan.FromDays(7);
+                options.SlidingExpiration = true;
+            })
+            // JWT
+            .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
+            {
+                var jwtSettings = builder.Configuration.GetSection("Jwt");
+                var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]);
 
-// JWT
-.AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
-{
-    var jwtSettings = builder.Configuration.GetSection("Jwt");
-    var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]);
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    ValidIssuer = jwtSettings["Issuer"],
+                    ValidAudience = jwtSettings["Audience"],
+                    IssuerSigningKey = new SymmetricSecurityKey(key)
+                };
 
-    options.TokenValidationParameters = new TokenValidationParameters
-    {
-        ValidateIssuer = true,
-        ValidateAudience = true,
-        ValidateLifetime = true,
-        ValidateIssuerSigningKey = true,
-
-        ValidIssuer = jwtSettings["Issuer"],
-        ValidAudience = jwtSettings["Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(key)
-    };
-
-    // Không redirect khi lỗi 401
-    options.Events = new JwtBearerEvents
-    {
-        OnChallenge = ctx =>
-        {
-            ctx.HandleResponse();
-            ctx.Response.StatusCode = 401;
-            return Task.CompletedTask;
-        }
-    };
-});
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = ctx =>
+                    {
+                        var token = ctx.Request.Headers["Authorization"].FirstOrDefault();
+                        if (!string.IsNullOrEmpty(token))
+                        {
+                            // Nếu token không bắt đầu bằng Bearer, tự thêm vào
+                            if (!token.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                                token = "Bearer " + token;
+                            ctx.Token = token.Substring("Bearer ".Length).Trim();
+                        }
+                        return Task.CompletedTask;
+                    }
+                };
+            });
 
 
             builder.Services.Configure<ApiBehaviorOptions>(options =>
@@ -167,7 +177,29 @@ namespace SEP490_G161_Fall2025_HRMS
             // 6️⃣ Swagger
             // ==========================================================
             builder.Services.AddEndpointsApiExplorer();
-            builder.Services.AddSwaggerGen();
+            builder.Services.AddSwaggerGen(c =>
+            {
+                c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+                {
+                    Name = "Authorization",
+                    Type = SecuritySchemeType.ApiKey,
+                    In = ParameterLocation.Header,
+                    Description = "Nhập token JWT (không cần Bearer)",
+                    Scheme = "Bearer"
+                });
+
+                c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+            },
+            new string[] {}
+        }
+    });
+            });
+
 
             // ==========================================================
             // 7️⃣ Build app

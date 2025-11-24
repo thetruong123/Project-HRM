@@ -5,8 +5,6 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
     public class AddWorkUnitDtoDto
     {
         [Required]
-        public Guid CheckedId { get; set; }
-        [Required]
 
         public int AttId { get; set; }
         [Required]
@@ -16,8 +14,6 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
     }
     public class UpdateWorkUnitDtoDto
     {
-        [Required]
-        public Guid CheckedId { get; set; }
         [Required]
 
         public int AttId { get; set; }

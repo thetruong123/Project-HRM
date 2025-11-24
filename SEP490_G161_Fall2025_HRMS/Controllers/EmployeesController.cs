@@ -190,12 +190,6 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
 
-        [HttpGet("Test-permission")]
-        [Authorize(Policy = "Perm-Employee-View")]
-        public IActionResult TestPermission()
-        {
-            return Ok("You have access to this resource.");
-        }
-
+        
     }
 }
