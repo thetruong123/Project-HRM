@@ -63,7 +63,7 @@ namespace SEP490_G161_Fall2025_HRMS
 			builder.Services.AddScoped<ILeaveRepository, LeaveRepository>();
 			builder.Services.AddScoped<IHolidaysRepository, HolidaysRepository>();
 			builder.Services.AddScoped<IHolidaysService, HolidaysService>();
-
+            builder.Services.AddScoped<IEmployeeRawRepository, EmployeeRawRepository>();
 
 
 			builder.Services.AddScoped<IHelpDeskRepository, HelpDeskRepository>();

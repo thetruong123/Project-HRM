@@ -32,7 +32,7 @@
                     </div>
                 </div>
 
-                <!-- Các card khác: Social, Giới thiệu, Kỹ năng -->
+              
                 
             </div>
 
@@ -43,14 +43,17 @@
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview-tab-pane" type="button" role="tab" aria-controls="overview-tab-pane" aria-selected="true">Tổng quan</button>
                             </li>
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile-tab-pane" type="button" role="tab" aria-controls="profile-tab-pane" aria-selected="false">Hồ sơ</button>
-                            </li>
+                            
                         </ul>
                         <div class="tab-content pt-4" id="profileTabContent">
                             <div class="tab-pane fade show active" id="overview-tab-pane" role="tabpanel" aria-labelledby="overview-tab" tabindex="0">
                                 <h5 class="mb-3">Giới thiệu</h5>
-                                
+                                <div class="text-end mb-3">
+                                    <a asp-controller="Profile" asp-action="ProfileRequest" class="btn btn-primary">
+                                        ✏️ Sửa thông tin
+                                    </a>
+                                </div>
+
                                 <h5 class="mb-3">Hồ sơ</h5>
                                 <div class="row g-0">
                                     <div class="col-5 col-md-3 bg-light border-bottom border-white border-3">
@@ -74,7 +77,9 @@
                                     <div class="col-5 col-md-3 bg-light border-bottom border-white border-3">
                                         <div class="p-2">Số điện thoại</div>
                                     </div>
-                                 
+                                    <div class="col-7 col-md-9 bg-light border-start border-bottom border-white border-3">
+                                        <div class="p-2">@employee?.PhoneNumber</div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -83,4 +88,7 @@
             </div>
         </div>
     </div>
+
+
 </section>
+

@@ -54,7 +54,19 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
 
-
+        [HttpGet("get-employee-by-dep/{id}")]
+        public async Task<IActionResult> GetEmployeesByDepId(int id)
+        {
+            try
+            {
+                var employees = await _service.GetEmployeeByDeptId(id);
+                return Ok(employees);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
 
 
         [HttpGet("list-employee")]
@@ -87,6 +99,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     CitizenIdNumber = emp.CitizenIdNumber,
                     Dob = emp.Dob,
                     Gender = emp.Gender,
+                    Address = emp.Address,
+                    PhoneNumber = emp.PhoneNumber,
                     HireDate = emp.HireDate,
                     Position = "Employee"
                 };
@@ -120,6 +134,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     FirstName = emp.FirstName,
                     LastName = emp.LastName,
                     Dob = emp.Dob,
+                    PhoneNumber = emp.PhoneNumber,
+                    Address = emp.Address,
                     Gender = emp.Gender,
                     HireDate = emp.HireDate
                 };

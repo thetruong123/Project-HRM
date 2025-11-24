@@ -14,43 +14,26 @@
         box-shadow: 0 4px 15px rgba(0,0,0,0.1);
         font-family: 'Segoe UI', sans-serif;
     }
-
-        .detail-container h2 {
-            text-align: center;
-            margin-bottom: 25px;
-            font-size: 28px;
-            color: #343a40;
-            font-weight: 600;
-        }
-
-    .detail-row {
-        display: flex;
-        margin-bottom: 15px;
-    }
-
-    .detail-label {
-        width: 150px;
+    .detail-container h2 {
+        text-align: center;
+        margin-bottom: 25px;
+        font-size: 28px;
+        color: #343a40;
         font-weight: 600;
-        color: #495057;
     }
-
-    .detail-value {
-        flex: 1;
-        color: #212529;
-    }
-
+    .detail-row { display: flex; margin-bottom: 15px; }
+    .detail-label { width: 150px; font-weight: 600; color: #495057; }
+    .detail-value { flex: 1; color: #212529; }
     .employee-photo {
         display: block;
-        width: 50%; /* chiếm 50% container */
-        max-width: 300px; /* tối đa 300px */
+        width: 50%;
+        max-width: 300px;
         height: auto;
         margin: 0 auto 20px;
         border-radius: 8px;
         object-fit: cover;
         box-shadow: 0 2px 8px rgba(0,0,0,0.1);
     }
-
-
     .btn-assign {
         display: block;
         width: 100%;
@@ -66,10 +49,7 @@
         margin-top: 20px;
         transition: background-color 0.3s;
     }
-
-        .btn-assign:hover {
-            background-color: #218838;
-        }
+    .btn-assign:hover { background-color: #218838; }
 </style>
 
 <div class="detail-container">
@@ -81,22 +61,26 @@
         <div class="detail-label">Mã nhân viên:</div>
         <div class="detail-value">@Model.EmpNo</div>
     </div>
-
     <div class="detail-row">
         <div class="detail-label">Tên:</div>
         <div class="detail-value">@Model.FirstName @Model.LastName</div>
     </div>
-
     <div class="detail-row">
         <div class="detail-label">Ngày sinh:</div>
         <div class="detail-value">@Model.Dob?.ToString("yyyy-MM-dd")</div>
     </div>
-
     <div class="detail-row">
-        <div class="detail-label">Giới tínhr:</div>
+        <div class="detail-label">Giới tính:</div>
         <div class="detail-value">@Model.Gender</div>
     </div>
-
+    <div class="detail-row">
+        <div class="detail-label">SĐT:</div>
+        <div class="detail-value">@Model.PhoneNumber</div>
+    </div>
+    <div class="detail-row">
+        <div class="detail-label">Địa chỉ:</div>
+        <div class="detail-value">@Model.Address</div>
+    </div>
     <div class="detail-row">
         <div class="detail-label">Phòng ban trực thuộc:</div>
         <div class="detail-value">
@@ -104,23 +88,19 @@
             {
                 <span style="color:red;">Chưa có phòng ban</span>
             }
-            else
-            {
-                @Model.Deptname
-            }
+            else { @Model.Deptname }
         </div>
     </div>
-
     <div class="detail-row">
         <div class="detail-label">Position:</div>
         <div class="detail-value">@Model.Position</div>
     </div>
 
+    @* Form gán phòng ban nếu chưa có *@
     @if (string.IsNullOrEmpty(Model.Deptname) || Model.Deptname == "Chưa có")
     {
         <form asp-action="AssignDepartment" asp-controller="EmployeesManager" method="post">
             <input type="hidden" name="empId" value="@Model.EmpId" />
-
             <select name="deptId" class="form-control mb-2" required>
                 <option value="">-- Chọn phòng ban --</option>
                 @foreach (var dept in ViewBag.AllDepartments as List<DepartmentViewModel>)
@@ -128,8 +108,56 @@
                     <option value="@dept.DeptID">@dept.Name</option>
                 }
             </select>
-
             <button type="submit" class="btn-assign">Gán phòng ban</button>
         </form>
+    }
+
+    @* Nút điều chuyển phòng ban nếu đã có phòng *@
+    @if (!string.IsNullOrEmpty(Model.Deptname) && Model.Deptname != "Chưa có")
+    {
+        <button type="button" class="btn-assign" style="background-color:#007bff;" data-bs-toggle="modal" data-bs-target="#transferModal">
+            Điều chuyển phòng ban
+        </button>
+
+        <!-- Modal -->
+        <div class="modal fade" id="transferModal" tabindex="-1" aria-labelledby="transferModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content rounded-4">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title" id="transferModalLabel">Điều chuyển phòng ban</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <form asp-action="TransferDepartment" asp-controller="EmployeesManager" method="post">
+                        <div class="modal-body">
+                            <input type="hidden" name="empId" value="@Model.EmpId" />
+                            <div class="mb-3">
+                                <label class="form-label">Chọn phòng ban mới</label>
+                                <select name="newDeptId" class="form-select" required>
+                                    <option value="">-- Chọn phòng ban --</option>
+                                    @foreach (var dept in ViewBag.AllDepartments as List<DepartmentViewModel>)
+                                    {
+                                        if (dept.Name == Model.Deptname)
+                                        {
+                                            <option value="@dept.DeptID" disabled>@dept.Name</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@dept.DeptID">@dept.Name</option>
+                                        }
+                                    }
+                                </select>
+
+
+
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                            <button type="submit" class="btn btn-primary">Điều chuyển</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
     }
 </div>

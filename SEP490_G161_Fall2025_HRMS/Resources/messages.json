@@ -448,7 +448,12 @@
     {
       "Code": "MSG110",
       "Content": "Ngày lễ đã tồn tại"
+    },
+    {
+      "Code": "MSG111",
+      "Content": "Bạn đã gửi yêu cầu cập nhật hồ sơ trước đó và vẫn đang chờ xử lý."
     }
+    
 
   ]
 }

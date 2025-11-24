@@ -34,6 +34,8 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         [RegularExpression("^(Male|Female)$", ErrorMessage = "Giới tính chỉ được phép là 'Male' hoặc 'Female'.")]
         public string? Gender { get; set; }
 
+        public string? Address { get; set; }
+        public string? PhoneNumber { get; set; }
         public DateOnly HireDate { get; set; }
     }
     public class EmployeeProfileDto
@@ -73,7 +75,10 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         [Required]
         [RegularExpression("^(Male|Female)$", ErrorMessage = "Giới tính chỉ được phép là 'Male' hoặc 'Female'.")]
         public string? Gender { get; set; }
-      
+
+        public string? Address { get; set; }
+        public string? PhoneNumber { get; set; }
+
         public DateOnly? HireDate { get; set; }
     }
     public class EmployeeDetailsDto
@@ -83,6 +88,9 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         public string FirstName { get; set; }
         public string LastName { get; set; }
         public string Gender { get; set; }
+
+        public string? PhoneNumber { get; set; }
+        public string? Address { get; set; }
         public string Position { get; set; }
         public DateOnly? Dob { get; set; }
         public DateOnly? HireDate { get; set; }

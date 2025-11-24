@@ -52,6 +52,8 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     e.HireDate,
                     e.CitizenIdNumber,
                     e.Gender,
+                    e.Address,
+                    e.PhoneNumber,
                     e.PhotoUrl,
                     e.DeptId,
                     DepartmentName = e.Dept.Name,
@@ -74,6 +76,8 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 HireDate = emp.HireDate,
                 CitizenIdNumber = emp.CitizenIdNumber ?? "",
                 Gender = emp.Gender,
+                PhoneNumber = emp.PhoneNumber,
+                Address = emp.Address,
                 PhotoUrl = emp.PhotoUrl,
                 DeptId = emp.DeptId,
                 DepartmentName = emp.DepartmentName,
@@ -90,6 +94,12 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             var emp = await _context.Employees.FirstOrDefaultAsync(e => e.UserId.Equals(UserId));
             
             return emp;
+        }
+
+        public async Task<List<Employee?>> GetEmployeeByDeptId(int depId)
+        {
+            return await _context.Employees.Where(e => e.DeptId == depId).ToListAsync();
+           
         }
         public async Task<List<Employee>> GetAllEmployees()
         {
@@ -139,7 +149,9 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     // Gán UserId + EmpNo cho nhân viên
                     emp.UserId = user.UserId;
                     emp.EmpNo = empNo;
+                    emp.Email = email;
                     emp.Status = "Active";
+                   
 
                     await _context.Employees.AddAsync(emp);
                     await _context.SaveChangesAsync();
@@ -197,11 +209,22 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 existingEmp.Gender = emp.Gender;
                 hasChanges = true;
             }
+            if (emp.PhoneNumber != null && emp.PhoneNumber != existingEmp.PhoneNumber)
+            {
+                existingEmp.PhoneNumber = emp.PhoneNumber;
+                hasChanges = true;
+            }
             if (emp.HireDate != existingEmp.HireDate)
             {
                 existingEmp.HireDate = emp.HireDate;
                 hasChanges = true;
             }
+            if (emp.Address != null && emp.Address != existingEmp.Address)
+            {
+                existingEmp.Address = emp.Address;
+                hasChanges = true;
+            }
+
             if (!hasChanges) return;
             _context.Employees.Update(existingEmp);
             await _context.SaveChangesAsync();

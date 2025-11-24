@@ -63,6 +63,22 @@
                        style="width:100%; padding:8px; border-radius:4px; border:1px solid #ccc;" onwheel="this.blur()" />
                 <span asp-validation-for="CitizenIdNumber" class="text-danger"></span>
             </div>
+            <div style="margin-bottom:15px;">
+                <label style="font-weight:bold;">Số điện thoại:</label>
+                <input asp-for="PhoneNumber" type="tel"
+                       style="width:100%; padding:8px; border-radius:4px; border:1px solid #ccc;"
+                       placeholder="VD: 0987654321"
+                       pattern="[0-9]{9,11}"
+                       title="Số điện thoại phải từ 9–11 chữ số" />
+                <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+            </div>
+            <div style="margin-bottom:15px;">
+                <label style="font-weight:bold;">Địa chỉ:</label>
+                <input asp-for="Address"
+                       style="width:100%; padding:8px; border-radius:4px; border:1px solid #ccc;"
+                       placeholder="Nhập địa chỉ nơi ở" />
+                <span asp-validation-for="Address" class="text-danger"></span>
+            </div>
 
             <div style="text-align:center;">
                 <button type="submit"
