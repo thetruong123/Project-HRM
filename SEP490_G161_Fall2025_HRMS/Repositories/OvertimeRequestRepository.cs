@@ -53,6 +53,13 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     throw new Exception(MessageProvider.GetContent("MSG50")); // Bạn phải Check-In trước khi đăng ký tăng ca!
             }
 
+            // ❌ Kiểm tra xem nhân viên đã gửi yêu cầu OT cho ngày này chưa
+            var existingRequest = await _context.OvertimeRequests
+                .AnyAsync(o => o.EmpId == dto.EmpId && o.Otdate == dto.OtDate);
+
+            if (existingRequest)
+                throw new Exception(MessageProvider.GetContent("MSG106"));
+
             // ✅ Tạo yêu cầu tăng ca
             var entity = new OvertimeRequest
             {
@@ -66,6 +73,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             _context.OvertimeRequests.Add(entity);
             await _context.SaveChangesAsync();
         }
+
 
         public async Task ApproveAsync(OvertimeRequestApproveDto dto)
         {
@@ -120,7 +128,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
             // ❌ Chỉ được chỉnh sửa khi yêu cầu còn ở trạng thái Pending
             if (request.Status != "Pending")
-                throw new Exception(MessageProvider.GetContent("MSG53")); // Không thể chỉnh sửa khi yêu cầu đã được duyệt hoặc từ chối
+                throw new Exception(MessageProvider.GetContent("MSG105")); // Không thể chỉnh sửa khi yêu cầu đã được duyệt hoặc từ chối
 
             var now = DateTime.Now;
             var today = DateOnly.FromDateTime(now);
@@ -165,6 +173,37 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             _context.OvertimeRequests.Remove(request);
             await _context.SaveChangesAsync();
         }
+        public async Task<IEnumerable<OvertimeRequestResponseDto>> GetByEmployeeIdAsync(Guid empId)
+        {
+            return await _context.OvertimeRequests
+                .Include(o => o.Emp)
+                .Include(o => o.Approver) // nếu có navigation cho người duyệt
+                .Where(o => o.EmpId == empId)
+                .OrderByDescending(o => o.RequestDate)
+                .Select(o => new OvertimeRequestResponseDto
+                {
+                    Otid = o.Otid,
+
+                    // Nhân viên tạo yêu cầu
+                    EmployeeName = o.Emp != null
+                        ? $"{o.Emp.LastName} {o.Emp.FirstName}"
+                        : null,
+
+                    // Người duyệt
+                    ApproverName = o.Approver != null
+                        ? $"{o.Approver.LastName} {o.Approver.FirstName}"
+                        : null,
+
+                    Otdate = o.Otdate, // đã là DateOnly
+                    Reason = o.Reason,
+                    Status = o.Status,
+                    RequestDate = o.RequestDate,
+                    ApprovedAt = o.ApprovedAt,
+                    RejectReason = o.RejectReason
+                })
+                .ToListAsync();
+        }
+
 
 
     }

@@ -1,0 +1,218 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Models.ViewModels.LeaveViewModel>
+@{
+    ViewData["Title"] = "Xử lý đơn nghỉ - Giám đốc/HR";
+    Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+}
+
+<div class="container py-4">
+    <h3 class="mb-4 fw-bold text-primary">Xử lý đơn nghỉ - Giám đốc / HR</h3>
+
+    <!-- Bộ lọc -->
+    <form method="get" class="row g-3 mb-4">
+        <div class="col-md-3">
+            <input type="text" name="keyword" class="form-control" placeholder="Tìm theo tên nhân viên..." value="@Context.Request.Query["keyword"]" />
+        </div>
+        <div class="col-md-3">
+            <select name="department" class="form-select">
+                <option value="">-- Chọn phòng ban --</option>
+                <option value="IT">IT</option>
+                <option value="Kế toán">Kế toán</option>
+                <option value="Nhân sự">Nhân sự</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-select">
+                <option value="">-- Chọn trạng thái --</option>
+                <option value="Pending">Chờ duyệt</option>
+                <option value="Approved">Đã duyệt</option>
+                <option value="Rejected">Đã từ chối</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Lọc</button>
+        </div>
+    </form>
+
+    <!-- Bảng danh sách -->
+    <div class="table-responsive shadow-sm rounded">
+        <table class="table table-bordered table-hover align-middle text-center mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>STT</th>
+                    <th>Nhân viên</th>
+                    <th>Phòng ban</th>
+                    <th>Loại nghỉ</th>
+                    <th>Từ ngày</th>
+                    <th>Đến ngày</th>
+                    <th>Số ngày</th>
+                    <th>Lý do</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody id="leaveTableBody">
+                <!-- Dữ liệu sẽ được render bằng JS -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Duyệt -->
+<div class="modal fade" id="approveModal" tabindex="-1" aria-labelledby="approveModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="approveModalLabel">Xác nhận duyệt đơn</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Bạn có chắc muốn <strong>duyệt đơn nghỉ</strong> này không?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-success" id="confirmApprove">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Từ chối -->
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="rejectModalLabel">Từ chối đơn nghỉ</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label for="rejectReason" class="form-label">Nhập lý do từ chối:</label>
+                <textarea id="rejectReason" class="form-control" rows="3"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-danger" id="confirmReject">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const apiBase = "https://localhost:7193/api/Leaves";
+        const approverId = "94DD4327-A546-40E2-29C0-08DE0FB0211D"; // ⚠️ sau này lấy từ session login
+        let selectedLeaveId = null;
+
+        // Load danh sách đơn nghỉ
+        async function loadLeaves() {
+            try {
+                const res = await fetch(`${apiBase}/get-all`);
+                const data = await res.json();
+
+                const hrLeaves = data.filter(l => l.days > 3); // chỉ HR xử lý >3 ngày
+                const tbody = document.getElementById("leaveTableBody");
+                tbody.innerHTML = "";
+
+                hrLeaves.forEach((item, index) => {
+                    const statusBadge = item.status === "Pending"
+                        ? `<span class="badge bg-warning text-dark">Chờ duyệt</span>`
+                        : item.status === "Approved"
+                            ? `<span class="badge bg-success">Đã duyệt</span>`
+                            : `<span class="badge bg-danger">Từ chối</span>`;
+
+                    const actions = item.status === "Pending"
+                        ? `
+                            <button class="btn btn-success btn-sm me-1" data-bs-toggle="modal" data-bs-target="#approveModal" data-id="${item.leaveId}">Duyệt</button>
+                            <button class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#rejectModal" data-id="${item.leaveId}">Từ chối</button>`
+                        : `<button class="btn btn-outline-secondary btn-sm" disabled>Đã xử lý</button>`;
+
+                    const row = `
+                        <tr>
+                            <td>${index + 1}</td>
+                            <td>${item.employeeName}</td>
+                            <td>${item.department ?? ""}</td>
+                            <td>${item.type}</td>
+                            <td>${formatDate(item.startDate)}</td>
+                            <td>${formatDate(item.endDate)}</td>
+                            <td>${item.days}</td>
+                            <td>${item.reason ?? ""}</td>
+                            <td>${statusBadge}</td>
+                            <td>${actions}</td>
+                        </tr>`;
+                    tbody.insertAdjacentHTML("beforeend", row);
+                });
+            } catch (err) {
+                console.error(err);
+                alert("❌ Lỗi khi tải danh sách đơn nghỉ!");
+            }
+        }
+
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString("vi-VN");
+        }
+
+        // ===============================
+        // Modal event handlers
+        // ===============================
+        const approveModal = document.getElementById('approveModal');
+        const rejectModal = document.getElementById('rejectModal');
+
+        approveModal.addEventListener('show.bs.modal', e => {
+            selectedLeaveId = e.relatedTarget.getAttribute('data-id');
+        });
+        rejectModal.addEventListener('show.bs.modal', e => {
+            selectedLeaveId = e.relatedTarget.getAttribute('data-id');
+        });
+
+        // ===============================
+        // Duyệt
+        // ===============================
+        document.getElementById('confirmApprove').addEventListener('click', async () => {
+            try {
+                await fetch(`${apiBase}/approve/${selectedLeaveId}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        leaveId: selectedLeaveId,
+                        approverId: approverId
+                    })
+                });
+                bootstrap.Modal.getInstance(approveModal).hide();
+                alert(`✅ Đã duyệt đơn nghỉ #${selectedLeaveId}`);
+                loadLeaves();
+            } catch {
+                alert("❌ Lỗi khi duyệt đơn nghỉ!");
+            }
+        });
+
+        // ===============================
+        // Từ chối
+        // ===============================
+        document.getElementById('confirmReject').addEventListener('click', async () => {
+            const reason = document.getElementById('rejectReason').value.trim();
+            if (!reason) {
+                alert("⚠️ Vui lòng nhập lý do từ chối!");
+                return;
+            }
+
+            try {
+                await fetch(`${apiBase}/reject/${selectedLeaveId}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        leaveId: selectedLeaveId,
+                        approverId: approverId
+                    })
+                });
+                bootstrap.Modal.getInstance(rejectModal).hide();
+                alert(`❌ Đã từ chối đơn nghỉ #${selectedLeaveId}`);
+                loadLeaves();
+            } catch {
+                alert("❌ Lỗi khi từ chối đơn nghỉ!");
+            }
+        });
+
+        // Load khi vào trang
+        loadLeaves();
+    </script>
+}

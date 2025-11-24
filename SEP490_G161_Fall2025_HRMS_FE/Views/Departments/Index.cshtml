@@ -1,91 +1,73 @@
-﻿@{
+﻿@using System.Text.Json
+@{
     ViewData["Title"] = "Quản lý phòng ban";
     Layout = "_Layout_Admin";
+
+    // Chuẩn hoá dữ liệu Model để chuyển sang JSON client-side dễ dùng
+    var orgData = ((IEnumerable<dynamic>)Model).Select(d => new
+    {
+        deptID = d.DeptID,
+        name = d.Name,
+        abbreviation = d.Abbreviation ?? "",
+        parentID = d.ParentID == null ? null : d.ParentID,
+        headEmpID = d.HeadEmpID == null ? null : d.HeadEmpID,
+        headName = (d.HeadEmpID != null)
+                ? (((IEnumerable<dynamic>)ViewBag.Employees)
+                    .FirstOrDefault(e => e.empId == d.HeadEmpID)?.FullName ?? "")
+                : "",
+        headPhotoUrl = (d.HeadEmpID != null)
+                ? (((IEnumerable<dynamic>)ViewBag.Employees)
+                    .FirstOrDefault(e => e.empId == d.HeadEmpID)?.PhotoUrl ?? "")
+                : ""
+    }).ToList();
+
+    var orgJson = JsonSerializer.Serialize(orgData);
 }
 
 <div class="container mt-5">
     <div class="card shadow-lg rounded-4">
         <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
             <h4 class="mb-0"><i class="bi bi-diagram-3-fill me-2"></i>Quản lý phòng ban</h4>
-            <div class="d-flex mb-2">
-                <input type="text" id="searchName" class="form-control form-control-sm me-2" placeholder="Tìm theo tên..." />
-                <input type="text" id="searchAbbr" class="form-control form-control-sm me-2" placeholder="Tìm theo viết tắt..." />
-                <input type="text" id="searchHead" class="form-control form-control-sm me-2" placeholder="Tìm theo trưởng phòng..." />
+            <div class="d-flex align-items-center" style="gap:.5rem;">
+                <input type="text" id="searchInput" class="form-control form-control-sm" style="min-width:220px;" placeholder="Tìm phòng ban / trưởng phòng..." />
+                <button class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#addModal">
+                    <i class="bi bi-plus-lg"></i> Thêm phòng ban
+                </button>
+                <button id="mergeSelectedBtn" class="btn btn-info btn-sm">
+                    <i class="bi bi-arrow-left-right"></i> Gộp phòng ban
+                </button>
             </div>
-            <button class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#addModal">
-                <i class="bi bi-plus-lg"></i> Thêm phòng ban
-            </button>
         </div>
 
         <div class="card-body">
-            <table class="table table-hover align-middle" id="departmentsTable">
-                <thead class="table-light">
-                    <tr>
-                        <th class ="d-none">Mã</th>
-                        <th>Tên phòng ban</th>
-                        <th>Viết tắt</th>
-                        <th>Phòng ban tổng</th>
-                        <th class="text-center">Trưởng phòng</th>
-                        <th class="text-center">Hành động</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var dept in Model)
-                    {
-                        var headEmp = ((IEnumerable<dynamic>)ViewBag.Employees)
-                        .FirstOrDefault(e => e.EmpID == dept.HeadEmpID);
-                        <tr>
-                            <td class ="d-none">@dept.DeptID</td>
-                            <td class="dept-name">@dept.Name</td>
-                            <td class="dept-abbr">@dept.Abbreviation</td>
-                            <td>@(string.IsNullOrEmpty(dept.ParentName) ? "Không có" : dept.ParentName)</td>
-                            <td class="dept-head text-center align-middle">
-                                <span class="text-muted fst-italic">
-                                    @(headEmp != null ? headEmp.FullName : "Không có")
-                                </span>
-                            </td>
-                            <td class="text-center">
-                                <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editModal"
-                                        data-id="@dept.DeptID"
-                                        data-name="@dept.Name"
-                                        data-abbr="@dept.Abbreviation"
-                                        data-parent="@dept.ParentID"
-                                        data-head="@dept.HeadEmpID?.ToString()">
-                                    <i class="bi bi-pencil-square"></i>
-                                </button>
-                                <form asp-action="Delete" asp-route-id="@dept.DeptID" method="post" class="d-inline">
-                                    <button class="btn btn-sm btn-danger" type="submit"
-                                            onclick="return confirm('Xóa phòng ban này?')">
-                                        <i class="bi bi-trash3"></i>
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+            <div class="mb-2 text-muted small">Nhấp vào node để chỉnh sửa phòng ban. Chọn checkbox để gộp phòng ban. Tìm kiếm sẽ làm mờ node không liên quan.</div>
+
+            <div id="orgchart"
+                 style="
+                     width:100%;
+                     min-height:600px;
+                     overflow:auto;
+                     padding:20px;
+                     background:#f8f9fa;
+                     border-radius:8px;
+                     margin-top:40px;">
+            </div>
         </div>
     </div>
 </div>
 
 <!-- Modal Thêm -->
-<div class="modal fade" id="addModal" tabindex="-1" aria-labelledby="addModalLabel" aria-hidden="true">
+<div class="modal fade" id="addModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content rounded-4">
             <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title" id="addModalLabel">Thêm phòng ban</h5>
+                <h5 class="modal-title">Thêm phòng ban</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form asp-action="Add" method="post">
                 <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">Tên phòng ban</label>
-                        <input type="text" name="Name" class="form-control" required />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Tên viết tắt</label>
-                        <input type="text" name="Abbreviation" class="form-control" required />
-                    </div>
+                    <div class="mb-3"><label class="form-label">Tên phòng ban</label><input type="text" name="Name" class="form-control" required /></div>
+                    <div class="mb-3"><label class="form-label">Tên viết tắt</label><input type="text" name="Abbreviation" class="form-control" /></div>
                     <div class="mb-3">
                         <label class="form-label">Phòng ban cha</label>
                         <select name="ParentID" class="form-select">
@@ -96,7 +78,16 @@
                             }
                         </select>
                     </div>
-                 
+                    <div class="mb-3">
+                        <label class="form-label">Trưởng phòng</label>
+                        <select name="HeadEmpID" class="form-select">
+                            <option value="">— Không có —</option>
+                            @foreach (var e in ViewBag.Employees)
+                            {
+                                <option value="@e.empId">@e.FullName</option>
+                            }
+                        </select>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
@@ -108,24 +99,18 @@
 </div>
 
 <!-- Modal Sửa -->
-<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content rounded-4">
             <div class="modal-header bg-warning">
-                <h5 class="modal-title" id="editModalLabel">Chỉnh sửa phòng ban</h5>
+                <h5 class="modal-title">Chỉnh sửa phòng ban</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form asp-action="Edit" method="post">
                 <input type="hidden" name="deptId" id="editDeptID" />
                 <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">Tên phòng ban</label>
-                        <input type="text" name="name" id="editName" class="form-control" required />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Viết tắt</label>
-                        <input type="text" name="abbreviation" id="editAbbr" class="form-control" />
-                    </div>
+                    <div class="mb-3"><label class="form-label">Tên phòng ban</label><input type="text" name="name" id="editName" class="form-control" required /></div>
+                    <div class="mb-3"><label class="form-label">Viết tắt</label><input type="text" name="abbreviation" id="editAbbr" class="form-control" /></div>
                     <div class="mb-3">
                         <label class="form-label">Phòng ban cha</label>
                         <select name="parentId" id="editParent" class="form-select">
@@ -138,11 +123,11 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Trưởng phòng</label>
-                        <select name="heapEmpId" id="editHeadEmp" class="form-select">
+                        <select name="headEmpId" id="editHeadEmp" class="form-select">
                             <option value="">— Không có —</option>
                             @foreach (var e in ViewBag.Employees)
                             {
-                                <option value="@e.EmpID.ToString()">@e.FullName</option>
+                                <option value="@e.empId">@e.FullName</option>
                             }
                         </select>
                     </div>
@@ -156,44 +141,217 @@
     </div>
 </div>
 
-@section Scripts {
-    <script>
-        // Search kết hợp Tên, Viết tắt, Trưởng phòng
-        const searchNameInput = document.getElementById('searchName');
-        const searchAbbrInput = document.getElementById('searchAbbr');
-        const searchHeadInput = document.getElementById('searchHead');
-        const table = document.getElementById('departmentsTable');
-        const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+<!-- Modal Gộp nhiều phòng ban -->
+<div class="modal fade" id="mergeMultipleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title">Gộp các phòng ban</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="mergeMultipleForm">
+                <div class="modal-body">
+                    <div class="mb-3"><label>Tên phòng ban mới</label><input type="text" id="newDeptName" class="form-control" required /></div>
+                    <div class="mb-3"><label>Viết tắt</label><input type="text" id="newDeptAbbr" class="form-control" /></div>
+                    <div class="mb-3">
+                        <label>Phòng cha (tùy chọn)</label>
+                        <select id="newDeptParent" class="form-select">
+                            <option value="">— Không có —</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Gộp</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
-        function filterTable() {
-            const nameValue = searchNameInput.value.toLowerCase();
-            const abbrValue = searchAbbrInput.value.toLowerCase();
-            const headValue = searchHeadInput.value.toLowerCase();
-
-            for (let row of rows) {
-                const nameText = row.querySelector('.dept-name').textContent.toLowerCase();
-                const abbrText = row.querySelector('.dept-abbr').textContent.toLowerCase();
-                const headText = row.querySelector('.dept-head').textContent.toLowerCase();
-
-                row.style.display = (nameText.includes(nameValue)
-                                     && abbrText.includes(abbrValue)
-                                     && headText.includes(headValue)) ? '' : 'none';
-            }
+@section Styles {
+    <style>
+        #orgchart .org-node-html {
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: linear-gradient(145deg,#fff,#e9f0ff);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.08);
+            border: 1px solid rgba(0,123,255,0.2);
+            font-weight: 600;
+            min-width: 200px;
+            transition: transform 0.15s, box-shadow 0.15s;
         }
 
-        searchNameInput.addEventListener('keyup', filterTable);
-        searchAbbrInput.addEventListener('keyup', filterTable);
-        searchHeadInput.addEventListener('keyup', filterTable);
+            #orgchart .org-node-html:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 10px 20px rgba(0,0,0,0.12);
+            }
 
-        // Modal chỉnh sửa
-        const editModal = document.getElementById('editModal');
-        editModal.addEventListener('show.bs.modal', event => {
-            const button = event.relatedTarget;
-            document.getElementById('editDeptID').value = button.getAttribute('data-id');
-            document.getElementById('editName').value = button.getAttribute('data-name');
-            document.getElementById('editAbbr').value = button.getAttribute('data-abbr');
-            document.getElementById('editParent').value = button.getAttribute('data-parent') || "";
-            document.getElementById('editHeadEmp').value = button.getAttribute('data-head') || "";
-        });
-    </script>
+            #orgchart .org-node-html .name {
+                font-size: 16px;
+                color: #0d6efd;
+                font-weight: 700;
+                text-align: center;
+                margin-bottom: 4px;
+            }
+
+            #orgchart .org-node-html .abbr {
+                font-size: 13px;
+                color: #6c757d;
+                font-weight: 500;
+                text-align: center;
+                margin-bottom: 6px;
+            }
+
+            #orgchart .org-node-html .head {
+                font-size: 14px;
+                color: #495057;
+                margin-top: 6px;
+                font-weight: 500;
+                text-align: center;
+            }
+
+            #orgchart .org-node-html img {
+                display: block;
+                margin: 6px auto 0;
+                width: 40px;
+                height: 40px;
+                object-fit: cover;
+                border-radius: 50%;
+                border: 2px solid #dee2e6;
+            }
+
+            #orgchart .org-node-html .actions {
+                margin-top: 8px;
+                text-align: center;
+            }
+
+                #orgchart .org-node-html .actions button {
+                    margin: 2px 3px;
+                    font-size: 12px;
+                }
+
+        .merge-checkbox {
+            display: block;
+            margin: 5px auto;
+        }
+
+        #orgchart .highlighted {
+            border: 2px solid rgba(13,110,253,0.6) !important;
+            background: #fff3ff !important;
+        }
+
+        #orgchart .faded {
+            opacity: 0.2;
+            filter: grayscale(80%);
+        }
+    </style>
 }
+
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+<script>
+    const departments = @Html.Raw(orgJson);
+    google.charts.load('current', { packages: ["orgchart"] });
+    google.charts.setOnLoadCallback(drawChart);
+
+    let chart, dataTable, zoom = 1;
+
+    function buildNodeHtml(d){
+        const headHtml = d.headName ? `<div class="head">👤 ${escapeHtml(d.headName)}${d.headPhotoUrl ? `<br/><img src="${d.headPhotoUrl}" alt="avatar">` : ''}</div>`
+                                     : `<div class="head text-muted">— Chưa có trưởng phòng —</div>`;
+        const abbr = d.abbreviation ? `<div class="abbr">${escapeHtml(d.abbreviation)}</div>` : '';
+        const btnEdit = `<button type="button" class="btn btn-sm btn-warning" onclick="openEditModal('${d.deptID}')"><i class="bi bi-pencil-fill"></i> sửa</button>`;
+        const btnDelete = `<form style="display:inline" method="post" action="/Departments/Delete/${d.deptID}" onsubmit="return confirm('Xóa phòng ban này?')"><button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash3-fill"></i> xoá</button></form>`;
+        const nameHtml = `<a href="/Departments/Detail/${d.deptID}" class="text-decoration-none">${escapeHtml(d.name)}</a>`;
+        const checkbox = `<input type="checkbox" class="merge-checkbox" value="${d.deptID}"/>`;
+        return `<div class="org-node-html" id="node-${d.deptID}"><div class="name">${nameHtml}</div>${abbr}${headHtml}<div class="actions">${btnEdit} ${btnDelete}</div>${checkbox}</div>`;
+    }
+
+    function drawChart(filteredDeps){
+        dataTable = new google.visualization.DataTable();
+        dataTable.addColumn('string','Name'); dataTable.addColumn('string','Manager'); dataTable.addColumn('string','ToolTip');
+        (filteredDeps || departments).forEach(d => {
+            const key = String(d.deptID); const parent = d.parentID ? String(d.parentID) : null;
+            let html = buildNodeHtml(d);
+            if(d.highlight) html = `<div style="border:2px solid rgba(13,110,253,0.5)">${html}</div>`;
+            else if(d.highlight!==undefined) html = `<div style="opacity:0.18">${html}</div>`;
+            dataTable.addRow([{v:key,f:html}, parent, d.name]);
+        });
+        chart = new google.visualization.OrgChart(document.getElementById('orgchart'));
+        chart.draw(dataTable, {allowHtml:true,nodeClass:'org-node-html',allowCollapse:true});
+        setTimeout(autoScaleChart,100);
+    }
+
+    function autoScaleChart(){
+        const container = document.getElementById("orgchart");
+        const chartTable = container.querySelector("table"); if(!chartTable) return;
+        const scaleX = container.clientWidth/chartTable.offsetWidth;
+        const scaleY = container.clientHeight/chartTable.offsetHeight;
+        zoom = Math.min(scaleX,scaleY,0.8);
+        chartTable.style.transform = `scale(${zoom})`; chartTable.style.transformOrigin = "top center";
+        const scaledWidth = chartTable.offsetWidth*zoom; container.scrollLeft=(scaledWidth-container.clientWidth)/2;
+    }
+
+    function openEditModal(deptId){
+        const dept = departments.find(d=>String(d.deptID)===String(deptId)); if(!dept) return;
+        document.getElementById('editDeptID').value=dept.deptID;
+        document.getElementById('editName').value=dept.name;
+        document.getElementById('editAbbr').value=dept.abbreviation??"";
+        document.getElementById('editParent').value=dept.parentID??"";
+        document.getElementById('editHeadEmp').value=dept.headEmpID??"";
+        new bootstrap.Modal(document.getElementById('editModal')).show();
+    }
+
+    document.getElementById('searchInput').addEventListener('input', function(){
+        const q=this.value.trim().toLowerCase(); if(!q){drawChart();return;}
+        const filtered = departments.map(d=>({...d, highlight:d.name.toLowerCase().includes(q)||(d.headName?.toLowerCase().includes(q))}));
+        drawChart(filtered);
+    });
+
+    function escapeHtml(unsafe){return (unsafe+'').replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
+
+    window.addEventListener('resize',()=>{ clearTimeout(this.resizeTimer); this.resizeTimer=setTimeout(()=>{ chart.draw(dataTable,{allowHtml:true,nodeClass:'org-node-html',allowCollapse:true}); setTimeout(autoScaleChart,100); },220); });
+
+    document.getElementById("orgchart").addEventListener('wheel',e=>{ if(e.ctrlKey){ e.preventDefault(); const chartTable=document.querySelector("#orgchart table"); if(!chartTable)return; zoom+=e.deltaY*-0.001; zoom=Math.min(Math.max(0.4,zoom),1); chartTable.style.transform=`scale(${zoom})`; chartTable.style.transformOrigin="top center"; }});
+
+    // Merge multiple
+    document.getElementById('mergeSelectedBtn').addEventListener('click',()=>{
+        const selected = Array.from(document.querySelectorAll('.merge-checkbox:checked')).map(cb=>parseInt(cb.value));
+        if(selected.length<2){alert('Chọn ít nhất 2 phòng ban để gộp'); return;}
+        window.selectedDeptsToMerge=selected;
+        const parentSelect = document.getElementById('newDeptParent');
+        parentSelect.innerHTML='<option value="">— Không có —</option>';
+        departments.forEach(d=>{if(!selected.includes(d.deptID)){ const opt=document.createElement('option'); opt.value=d.deptID; opt.textContent=d.name; parentSelect.appendChild(opt); }});
+        new bootstrap.Modal(document.getElementById('mergeMultipleModal')).show();
+    });
+
+    document.getElementById('mergeMultipleForm').addEventListener('submit',async e=>{
+        e.preventDefault();
+        const newName=document.getElementById('newDeptName').value;
+        const newAbbr=document.getElementById('newDeptAbbr').value;
+        const parentId=document.getElementById('newDeptParent').value||null;
+        try{
+                   const res = await fetch('https://localhost:7193/api/Departments/merge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            SourceDeptIds: window.selectedDeptsToMerge,
+            NewDeptName: newName,
+            NewDeptAbbreviation: newAbbr,
+            ParentDeptId: parentId ? parseInt(parentId) : null
+        })
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+        alert(data); // hoặc data.message nếu server gửi
+        return;
+    }
+
+    alert(data.message);
+    window.location.reload();
+
+        }catch(err){alert('Có lỗi xảy ra!');}
+    });
+
+</script>

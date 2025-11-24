@@ -24,8 +24,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         }
         public async Task<OperationResult> AddWorkUnits(Guid CheckedId ,int attId,float workUnits,string? reason)
         {
-            var checker = await _context.Employees.Include(e => e.Dept)
-                        .FirstOrDefaultAsync(e => e.EmpId == CheckedId);
+            var checker = await GetEmp(CheckedId);
             if (checker == null)
             {
                 return new OperationResult()
@@ -45,9 +44,19 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 };
             }
 
-            var emp = await _context.Employees.Include(e => e.Dept)
-                            .FirstOrDefaultAsync(e => e.EmpId == att.EmpId);
-            if (checker.DeptId != emp.DeptId)
+            var emp = await GetEmp(att.EmpId.Value);
+            if (emp == null)
+            {
+                return new OperationResult()
+                {
+                    Success = false,
+                    Message = "" 
+                };
+            }
+
+            bool isCheckerAdmin = checker.User.Roles.Any(r => r.Name == "Admin");
+
+            if (!isCheckerAdmin && checker.DeptId != emp.DeptId)// Nếu không phải Admin VÀ không cùng phòng ban
             {
                 return new OperationResult()
                 {
@@ -55,6 +64,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     Message = ""
                 };
             }
+
             if ( att.WorkDayEquivalent != null)
             {
                 return new OperationResult()
@@ -63,6 +73,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     Message = ""
                 };
             }
+
             if(workUnits < 0 || workUnits > 1)
             {
                 return new OperationResult()
@@ -71,6 +82,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     Message = ""
                 };
             }
+
             att.WorkDayEquivalent = workUnits;
             att.CheckedById = CheckedId;
             if (reason != null) { 
@@ -86,8 +98,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         }
         public async Task<OperationResult> UpdateWorkUnits(Guid CheckedId, int attId, float workUnits, string reason)
         {
-            var checker = await _context.Employees.Include(e => e.Dept)
-                .FirstOrDefaultAsync(e => e.EmpId == CheckedId);
+            var checker = await GetEmp(CheckedId);
             if (checker == null)
             {
                 return new OperationResult()
@@ -106,16 +117,26 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     Message = ""
                 };
             }
-            var emp = await _context.Employees.Include(e => e.Dept)
-                            .FirstOrDefaultAsync(e => e.EmpId == att.EmpId);
-            if(checker.DeptId != emp.DeptId)
+            var emp = await GetEmp(att.EmpId.Value);
+            if (emp == null)
             {
                 return new OperationResult()
                 {
                     Success = false,
-                    Message = ""
+                    Message = "" 
                 };
             }
+            bool isCheckerAdmin = checker.User.Roles.Any(r => r.Name == "Admin");
+
+            if (!isCheckerAdmin && checker.DeptId != emp.DeptId) // Nếu không phải Admin VÀ không cùng phòng ban
+            {
+                return new OperationResult()
+                {
+                    Success = false,
+                    Message = "" 
+                };
+            }
+
             //k thể update sau ngày điểm danh
             if (att.AttDate != DateOnly.FromDateTime(DateTime.Now))
             {
@@ -145,7 +166,64 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 Message = ""
             };
         }
+        public async Task<List<DailyAttendanceDto>> GetDailyAttendancesByDepartment(Guid loggedInEmpId, DateOnly date)
+        {
+            // 1. Lấy thông tin phòng ban của người dùng đăng nhập
+            var loggedInEmployee = await GetEmp(loggedInEmpId);
 
+            if(loggedInEmployee.User.Roles.Select(r=>r.Name).Contains("Admin"))
+            {
+                // Nếu là Admin, trả về tất cả bản ghi Attendance trong ngày đã chọn
+                var allRecords = await _context.Attendances
+                    .Where(a => a.AttDate == date)
+                    .Include(a => a.Emp)
+                    .Include(a => a.CheckedBy)
+                    .Select(a => new DailyAttendanceDto
+                    {
+                        Id = a.AttId,
+                        EmpId = a.EmpId ?? Guid.Empty,
+                        EmpNo = a.Emp != null ? a.Emp.EmpNo : "N/A",
+                        EmpFullName = a.Emp != null ? $"{a.Emp.FirstName} {a.Emp.LastName}" : "N/A",
+                        CheckInTime = a.CheckIn.HasValue ? a.CheckIn.Value.ToString(@"hh\:mm") : "N/A",
+                        CheckOutTime = a.CheckOut.HasValue ? a.CheckOut.Value.ToString(@"hh\:mm") : "N/A",
+                        AttendanceDate = a.AttDate.HasValue ? a.AttDate.Value.ToString("MM/dd/yyyy") : "N/A",
+                        TotalWorkingHour = a.TotalWorkingHours ?? 0.0,
+                        WorkUnits = a.WorkDayEquivalent,
+                        CheckedByUserName = a.CheckedBy != null ? $"{a.CheckedBy.FirstName} {a.CheckedBy.LastName}" : "Null",
+                        Reason = a.Note ?? "Null"
+                    })
+                    .ToListAsync();
+                return allRecords;
+            }
+
+            int departmentId = loggedInEmployee.DeptId.Value;
+
+            // 2. Truy vấn tất cả bản ghi Attendance của nhân viên trong cùng phòng ban vào ngày đã chọn
+            var query = _context.Attendances
+                .Where(a => a.AttDate == date && a.Emp.DeptId == departmentId)
+                .Include(a => a.Emp) // Để lấy thông tin nhân viên
+                .Include(a => a.CheckedBy) // Để lấy thông tin người kiểm tra
+                .AsQueryable();
+
+            var result = await query
+                .Select(a => new DailyAttendanceDto
+                {
+                    Id = a.AttId,
+                    EmpId = a.EmpId ?? Guid.Empty,
+                    EmpNo = a.Emp != null ? a.Emp.EmpNo : "N/A",
+                    EmpFullName = a.Emp != null ? $"{a.Emp.FirstName} {a.Emp.LastName}" : "N/A",
+                    CheckInTime = a.CheckIn.HasValue ? a.CheckIn.Value.ToString(@"hh\:mm") : "N/A",
+                    CheckOutTime = a.CheckOut.HasValue ? a.CheckOut.Value.ToString(@"hh\:mm") : "N/A",
+                    AttendanceDate = a.AttDate.HasValue ? a.AttDate.Value.ToString("MM/dd/yyyy") : "N/A",
+                    TotalWorkingHour = a.TotalWorkingHours ?? 0.0,
+                    WorkUnits = a.WorkDayEquivalent,
+                    CheckedByUserName = a.CheckedBy != null ? $"{a.CheckedBy.FirstName} {a.CheckedBy.LastName}" : "Null",
+                    Reason = a.Note ?? "Null"
+                })
+                .ToListAsync();
+
+            return result;
+        }
 
 
         public async Task CreateTodayAttendanceForAllAsync()
@@ -290,6 +368,15 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
             await _context.SaveChangesAsync();
             return (emp.EmpNo, record.CheckOut.Value, record.TotalWorkingHours.Value);
+        }
+
+        //===============Private Methods===============//
+        private async Task<Employee?> GetEmp(Guid empId)
+        {
+            return await _context.Employees.Include(e => e.Dept)
+                            .Include(e => e.User).ThenInclude(u => u.Roles)
+                            .FirstOrDefaultAsync(e => e.EmpId == empId);
+
         }
 
     }

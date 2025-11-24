@@ -1,0 +1,74 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeProfileRawDto>
+
+@{
+    ViewBag.Title = "Danh sách yêu cầu cập nhật hồ sơ";
+    Layout = "_Layout_Admin";
+}
+
+<section class="py-4">
+    <div class="container">
+
+        <h2 class="fw-bold mb-4">📋 Danh sách yêu cầu cập nhật hồ sơ</h2>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success">@TempData["Success"]</div>
+        }
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger">@TempData["Error"]</div>
+        }
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+
+                <table class="table table-bordered table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã nhân viên</th>
+                            <th>Họ tên</th>
+                            <th>Ngày gửi</th>
+                            <th>Trạng thái</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">
+                                    Không có yêu cầu nào.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var req in Model)
+                            {
+                                <tr>
+                                    <td>@req.EmpCode</td>
+                                    <td>@req.FirstName @req.LastName</td>
+                                    <td>@req.CreatedAt?.ToString("dd/MM/yyyy")</td>
+                                    <td>
+                                        <span class="badge bg-warning text-dark">Pending</span>
+                                    </td>
+                                    <td class="text-end">
+                                        <a class="btn btn-sm btn-primary"
+                                           href="/ProfileRaw/Detail/@req.Id">
+                                            Xem chi tiết
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+
+                </table>
+
+            </div>
+        </div>
+
+    </div>
+</section>

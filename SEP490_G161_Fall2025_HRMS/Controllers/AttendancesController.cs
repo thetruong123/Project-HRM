@@ -17,7 +17,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         {
             _repo = repo;
         }
-        [HttpPost]
+        [Authorize]
+        [HttpPost("add-work-unit")]
         public async Task<IActionResult> AddWorkUnit([FromBody]AddWorkUnitDtoDto dto)
         {
             if (!ModelState.IsValid)
@@ -30,10 +31,12 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
                 return BadRequest(MessageProvider.GetContent("MSG30", fields));
             }
-            var result = await _repo.AddWorkUnits(dto.CheckedId, dto.AttId, dto.WorkUnits, dto.Reason);
+            var checkerId = GetEmpId();
+            var result = await _repo.AddWorkUnits(checkerId, dto.AttId, dto.WorkUnits, dto.Reason);
             return Ok(result);
         }
-        [HttpPut]
+        [Authorize]
+        [HttpPut("update-work-unit")]
         public async Task<IActionResult> UpdateWorkUnit([FromBody] UpdateWorkUnitDtoDto dto)
         {
             if (!ModelState.IsValid)
@@ -46,8 +49,41 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
                 return BadRequest(MessageProvider.GetContent("MSG30", fields));
             }
-            var result = await _repo.UpdateWorkUnits(dto.CheckedId, dto.AttId, dto.WorkUnits, dto.Reason);
+            var checkerId = GetEmpId();
+            var result = await _repo.UpdateWorkUnits(checkerId, dto.AttId, dto.WorkUnits, dto.Reason);
             return Ok(result);
+        }
+        [HttpGet("daily-attendances")]
+        public async Task<IActionResult> GetDailyAttendances([FromQuery] int day, [FromQuery] int month, [FromQuery] int year)
+        {
+            var empId = GetEmpId(); // Lấy EmpId của người dùng đăng nhập (từ JWT token)
+
+            // Tạo đối tượng DateOnly từ các tham số
+            DateOnly selectedDate;
+            try
+            {
+                selectedDate = new DateOnly(year, month, day);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return BadRequest("Invalid date provided.");
+            }
+
+            var result = await _repo.GetDailyAttendancesByDepartment(empId, selectedDate);
+            return Ok(result);
+        }
+        //========Private Function=================//
+        private Guid GetEmpId()
+        {
+            var empIdString = User.FindFirst("EmpId")?.Value;
+            if (!string.IsNullOrEmpty(empIdString) && Guid.TryParse(empIdString, out var empId))
+                return empId;
+
+            // Nếu là admin hoặc không có EmpId
+            if (User.IsInRole("Admin"))
+                return Guid.Parse("00000000-0000-0000-0000-000000000001");
+
+            throw new Exception("EmpId not found for non-admin user.");
         }
     }
 }

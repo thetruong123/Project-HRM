@@ -5,24 +5,35 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
     public class EmployeeDto
     {
         public Guid EmpId { get; set; }
+
         public string EmpNo { get; set; }
         public string FirstName { get; set; }
         public string LastName { get; set; }
         public string Gender { get; set; }
+
+        public string? PhoneNumber { get; set; }
+        public string? Address { get; set; }
+
         public string Position { get; set; }
+
+        
+
         public DateOnly Dob { get; set; }
         public DateOnly HireDate { get; set; }
-        public string Status { get; set; }
+        public string? Status { get; set; }
         public int? DeptId { get; set; }
         public string FullName => $"{LastName} {FirstName}";
-        public string DepartmentName { get; set; }
-        public string PhotoUrl { get; set; }
+        public string? DepartmentName { get; set; }
+        public string? PhotoUrl { get; set; }
     }
     public class EmployeeCreateDto
     {
         public string FirstName { get; set; }
         public string LastName { get; set; }
         public string Gender { get; set; }
+
+        public string? PhoneNumber { get; set; }
+        public string Address { get; set; }
         public DateOnly Dob { get; set; }
         public DateOnly HireDate { get; set; }
         public string? CitizenIdNumber { get; set; }
@@ -36,12 +47,16 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
         public string FirstName { get; set; }
         public string LastName { get; set; }
         public string Gender { get; set; }
+        public string? PhoneNumber { get; set; }
+        public string? Address { get; set; }
         public string Position { get; set; }
         public DateOnly? Dob { get; set; }
         public DateOnly? HireDate { get; set; }
         public string? CitizenIdNumber { get; set; }
         public string Status { get; set; }
         public int? DeptId { get; set; }
+
+        public Guid? ManagerId { get; }
         public string FullName => $"{LastName} {FirstName}";
         public string DepartmentName { get; set; }
         public string PhotoUrl { get; set; }
@@ -70,8 +85,12 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
             [RegularExpression("Male|Female|Other", ErrorMessage = "Gender must be Male, Female, or Other")]
             public string Gender { get; set; } 
 
-            // Optional: nếu muốn edit luôn phòng ban
-            public int? DeptId { get; set; }
+            public string? PhoneNumber { get; set; }
+            public string? Address { get; set; }
+
+
+        // Optional: nếu muốn edit luôn phòng ban
+        public int? DeptId { get; set; }
             [Required, DataType(DataType.Date)]
             public DateTime HireDate { get; set; } 
     }
@@ -87,7 +106,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
 
         public DateOnly? Dob { get; set; }
 
-
+        public string? PhoneNumber { get; set; }
+        public string? Address { get; set; } 
         public string? Gender { get; set; }
         public string? PhotoUrl { get; set; }
 

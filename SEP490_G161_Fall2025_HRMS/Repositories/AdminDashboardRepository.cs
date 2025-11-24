@@ -20,7 +20,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
         // 🔹 Tổng số nhân viên
         public async Task<int> GetTotalEmployeesAsync()
-            => await _context.Employees.CountAsync();
+            => await _context.Employees.Where(e=> e.Status =="Active").CountAsync();
 
         // 🔹 Tổng số nhân viên đang nghỉ phép hôm nay
         public async Task<int> GetOnLeaveAsync()
@@ -55,7 +55,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
         // 🔹 Tổng số phòng ban
         public async Task<int> GetTotalDepartmentsAsync()
-            => await _context.Departments.CountAsync();
+            => await _context.Departments.Where(d => d.Status == "Active").CountAsync();
 
         // 🔹 Số lượt chấm công trễ hôm nay
         public async Task<int> GetLateAttendanceAsync()

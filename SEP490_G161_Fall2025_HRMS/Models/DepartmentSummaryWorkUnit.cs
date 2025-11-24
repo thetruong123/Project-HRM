@@ -1,4 +1,6 @@
-﻿namespace SEP490_G161_Fall2025_HRMS.Models
+﻿using System.ComponentModel.DataAnnotations.Schema;
+
+namespace SEP490_G161_Fall2025_HRMS.Models
 {
     public class DepartmentSummaryWorkUnit
     {

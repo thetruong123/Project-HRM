@@ -1,0 +1,744 @@
+﻿@{
+    ViewData["Title"] = "Attendance";
+
+    Layout ="_Layout_Employee";
+}
+<div class="container">
+    <div class="header">
+        <h1>📋 Bảng Chấm Công Nhân Viên</h1>
+        <p>Hệ thống quản lý giờ làm việc</p>
+    </div>
+
+    <div class="controls">
+        <label for="daySelect">Ngày:</label>
+        <select id="daySelect">
+            <!-- Days will be populated by JavaScript -->
+        </select>
+        <label for="monthSelect">Tháng:</label>
+        <select id="monthSelect">
+            <option value="1">Tháng 1</option>
+            <option value="2">Tháng 2</option>
+            <option value="3">Tháng 3</option>
+            <option value="4">Tháng 4</option>
+            <option value="5">Tháng 5</option>
+            <option value="6">Tháng 6</option>
+            <option value="7">Tháng 7</option>
+            <option value="8">Tháng 8</option>
+            <option value="9">Tháng 9</option>
+            <option value="10">Tháng 10</option>
+            <option value="11">Tháng 11</option>
+            <option value="12">Tháng 12</option>
+        </select>
+
+        <label for="yearSelect">Năm:</label>
+        <select id="yearSelect">
+            <!-- Years will be populated by JavaScript -->
+        </select>
+
+        <button class="btn-create-summary" onclick="loadDailyAttendances()">
+            🔎 Xem Chấm Công
+        </button>
+    </div>
+
+    <div class="table-wrapper">
+        <div id="loadingIndicator" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            Đang tải dữ liệu...
+        </div>
+
+        <table id="timesheetTable">
+            <thead>
+                <tr>
+                    <th>Tên NV</th>
+                    <th>Check-In</th>
+                    <th>Check-Out</th>
+                    <th>Ngày</th>
+                    <th>Tổng Giờ Làm</th>
+                    <th>Công (WorkUnits)</th>
+                    <th>Người Duyệt</th>
+                    <th>Lý Do</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <!-- Sample data - will be replaced by API -->
+                <tr><td colspan="9" style="text-align: center; padding: 40px;">Vui lòng chọn ngày và nhấn "Xem Chấm Công"</td></tr>
+            </tbody>
+            <tfoot>
+                <tr class="total-row">
+                    <td colspan="6" style="text-align: right;">Tổng công toàn phòng:</td>
+                    <td colspan="3" id="totalWU">0.000</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+<div id="reasonModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <span class="close-button" onclick="closeReasonModal()">&times;</span>
+        <h2>Nhập lý do cập nhật</h2>
+        <textarea id="reasonInput" rows="4" placeholder="Vui lòng nhập lý do cập nhật công..."></textarea>
+        <button id="saveReasonButton" class="btn-primary">Lưu</button>
+        <button class="btn-secondary" onclick="closeReasonModal()">Hủy</button>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        // Debounce function để tránh gửi nhiều request liên tục
+        function debounce(func, delay) {
+            let timeout;
+            return function(...args) {
+                const context = this;
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(context, args), delay);
+            };
+        }
+
+        // Biến toàn cục để lưu trữ element và giá trị tạm thời khi chờ lý do
+        let currentUpdatingInput = null;
+        let originalWorkUnitsValue = null;
+        let newWorkUnitsValue = null;
+        let currentAttId = null;
+
+        // Initialize month and year selectors với ngày hiện tại
+        function initializeSelectors() {
+            const now = new Date();
+            const currentDay = now.getDate();
+            const currentMonth = now.getMonth() + 1;
+            const currentYear = now.getFullYear();
+
+            document.getElementById('monthSelect').value = currentMonth;
+
+            const yearSelect = document.getElementById('yearSelect');
+            yearSelect.innerHTML = '';
+            for (let year = currentYear - 5; year <= currentYear + 5; year++) {
+                const option = document.createElement('option');
+                option.value = year;
+                option.textContent = `Năm ${year}`;
+                if (year === currentYear) option.selected = true;
+                yearSelect.appendChild(option);
+            }
+
+            populateDays(currentYear, currentMonth, currentDay);
+            document.getElementById('monthSelect').addEventListener('change', updateDays);
+            document.getElementById('yearSelect').addEventListener('change', updateDays);
+        }
+
+        function populateDays(year, month, selectedDay) {
+            const daySelect = document.getElementById('daySelect');
+            daySelect.innerHTML = '';
+            const daysInMonth = new Date(year, month, 0).getDate();
+            for (let day = 1; day <= daysInMonth; day++) {
+                const option = document.createElement('option');
+                option.value = day;
+                option.textContent = `Ngày ${day}`;
+                if (day === selectedDay) option.selected = true;
+                daySelect.appendChild(option);
+            }
+        }
+
+        function updateDays() {
+            const month = parseInt(document.getElementById('monthSelect').value);
+            const year = parseInt(document.getElementById('yearSelect').value);
+            const currentDay = parseInt(document.getElementById('daySelect').value);
+            populateDays(year, month, currentDay);
+        }
+
+        // Tính tổng WorkUnits
+        function calculateTotal() {
+            const inputs = document.querySelectorAll('.work-units-input');
+            let total = 0;
+            inputs.forEach(input => {
+                const value = parseFloat(input.value);
+                if (!isNaN(value)) total += value;
+            });
+            document.getElementById('totalWU').textContent = total.toFixed(3);
+        }
+
+        // Load Daily Attendances
+        async function loadDailyAttendances() {
+            const day = document.getElementById('daySelect').value;
+            const month = document.getElementById('monthSelect').value;
+            const year = document.getElementById('yearSelect').value;
+            const button = document.querySelector('.btn-create-summary');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const tableBody = document.getElementById('tableBody');
+
+            button.disabled = true;
+            button.textContent = '⏳ Đang tải...';
+            loadingIndicator.style.display = 'block';
+            tableBody.innerHTML = '';
+
+            try {
+                const response = await fetch(`@Url.Action("GetDailyAttendances", "Attendance")?day=${day}&month=${month}&year=${year}`, {
+                    method: "GET",
+                    headers: { 'Accept': 'application/json' }
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`API call failed: ${response.status} - ${errorText}`);
+                }
+
+                const data = await response.json();
+                if (data && data.length > 0) {
+                    data.forEach(item => {
+                        tableBody.appendChild(createTableRow(item));
+                    });
+                } else {
+                    tableBody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:40px;">Không có dữ liệu cho ngày này</td></tr>';
+                }
+
+                calculateTotal();
+
+            } catch (error) {
+                alert('Có lỗi xảy ra khi tải dữ liệu. Chi tiết: ' + error.message);
+            } finally {
+                button.disabled = false;
+                button.textContent = '🔎 Xem Chấm Công';
+                loadingIndicator.style.display = 'none';
+            }
+        }
+
+        // Tạo row table
+        function createTableRow(item) {
+            const row = document.createElement('tr');
+            row.setAttribute('data-att-id', item.id);
+            const hasWorkUnit = item.workUnits !== null && item.workUnits !== undefined;
+
+            row.innerHTML = `
+                <td class="emp-id-cell">${item.empId}</td>
+                <td>${item.empFullName}</td>
+                <td><span class="time-badge">${item.checkInTime || 'N/A'}</span></td>
+                <td><span class="time-badge">${item.checkOutTime || 'N/A'}</span></td>
+                <td><span class="date-badge">${item.attendanceDate || 'N/A'}</span></td>
+                <td>${item.totalWorkingHour}</td>
+                <td>
+                    <input type="number" class="work-units-input"
+                           ${hasWorkUnit ? `value="${item.workUnits}"` : 'placeholder="N/A"'}
+                           min="0" max="1" step="0.001"
+                           data-att-id="${item.id}"
+                           data-original-value="${item.workUnits || ''}"
+                           onchange="handleWorkUnitChange(this)">
+                </td>
+                <td class="checked-by-user">${item.checkedByUserName && item.checkedByUserName.trim() !== '' ? item.checkedByUserName : '<span class="null-value">N/A</span>'}</td>
+                <td class="reason-cell">${item.reason && item.reason.trim() !== '' ? item.reason : '<span class="null-value">N/A</span>'}</td>
+            `;
+
+            return row;
+        }
+
+        // Hiển thị modal lý do
+        function showReasonModal(isAdd = false) {
+            document.getElementById('reasonModal').style.display = 'block';
+            const reasonInput = document.getElementById('reasonInput');
+            reasonInput.value = '';
+            reasonInput.focus();
+            reasonInput.placeholder = isAdd ? "Bạn có thể để trống lý do..." : "Vui lòng nhập lý do cập nhật";
+        }
+
+        // Đóng modal lý do
+        function closeReasonModal() {
+            document.getElementById('reasonModal').style.display = 'none';
+        }
+        function resetGlobalUpdateVariables() {
+            currentUpdatingInput = null;
+            originalWorkUnitsValue = null;
+            newWorkUnitsValue = null;
+            currentAttId = null;
+        }
+        // Xử lý khi thay đổi WorkUnit (Add hoặc Update)
+         async function handleWorkUnitChange(inputElement) {
+            const attId = parseInt(inputElement.dataset.attId);
+            const originalValue = inputElement.dataset.originalValue ? parseFloat(inputElement.dataset.originalValue) : null;
+            const newValue = parseFloat(inputElement.value);
+
+
+            if (isNaN(newValue) || newValue < 0 || newValue > 1) {
+                alert('Giá trị công không hợp lệ. Vui lòng nhập số từ 0 đến 1.');
+                inputElement.value = originalValue !== null ? originalValue : '';
+                return;
+            }
+
+            if (newValue === originalValue) return;
+
+            currentUpdatingInput = inputElement;
+            originalWorkUnitsValue = originalValue;
+            newWorkUnitsValue = newValue;
+            currentAttId = attId;
+
+            showReasonModal(originalValue === null);
+        }
+
+        // Debounced Add WorkUnit
+        const debounceAddWorkUnit = debounce(async (attId, workUnits, reason) => {
+            const url = `@Url.Action("AddWorkUnit", "Attendance")`;
+            let success = false;
+            try {
+                const payload = { AttId: attId, WorkUnits: workUnits, Reason: reason };
+
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.success) {
+                    alert('Thêm công thành công!');
+                    currentUpdatingInput.dataset.originalValue = workUnits;
+                    updateRowAfterSave(currentUpdatingInput, workUnits, reason, "Bạn");
+                    success = true;
+                } else {
+                    alert('Lỗi khi thêm công: ' + result.message);
+                    if (currentUpdatingInput) { // Kiểm tra null trước khi truy cập
+                        currentUpdatingInput.value = originalWorkUnitsValue !== null ? originalWorkUnitsValue : '';
+                    }
+                }
+            } catch (error) {
+
+                alert('Đã xảy ra lỗi hệ thống khi thêm công.');
+                if (currentUpdatingInput) { // Kiểm tra null trước khi truy cập
+                    currentUpdatingInput.value = originalWorkUnitsValue !== null ? originalWorkUnitsValue : '';
+                }
+            } finally {
+                calculateTotal();
+                if (success) { // Reset nếu thành công hoặc nếu có lỗi và đã khôi phục UI
+                    resetGlobalUpdateVariables();
+                }
+            }
+        }, 1000);
+
+        // Debounced Update WorkUnit
+        const debounceUpdateWorkUnit = debounce(async (attId, workUnits, reason) => {
+            const url = `@Url.Action("UpdateWorkUnit", "Attendance")`;
+            let success = false;
+            try {
+                const payload = { AttId: attId, WorkUnits: workUnits, Reason: reason };
+
+
+                const response = await fetch(url, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.success) {
+                    alert('Cập nhật công thành công!');
+                    currentUpdatingInput.dataset.originalValue = workUnits;
+                    updateRowAfterSave(currentUpdatingInput, workUnits, reason, "Bạn");
+                    success = true;
+                } else {
+                    alert('Lỗi khi cập nhật công: ' + result.message);
+                    if (currentUpdatingInput) { // Kiểm tra null trước khi truy cập
+                        currentUpdatingInput.value = originalWorkUnitsValue;
+                    }
+                }
+            } catch (error) {
+
+                alert('Đã xảy ra lỗi hệ thống khi cập nhật công.');
+                if (currentUpdatingInput) { // Kiểm tra null trước khi truy cập
+                        currentUpdatingInput.value = originalWorkUnitsValue;
+                    }
+            } finally {
+                calculateTotal();
+                if (success) { // Reset nếu thành công hoặc nếu có lỗi và đã khôi phục UI
+                    resetGlobalUpdateVariables();
+                }
+            }
+        }, 1000);
+
+        // Nút "Lưu" trong modal lý do
+        document.getElementById('saveReasonButton').addEventListener('click', async () => {
+            const reason = document.getElementById('reasonInput').value.trim();
+            const isAdd = originalWorkUnitsValue === null || originalWorkUnitsValue === undefined || originalWorkUnitsValue === '';
+
+
+            if (!isAdd && !reason) {
+                alert('Lý do cập nhật không được để trống.');
+                return;
+            }
+
+            if (isAdd) {
+                if (currentAttId === null || isNaN(currentAttId) || newWorkUnitsValue === null || isNaN(newWorkUnitsValue)) {
+
+                     alert("Lỗi dữ liệu khi thêm công. Vui lòng thử lại.");
+                     resetGlobalUpdateVariables(); // Reset nếu có lỗi dữ liệu trước khi gọi API
+                     return;
+                }
+                await debounceAddWorkUnit(currentAttId, newWorkUnitsValue, reason || null);
+            } else {
+                if (currentAttId === null || isNaN(currentAttId) || newWorkUnitsValue === null || isNaN(newWorkUnitsValue) || !reason) {
+                     alert("Lỗi dữ liệu khi cập nhật công. Vui lòng thử lại.");
+                     resetGlobalUpdateVariables(); // Reset nếu có lỗi dữ liệu trước khi gọi API
+                     return;
+                }
+                await debounceUpdateWorkUnit(currentAttId, newWorkUnitsValue, reason);
+            }
+            closeReasonModal();
+        });
+
+        // Cập nhật row sau khi save thành công
+        function updateRowAfterSave(inputElement, workUnits, reason, checkedBy) {
+            const row = inputElement.closest('tr');
+            if (row) {
+                inputElement.value = workUnits;
+                const checkedByCell = row.querySelector('.checked-by-user');
+                if (checkedByCell) checkedByCell.innerHTML = checkedBy || '<span class="null-value">N/A</span>';
+                const reasonCell = row.querySelector('.reason-cell');
+                if (reasonCell) reasonCell.innerHTML = reason ? reason : '<span class="null-value">N/A</span>';
+            }
+        }
+
+        // Initialize on page load
+        initializeSelectors();
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDailyAttendances();
+        });
+    </script>
+}
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 20px;
+        min-height: 100vh;
+    }
+
+    .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        overflow: hidden;
+    }
+
+    .header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        text-align: center;
+    }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+    .controls {
+        padding: 30px;
+        background: #f8f9fa;
+        border-bottom: 2px solid #e0e0e0;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+        .controls label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .controls select {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+            .controls select:focus {
+                outline: none;
+                border-color: #667eea;
+            }
+
+    .btn-create-summary {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        margin-left: auto;
+    }
+
+        .btn-create-summary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-create-summary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+    .table-wrapper {
+        padding: 30px;
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+    }
+
+    thead {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    th {
+        padding: 15px;
+        text-align: left;
+        font-weight: 600;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    td {
+        padding: 15px;
+        border-bottom: 1px solid #e0e0e0;
+        font-size: 14px;
+    }
+
+    .emp-id-cell {
+        display: none;
+    }
+
+    tbody tr {
+        transition: all 0.3s ease;
+    }
+
+        tbody tr:hover {
+            background: #f5f5f5;
+        }
+
+    .work-units-input {
+        width: 80px;
+        padding: 8px;
+        border: 2px solid #e0e0e0;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+
+        .work-units-input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .work-units-input.editing {
+            border-color: #f59e0b;
+            background: #fffbeb;
+        }
+
+        .work-units-input:disabled {
+            background: #f5f5f5;
+            cursor: not-allowed;
+        }
+
+    .null-value {
+        color: #9ca3af;
+        font-style: italic;
+    }
+
+    .total-row {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        font-weight: bold;
+        font-size: 16px;
+    }
+
+        .total-row td {
+            padding: 20px 15px;
+            border: none;
+        }
+
+    .time-badge {
+        display: inline-block;
+        padding: 5px 12px;
+        background: #f0f0f0;
+        border-radius: 6px;
+        font-family: 'Courier New', monospace;
+        font-weight: 600;
+    }
+
+    .date-badge {
+        display: inline-block;
+        padding: 5px 12px;
+        background: #e0e7ff;
+        border-radius: 6px;
+        color: #4338ca;
+        font-weight: 500;
+    }
+
+    .loading {
+        text-align: center;
+        padding: 40px;
+        color: #667eea;
+        font-size: 16px;
+    }
+
+    .spinner {
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #667eea;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 20px auto;
+    }
+
+    @@keyframes spin {
+        0% {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .controls {
+            padding: 15px;
+        }
+
+        .table-wrapper {
+            padding: 15px;
+        }
+
+        th, td {
+            padding: 10px;
+            font-size: 12px;
+        }
+
+        .header h1 {
+            font-size: 22px;
+        }
+    }
+
+    .modal {
+        display: none;
+        position: fixed; 
+        z-index: 1000; 
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%; 
+        overflow: auto; 
+        background-color: rgba(0,0,0,0.4); 
+        justify-content: center;
+        align-items: center;
+    }
+
+    .modal-content {
+        background-color: #fefefe;
+        margin: auto; 
+        padding: 20px;
+        border: 1px solid #888;
+        width: 80%; 
+        max-width: 500px;
+        box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2), 0 6px 20px 0 rgba(0,0,0,0.19);
+        animation-name: animatetop;
+        animation-duration: 0.4s;
+        border-radius: 8px;
+    }
+
+    .modal-content h2 {
+        margin-top: 0;
+        color: #333;
+    }
+
+    .modal-content textarea {
+        width: calc(100% - 20px);
+        padding: 10px;
+        margin-bottom: 15px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font-size: 1rem;
+        box-sizing: border-box; 
+    }
+
+    .modal-content .btn-primary, .modal-content .btn-secondary {
+        padding: 10px 15px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 1rem;
+        margin-right: 10px;
+    }
+
+    .modal-content .btn-primary {
+        background-color: #007bff;
+        color: white;
+    }
+
+    .modal-content .btn-primary:hover {
+        background-color: #0056b3;
+    }
+
+    .modal-content .btn-secondary {
+        background-color: #6c757d;
+        color: white;
+    }
+
+    .modal-content .btn-secondary:hover {
+        background-color: #5a6268;
+    }
+
+    .close-button {
+        color: #aaa;
+        float: right;
+        font-size: 28px;
+        font-weight: bold;
+    }
+
+    .close-button:hover,
+    .close-button:focus {
+        color: black;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    @@-webkit-keyframes animatetop {
+        from {top: -300px; opacity: 0}
+        to {top: 0; opacity: 1}
+    }
+
+    @@keyframes animatetop {
+        from {top: -300px; opacity: 0}
+        to {top: 0; opacity: 1}
+    }
+
+    .work-units-input {
+        width: 80px; 
+        padding: 5px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        text-align: center;
+    }
+</style>

@@ -1,0 +1,194 @@
+﻿@model DepartmentViewModel
+@using SEP490_G161_Fall2025_HRMS_FE.Dtos
+
+@{
+    ViewData["Title"] = "Chi tiết phòng ban";
+    Layout = "_Layout_Admin";
+
+    // EP đúng loại là EmployeeDetailsDto
+    var allEmployees = ViewBag.Employees as List<EmployeeDetailsDto> ?? new();
+    var head = ViewBag.Head as EmployeeDetailsDto; // Dùng Head từ Controller
+    var regularEmployees = allEmployees
+                           .Where(e => head == null || e.EmpId != head.EmpId)
+                           .ToList();
+
+
+
+}
+<div class="container mt-4">
+
+    <!-- NÚT QUAY LẠI -->
+    <a href="@Url.Action("Index", "Departments")" class="btn btn-secondary mb-3">
+        ← Quay lại danh sách
+    </a>
+
+    <!-- THÔNG TIN PHÒNG BAN -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">Thông tin phòng ban</h4>
+        </div>
+        <div class="card-body">
+
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <strong>Tên phòng:</strong> @Model.Name
+                </div>
+                <div class="col-md-6">
+                    <strong>Viết tắt:</strong> @(Model.Abbreviation ?? "—")
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <strong>Phòng ban cha:</strong>
+                    @(Model.ParentID.HasValue ? $"#{Model.ParentID}" : "Không")
+                </div>
+                <div class="col-md-6">
+                    <strong>Trưởng phòng:</strong>
+                    @if (Model.HeadEmpID.HasValue)
+                    {
+                        <span>@Model.HeadName</span>
+                    }
+                    else
+                    {
+                        <span>Chưa có</span>
+                    }
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- SƠ ĐỒ TỔ CHỨC -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-success text-white">
+            <h4 class="mb-0">Sơ đồ tổ chức</h4>
+        </div>
+
+        <div class="card-body text-center">
+
+            <!-- TRƯỞNG PHÒNG -->
+            <div class="d-flex flex-column align-items-center mb-3">
+                @if (head != null)
+                {
+                    <a href="@Url.Action("Detail", "EmployeesManager", new { empId = head.EmpId })"
+                       class="text-decoration-none text-dark">
+                        <div class="d-inline-block p-3 border rounded bg-light text-center">
+                            @if (!string.IsNullOrEmpty(head.PhotoUrl))
+                            {
+                                <img src="@head.PhotoUrl"
+                                     class="rounded-circle mb-2"
+                                     style="width:70px;height:70px;object-fit:cover;" />
+                            }
+                            else
+                            {
+                                <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center mb-2"
+                                     style="width:70px;height:70px;">
+                                    <span>—</span>
+                                </div>
+                            }
+
+                            <div>
+                                <strong>@head.FullName</strong>
+                            </div>
+                            <div class="text-muted small">Trưởng phòng</div>
+                        </div>
+                    </a>
+                }
+                else
+                {
+                    <div class="d-inline-block p-3 border rounded bg-light text-center">
+                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center mb-2"
+                             style="width:70px;height:70px;">
+                            <span>—</span>
+                        </div>
+                        <div><strong>Chưa có trưởng phòng</strong></div>
+                        <div class="text-muted small">Trưởng phòng</div>
+                    </div>
+                }
+
+                @if (allEmployees.Any(e => e.ManagerId != null))
+                {
+                    <div class="my-2">
+                        <i class="bi bi-arrow-down fs-2"></i>
+                    </div>
+                }
+            </div>
+
+            <!-- NHÂN VIÊN TRỰC THUỘC -->
+            <div class="d-flex flex-wrap justify-content-center gap-3">
+                @foreach (var emp in regularEmployees)
+                {
+                    <a href="@Url.Action("Detail", "EmployeesManager", new { empId = emp.EmpId })"
+                       class="text-decoration-none text-dark">
+                        <div class="border rounded p-2 bg-white shadow-sm" style="width:140px;">
+                            <div class="text-center">
+
+                                @if (!string.IsNullOrEmpty(emp.PhotoUrl))
+                                {
+                                    <img src="@emp.PhotoUrl"
+                                         class="rounded-circle mb-2"
+                                         style="width:60px;height:60px;object-fit:cover;" />
+                                }
+                                else
+                                {
+                                    <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center mb-2"
+                                         style="width:60px;height:60px;">
+                                        <span>—</span>
+                                    </div>
+                                }
+
+                                <div><strong>@emp.FullName</strong></div>
+                                <div class="text-muted small">@emp.Position</div>
+                            </div>
+                        </div>
+                    </a>
+                }
+            </div>
+
+
+
+        </div>
+    </div>
+
+    <!-- BẢNG DANH SÁCH NHÂN VIÊN -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-info text-white">
+            <h4 class="mb-0">Danh sách nhân viên</h4>
+        </div>
+
+        <div class="card-body">
+            @if (!allEmployees.Any())
+            {
+                <p class="text-muted">Không có nhân viên.</p>
+            }
+            else
+            {
+                <table class="table table-bordered table-striped">
+                    <thead class="table-secondary">
+                        <tr>
+                            <th>#</th>
+                            <th>Họ tên</th>
+                            <th>SĐT</th>
+                            <th>Email</th>
+                            <th>Chức vụ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < allEmployees.Count; i++)
+                        {
+                            <tr>
+                                <td>@(i + 1)</td>
+                                <td>@allEmployees[i].FullName</td>
+                                <td>@allEmployees[i].PhoneNumber</td>
+                                <td>@allEmployees[i].Email</td>
+                                <td>@allEmployees[i].Position</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+
+</div>

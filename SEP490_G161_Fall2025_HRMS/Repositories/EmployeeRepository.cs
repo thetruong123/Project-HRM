@@ -1,4 +1,4 @@
-﻿using CloudinaryDotNet;
+using CloudinaryDotNet;
 using CloudinaryDotNet.Actions;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
@@ -18,13 +18,13 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
     {
         private readonly HrmContext _context;
         private readonly IFaceEmbeddingService _faceService;
-        private readonly GoogleDriveService _driveService;
+
         private readonly Cloudinary _cloudinary;
-        public EmployeeRepository(HrmContext context, IFaceEmbeddingService faceService, GoogleDriveService driveService, IOptions<CloudinarySettings> config)
+        public EmployeeRepository(HrmContext context, IFaceEmbeddingService faceService, IOptions<CloudinarySettings> config)
         {
             _context = context;
             _faceService = faceService;
-            _driveService = driveService;
+
             var acc = new Account(
                 config.Value.Name,
                 config.Value.API_Key,
@@ -52,6 +52,8 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     e.HireDate,
                     e.CitizenIdNumber,
                     e.Gender,
+                    e.Address,
+                    e.PhoneNumber,
                     e.PhotoUrl,
                     e.DeptId,
                     DepartmentName = e.Dept.Name,
@@ -74,6 +76,8 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 HireDate = emp.HireDate,
                 CitizenIdNumber = emp.CitizenIdNumber ?? "",
                 Gender = emp.Gender,
+                PhoneNumber = emp.PhoneNumber,
+                Address = emp.Address,
                 PhotoUrl = emp.PhotoUrl,
                 DeptId = emp.DeptId,
                 DepartmentName = emp.DepartmentName,
@@ -90,6 +94,12 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             var emp = await _context.Employees.FirstOrDefaultAsync(e => e.UserId.Equals(UserId));
             
             return emp;
+        }
+
+        public async Task<List<Employee?>> GetEmployeeByDeptId(int depId)
+        {
+            return await _context.Employees.Where(e => e.DeptId == depId).ToListAsync();
+           
         }
         public async Task<List<Employee>> GetAllEmployees()
         {
@@ -139,10 +149,13 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     // Gán UserId + EmpNo cho nhân viên
                     emp.UserId = user.UserId;
                     emp.EmpNo = empNo;
+                    emp.Email = email;
                     emp.Status = "Active";
+                   
 
                     await _context.Employees.AddAsync(emp);
                     await _context.SaveChangesAsync();
+                    
 
                     // Tạo bản ghi điểm danh ban đầu
                     var attendance = new Attendance
@@ -197,11 +210,22 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 existingEmp.Gender = emp.Gender;
                 hasChanges = true;
             }
+            if (emp.PhoneNumber != null && emp.PhoneNumber != existingEmp.PhoneNumber)
+            {
+                existingEmp.PhoneNumber = emp.PhoneNumber;
+                hasChanges = true;
+            }
             if (emp.HireDate != existingEmp.HireDate)
             {
                 existingEmp.HireDate = emp.HireDate;
                 hasChanges = true;
             }
+            if (emp.Address != null && emp.Address != existingEmp.Address)
+            {
+                existingEmp.Address = emp.Address;
+                hasChanges = true;
+            }
+
             if (!hasChanges) return;
             _context.Employees.Update(existingEmp);
             await _context.SaveChangesAsync();
