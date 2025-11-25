@@ -292,6 +292,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<int>("DeptId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsLocked")
+                        .HasColumnType("bit");
+
                     b.Property<int>("Month")
                         .HasColumnType("int");
 
@@ -615,6 +618,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasColumnType("int");
 
                     b.Property<bool>("isLocked")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("isSubmitted")
                         .HasColumnType("bit");
 
                     b.HasKey("Id");
