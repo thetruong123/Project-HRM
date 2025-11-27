@@ -76,7 +76,11 @@
         <a asp-controller="Attendance" asp-action="Index" ><i class="bi bi-person"></i> Điểm danh</a>
         @if(roles.Contains("Manager") || roles.Contains("Admin"))
         {
-            <a asp-controller="Attendance" asp-action="Summary"><i class="bi bi-person"></i> Báo cáo Công</a>
+            <a asp-controller="Attendance" asp-action="Summary"><i class="bi bi-journal-text"></i> Báo cáo Công</a>
+        }
+        @if (roles.Contains("Director") || roles.Contains("Admin"))
+        {
+            <a asp-controller="Attendance" asp-action="DeptSummary"><i class="bi bi-journal-text"></i> Tổng hợp Công</a>
         }
        
         <a asp-controller="EmployeeRequest" asp-action="Index"

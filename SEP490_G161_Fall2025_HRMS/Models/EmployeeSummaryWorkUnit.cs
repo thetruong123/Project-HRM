@@ -14,6 +14,7 @@ namespace SEP490_G161_Fall2025_HRMS.Models
         public bool AcceptedByManager { get; set; } = false;
         public bool AcceptedByDirector { get; set; } = false;
         public bool isLocked { get; set; } = false;
+        public bool isSubmitted { get; set; } = false;
         public virtual Employee Emp { get; set; }
         public virtual Employee? CheckedBy { get; set; }
 

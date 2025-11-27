@@ -10,26 +10,32 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
     public class EmployeeSummaryWorkUnitsRepository : IEmployeeSummaryWorkUnitsRepository
     {
         private readonly HrmContext _context;
-        private readonly Guid adminId = Guid.Parse("00000000-0000-0000-0000-000000000001");
         public EmployeeSummaryWorkUnitsRepository(HrmContext context)
         {
             _context = context;
         }
 
-        public async Task<OperationResult> CreateSummary(Guid managerId, int month, int? inputYear = null)
+        public async Task<OperationResult> CreateSummary(Guid empId, int month, int? inputYear = null)
         {
-            if (month < 1 || month > 12) return new OperationResult { Success = false, Message = "Month invalid" };
+            if (month < 1 || month > 12) return new OperationResult { Success = false, Message = "" };
             int year = inputYear ?? DateTime.Now.Year;
 
+            var emp = await GetEmployee(empId);
+            if (emp == null)
+                return new OperationResult { Success = false, Message = "" };
+            var isAdmin = emp.User.Roles.Any(r => r.Name == "Admin");
+            var isManager = emp.User.Roles.Any(r => r.Name == "Manager");
             List<Employee> deptEmpList;
-            if (managerId == adminId)
+
+            if (isAdmin)
                 deptEmpList = await _context.Employees.ToListAsync(); // Admin xem tất cả
+            else if (isManager)
+            {
+                deptEmpList = await _context.Employees.Where(e => e.DeptId == emp.DeptId).ToListAsync();
+            }
             else
             {
-                var manager = await _context.Employees.Include(e => e.Dept)
-                    .FirstOrDefaultAsync(e => e.EmpId == managerId);
-                if (manager == null) return new OperationResult { Success = false, Message = "Manager not found" };
-                deptEmpList = await _context.Employees.Where(e => e.DeptId == manager.DeptId).ToListAsync();
+                return new OperationResult { Success = false, Message = "" };
             }
 
             var empIds = deptEmpList.Select(e => e.EmpId).ToList();
@@ -40,16 +46,16 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                          && a.AttDate.Value.Year == year)
                 .ToListAsync();
 
-            foreach (var emp in deptEmpList)
+            foreach (var item in deptEmpList)
             {
-                float totalWU = attendances.Where(a => a.EmpId == emp.EmpId).Sum(a => a.WorkDayEquivalent ?? 0);
+                float totalWU = attendances.Where(a => a.EmpId == item.EmpId).Sum(a => a.WorkDayEquivalent ?? 0);
                 var summary = await _context.EmployeeSummaryWorkUnits
-                    .FirstOrDefaultAsync(s => s.EmpId == emp.EmpId && s.Year == year && s.Month == month);
+                    .FirstOrDefaultAsync(s => s.EmpId == item.EmpId && s.Year == year && s.Month == month);
                 if (summary != null)
                 {
-                    if (summary.isLocked) continue;
+                    if (summary.isLocked || summary.isSubmitted) continue;
                     summary.TotalWorkUnits = totalWU;
-                    summary.DeptId = emp.DeptId.Value;
+                    summary.DeptId = item.DeptId.Value;
                     summary.AcceptedByManager = false;
                     summary.AcceptedByDirector = false;
                     _context.EmployeeSummaryWorkUnits.Update(summary);
@@ -58,8 +64,8 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 {
                     var raw = new EmployeeSummaryWorkUnit
                     {
-                        EmpId = emp.EmpId,
-                        DeptId = emp.DeptId ?? null,
+                        EmpId = item.EmpId,
+                        DeptId = item.DeptId ?? null,
                         Year = year,
                         Month = month,
                         TotalWorkUnits = totalWU
@@ -71,76 +77,121 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             await _context.SaveChangesAsync();
             return new OperationResult { Success = true, Message = "" };
         }
-        public async Task<GetAllSummaryResponseDto> GetAllSummary(Guid managerId, int? month, int? inputYear = null)
+        public async Task<GetAllSummaryResponseDto> GetAllSummary(Guid managerId, GetSummaryRequestDto request)
         {
-            if (month < 1 || month > 12) throw new Exception(MessageProvider.GetContent(""));
-            int year = inputYear ?? DateTime.Now.Year;
+            // 1. Validate tháng năm
+            if (request.Month.HasValue && (request.Month < 1 || request.Month > 12))
+                throw new Exception(MessageProvider.GetContent("Tháng không hợp lệ"));
 
+            int year = request.Year ?? DateTime.Now.Year;
+
+            // 2. Lấy thông tin Manager/User
             var manager = await GetEmployee(managerId);
-            if (manager == null)
-                throw new Exception("Không tìm thấy nhân viên.");
-            bool isAdmin = manager.User.Roles.Any(r => r.Name == "Admin");
+            if (manager == null) throw new Exception("Không tìm thấy nhân viên.");
 
-            var query = _context.EmployeeSummaryWorkUnits.Where(s => s.Year == year).AsQueryable();
+            bool isAdmin = manager.User.Roles.Any(r => r.Name == "Admin");
+            bool isManager = manager.User.Roles.Any(r => r.Name == "Manager");
+
+            // 3. Bắt đầu Query (Chưa execute SQL)
+            var query = _context.EmployeeSummaryWorkUnits.AsNoTracking() // Tối ưu hiệu năng đọc
+                                .Where(s => s.Year == year);
+
+            // -- Quyền hạn --
             if (!isAdmin)
             {
+                if (!isManager) throw new Exception(MessageProvider.GetContent("Access Denied"));
                 query = query.Where(s => s.DeptId == manager.DeptId);
             }
 
-            if (month != null)
+            // -- Filter: Tháng --
+            if (request.Month.HasValue)
             {
-                if (1 <= month && month <= 12)
-                {
-                    query = query.Where(s => s.Month == month.Value);
-                }
-                else
-                {
-                    throw new Exception(MessageProvider.GetContent(""));
-                }
+                query = query.Where(s => s.Month == request.Month.Value);
             }
 
-            var summaries = await query.Include(s => s.Emp)
-                                            .ThenInclude(e => e.Dept)
-                                        .Include(s => s.CheckedBy)
-                                        .ToListAsync();
-            var dtoList = summaries.Select(s => new EmployeeSummaryDto
+            // -- Filter: Tìm theo Mã nhân viên (EmpNo) --
+            if (!string.IsNullOrEmpty(request.KeywordEmpNo))
             {
-                Id = s.Id,
-                EmpId = s.EmpId,
-                EmpFullName = $"{s.Emp.FirstName} {s.Emp.LastName}",
-                DeptId = s.Emp.DeptId ?? 0,
-                DeptName = s.Emp.Dept?.Name,
-                DeptAbbreviation = s.Emp.Dept?.Abbreviation,
-                Year = s.Year,
-                Month = s.Month,
-                TotalWorkUnits = s.TotalWorkUnits,
-                AcceptedByManagerName = s.CheckedBy != null ? $"{s.CheckedBy.FirstName} {s.CheckedBy.LastName}" : null,
-                AcceptedByManager = s.AcceptedByManager,
-                AcceptedByDirector = s.AcceptedByDirector,
-                IsLocked = s.isLocked
-            }).ToList();
+                query = query.Where(s => s.Emp.EmpNo.Contains(request.KeywordEmpNo));
+            }
 
+            // -- Filter: Tìm theo Tên nhân viên --
+            if (!string.IsNullOrEmpty(request.KeywordName))
+            {
+                // Tìm gần đúng trong FirstName hoặc LastName
+                // Lưu ý: Tùy database collation mà có thể cần xử lý chữ hoa/thường
+                query = query.Where(s => s.Emp.FirstName.Contains(request.KeywordName)
+                                      || s.Emp.LastName.Contains(request.KeywordName));
+            }
+
+            // 4. Đếm tổng số bản ghi (Để tính tổng số trang)
+            var totalRecords = await query.CountAsync();
+
+            // 5. Query lấy dữ liệu & Phân trang
+            // Lưu ý: Cần OrderBy trước khi Skip/Take
+            var dtoList = await query
+                .OrderByDescending(s => s.Month) // Sắp xếp, ví dụ theo tháng hoặc EmpNo
+                .ThenBy(s => s.Emp.EmpNo)
+                .Skip((request.PageIndex - 1) * request.PageSize) // Bỏ qua trang trước
+                .Take(request.PageSize)                           // Lấy số lượng cần
+                .Select(s => new EmployeeSummaryDto // Map trực tiếp để tối ưu SQL
+                {
+                    Id = s.Id,
+                    EmpId = s.EmpId,
+                    EmpNo = s.Emp.EmpNo,
+                    EmpFullName = s.Emp.FirstName + " " + s.Emp.LastName, // Concatenation
+                    DeptId = s.Emp.DeptId ?? 0,
+                    DeptName = s.Emp.Dept != null ? s.Emp.Dept.Name : null,
+                    DeptAbbreviation = s.Emp.Dept != null ? s.Emp.Dept.Abbreviation : null,
+                    Year = s.Year,
+                    Month = s.Month,
+                    TotalWorkUnits = s.TotalWorkUnits,
+                    AcceptedByManagerName = s.CheckedBy != null ? s.CheckedBy.FirstName + " " + s.CheckedBy.LastName : null,
+                    AcceptedByManager = s.AcceptedByManager,
+                    AcceptedByDirector = s.AcceptedByDirector,
+                    IsLocked = s.isLocked,
+                    IsSubmitted = s.isSubmitted
+                })
+                .ToListAsync();
+
+            // 6. Trả về kết quả
             return new GetAllSummaryResponseDto
             {
                 IsAdmin = isAdmin,
                 DeptId = manager.DeptId,
                 DeptName = manager.Dept?.Name,
+
+                // Metadata phân trang
+                TotalRecords = totalRecords,
+                PageIndex = request.PageIndex,
+                PageSize = request.PageSize,
+
                 Summaries = dtoList
             };
-
         }
-        public async Task<OperationResult> ApproveEmpSummary(Guid managerId, int summaryId, bool isApprove)
+        public async Task<OperationResult> ApproveEmpSummary(Guid empId, int summaryId, bool isApprove)
         {
-            if (managerId != adminId)
+            var emp = await GetEmployee(empId);
+            if (emp == null)
             {
-                var manager = await GetEmployee(managerId);
-                if (manager == null)
+                throw new Exception(MessageProvider.GetContent(""));
+            }
+            var isAdmin = emp.User.Roles.Select(r => r.Name).Contains("Admin");
+            var isManager = emp.User.Roles.Select(r => r.Name).Contains("Manager");
+            // Manager không thể approve/unapprove nếu summary đã được gửi (isSubmitted) hoặc đã lock
+            if (!isAdmin)
+            {
+                if(!isManager)
                 {
-                    throw new Exception(MessageProvider.GetContent(""));
+                    return new OperationResult()
+                    {
+                        Success = false,
+                        Message = ""
+                    };
                 }
                 var summary1 = await _context.EmployeeSummaryWorkUnits
                                 .FirstOrDefaultAsync(s => s.Id == summaryId
-                                        && s.DeptId == manager.DeptId.Value
+                                        && s.DeptId == emp.DeptId.Value
                                         && s.isLocked == false
                                     );
                 if (summary1 == null)
@@ -151,8 +202,18 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                         Message = ""
                     };
                 }
+
+                if (summary1.isSubmitted)
+                {
+                    return new OperationResult()
+                    {
+                        Success = false,
+                        Message = ""
+                    };
+                }
+
                 summary1.AcceptedByManager = isApprove;
-                summary1.CheckedById = manager.EmpId;
+                summary1.CheckedById = emp.EmpId;
                 await _context.SaveChangesAsync();
                 return new OperationResult()
                 {
@@ -160,11 +221,21 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     Message = ""
                 };
             }
+
+            // Admin path: vẫn không cho thay đổi nếu isLocked hoặc isSubmitted
             var summary = await _context.EmployeeSummaryWorkUnits
                             .FirstOrDefaultAsync(s => s.Id == summaryId
                                     && s.isLocked == false
                                 );
             if (summary == null)
+            {
+                return new OperationResult()
+                {
+                    Success = false,
+                    Message = ""
+                };
+            }
+            if (summary.isSubmitted)
             {
                 return new OperationResult()
                 {
@@ -186,21 +257,44 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             int year = inputYear ?? DateTime.Now.Year;
 
             var manager = await GetEmployee(managerId);
-
-            var query = _context.EmployeeSummaryWorkUnits.Where(s => s.Year == year && s.Month == month && s.AcceptedByManager);
-
-            var managerDeptId = manager?.DeptId;
-            if (managerId == adminId)
+            //Manager mới đc gửi
+            if (!manager.User.Roles.Select(r => r.Name).Contains("Manager"))
             {
                 return new OperationResult { Success = false, Message = "" };
             }
+            //Manager k có phòng ban?????
+            var managerDeptId = manager?.DeptId;
             if (managerDeptId == null) return new OperationResult { Success = false, Message = "" };
-            query = query.Where(s => s.DeptId == managerDeptId);
+            //Lấy tất cả bản ghi đã đc approve trong phòng ban
+            var toSend = await _context.EmployeeSummaryWorkUnits
+                    .Where(s => s.Year == year
+                             && s.Month == month
+                             && s.DeptId == managerDeptId
+                             && s.AcceptedByManager)
+                    .ToListAsync();
 
-            float totalWU = await query.SumAsync(s => s.TotalWorkUnits);
-
+            var empInDept = await _context.EmployeeSummaryWorkUnits
+                    .Where(s => s.Year == year
+                             && s.Month == month
+                             && s.DeptId == managerDeptId)
+                    .ToListAsync();
+            //Reset trạng thái cho tất cả Emp trừ những bản ghi đã lock
+            foreach (var item in empInDept)
+            {
+                if (item.isLocked) continue;
+                item.isSubmitted = false;
+                _context.EmployeeSummaryWorkUnits.Update(item);
+            }
+            //Chỉ những bản ghi được approve mới đc gửi
+            foreach (var item in toSend)
+            {
+                item.isSubmitted = true;
+                _context.EmployeeSummaryWorkUnits.Update(item);
+            }
+            //Tổng công của phòng ban đã được gửi
+            float totalWU = toSend.Sum(s => s.TotalWorkUnits);
             var deptSummary = await _context.DepartmentSummaryWorkUnits
-                .FirstOrDefaultAsync(d => d.Month == month && d.Year == year && d.DeptId == manager.DeptId);
+                                                .FirstOrDefaultAsync(d => d.Month == month && d.Year == year && d.DeptId == manager.DeptId);
             if (deptSummary != null)
             {
                 deptSummary.TotalWorkUnits = totalWU;
@@ -217,9 +311,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     TotalWorkUnits = totalWU,
                     AcceptedByDirector = false
                 };
-
                 _context.DepartmentSummaryWorkUnits.Add(raw);
-
             }
             await _context.SaveChangesAsync();
             return new OperationResult { Success = true, Message = "" };
