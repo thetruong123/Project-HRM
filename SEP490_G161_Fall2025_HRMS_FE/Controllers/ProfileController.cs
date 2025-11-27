@@ -1,19 +1,22 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS_FE.Dtos;
+using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
-using System.Security.Claims;
 
 namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 {
     public class ProfileController : Controller
     {
         private readonly IHttpClientFactory _httpClientFactory;
-
-        public ProfileController(IHttpClientFactory httpClientFactory)
+        private readonly ILogger<ProfileController> _logger;
+        public ProfileController(IHttpClientFactory httpClientFactory, ILogger<ProfileController> logger)
         {
             _httpClientFactory = httpClientFactory;
+            _logger = logger;
         }
 
         // =============================
@@ -40,9 +43,9 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         // =============================
         // GET /profile/myprofile
         // =============================
+        [HttpGet]
         public async Task<IActionResult> MyProfile()
         {
-            // Lấy EmpId từ claim
             var empIdStr = User.FindFirst("EmpId")?.Value;
             if (string.IsNullOrEmpty(empIdStr))
             {
@@ -50,7 +53,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 return RedirectToAction("Login", "Auth");
             }
 
-            EmployeeDto employee = null;
+            EmployeeDetailsDto employee = null;
 
             try
             {
@@ -66,7 +69,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 if (response.IsSuccessStatusCode)
                 {
                     var json = await response.Content.ReadAsStringAsync();
-                    employee = JsonSerializer.Deserialize<EmployeeDto>(json,
+                    employee = JsonSerializer.Deserialize<EmployeeDetailsDto>(json,
                         new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
                 }
                 else
@@ -81,11 +84,11 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             return View(employee);
         }
-
-        // =============================
-        // GET: /Profile/ProfileRequest
-        // =============================
-        [HttpGet]
+ 
+// =============================
+// GET: /Profile/ProfileRequest
+// =============================
+[HttpGet]
         public IActionResult ProfileRequest()
         {
             return View(new EmployeeProfileRawCreateDto());
@@ -157,14 +160,219 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                         message = msg.GetString();
 
                     TempData["Error"] = message;
-                    return RedirectToAction("MyProfile");
+                    return RedirectToAction("MyProfileRequest");
+                    
                 }
             }
             catch (Exception ex)
             {
                 TempData["Error"] = "Lỗi FE: " + ex.Message;
-                return RedirectToAction("MyProfile");
+                return RedirectToAction("MyProfileRequest");
             }
         }
+
+
+        [HttpGet]
+        public async Task<IActionResult> MyProfileRequest()
+        {
+            try
+            {
+                var empIdStr = User.FindFirst("EmpId")?.Value; 
+                if (string.IsNullOrEmpty(empIdStr))
+                {
+                    TempData["Error"] = "Phiên đăng nhập đã hết hạn.";
+                    return RedirectToAction("Login", "Auth");
+                }
+
+                var client = GetAuthorizedClient();
+                
+                var response = await client.GetAsync($"api/EmployeesProfileRaw/my-profile-request?empId={empIdStr}");
+
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    TempData["Error"] = "Không thể tải danh sách yêu cầu.";
+                    return View(new List<MyProfileRawDto>());
+                }
+
+                var json = await response.Content.ReadAsStringAsync();
+
+                // Log JSON ra terminal để debug
+                _logger.LogInformation("JSON trả về từ API: {Json}", json);
+
+                // Deserialize JSON thành List<MyProfileRawDto>
+                var myProfileRequests = JsonSerializer.Deserialize<List<MyProfileRawDto>>(json,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+                    ?? new List<MyProfileRawDto>();
+
+                // Log số lượng object nhận được
+                _logger.LogInformation("Số lượng yêu cầu nhận được: {Count}", myProfileRequests.Count);
+
+                return View(myProfileRequests);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Lỗi FE khi gọi MyProfileRequest");
+                TempData["Error"] = "Lỗi FE: " + ex.Message;
+                return View(new List<MyProfileRawDto>());
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> MyRequestDetail(int id)
+        {
+            try
+            {
+                var client = GetAuthorizedClient();
+                var response = await client.GetAsync($"api/EmployeesProfileRaw/{id}");
+
+                if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                {
+                    TempData["Error"] = "Phiên đăng nhập đã hết hạn.";
+                    return RedirectToAction("Login", "Auth");
+                }
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    TempData["Error"] = "Không thể tải chi tiết yêu cầu.";
+                    return RedirectToAction("MyProfileRequest");
+                }
+
+                var json = await response.Content.ReadAsStringAsync();
+
+                var dto = JsonSerializer.Deserialize<MyProfileRawDto>(json,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+                if (dto == null)
+                {
+                    TempData["Error"] = "Không tìm thấy yêu cầu.";
+                    return RedirectToAction("MyProfileRequest");
+                }
+
+                return View(dto);
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = "Lỗi FE: " + ex.Message;
+                return RedirectToAction("MyProfileRequest");
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> EditProfileRequest(int id)
+        {
+            try
+            {
+                var client = GetAuthorizedClient();
+                var response = await client.GetAsync($"api/EmployeesProfileRaw/{id}");
+
+                if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                {
+                    TempData["Error"] = "Phiên đăng nhập đã hết hạn.";
+                    return RedirectToAction("Login", "Auth");
+                }
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    TempData["Error"] = "Không thể tải dữ liệu yêu cầu.";
+                    return RedirectToAction("MyProfileRequest");
+                }
+
+                var json = await response.Content.ReadAsStringAsync();
+                var dto = JsonSerializer.Deserialize<MyProfileRawDto>(
+                    json,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                );
+
+                if (dto == null)
+                {
+                    TempData["Error"] = "Không tìm thấy yêu cầu.";
+                    return RedirectToAction("MyProfileRequest");
+                }
+
+                // Chỉ được sửa khi trạng thái Pending
+                if (dto.Status != "Pending")
+                {
+                    TempData["Error"] = "Chỉ có thể chỉnh sửa yêu cầu đang chờ duyệt.";
+                    return RedirectToAction("MyProfileRequest");
+                }
+
+                return View(dto);
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = "Lỗi FE: " + ex.Message;
+                return RedirectToAction("MyProfileRequest");
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> EditProfileRequest(MyProfileRawDto dto)
+        {
+            try
+            {
+                // Chỉ kiểm tra phiên đăng nhập, không cần gán EmpId
+                var empIdStr = User.FindFirst("EmpId")?.Value;
+                if (string.IsNullOrEmpty(empIdStr))
+                {
+                    TempData["Error"] = "Phiên đăng nhập hết hạn.";
+                    return RedirectToAction("Login", "Auth");
+                }
+
+                // Xử lý Dob string -> DateOnly
+                var dobString = Request.Form["Dob"];
+                if (!string.IsNullOrEmpty(dobString))
+                {
+                    if (DateOnly.TryParse(dobString, out var dob))
+                        dto.Dob = dob;
+                    else
+                    {
+                        TempData["Error"] = "Ngày sinh không hợp lệ.";
+                        return View(dto);
+                    }
+                }
+
+                var client = GetAuthorizedClient();
+                var jsonContent = new StringContent(
+                    JsonSerializer.Serialize(dto),
+                    Encoding.UTF8,
+                    "application/json"
+                );
+
+                // CHỈ UPDATE THEO ID, KHÔNG GỬI EMPID
+                var response = await client.PutAsync(
+                    $"api/EmployeesProfileRaw/update/{dto.Id}",
+                    jsonContent
+                );
+
+                var json = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    TempData["Success"] = "Cập nhật yêu cầu thành công!";
+                    return RedirectToAction("MyRequestDetail", new { id = dto.Id });
+                }
+                else
+                {
+                    var doc = JsonDocument.Parse(json);
+                    string message = doc.RootElement.TryGetProperty("message", out var msg)
+                                    ? msg.GetString()
+                                    : "API trả về lỗi.";
+
+                    TempData["Error"] = message;
+                    return View(dto);
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = "Lỗi FE: " + ex.Message;
+                return View(dto);
+            }
+        }
+
+
+
     }
+
 }
+

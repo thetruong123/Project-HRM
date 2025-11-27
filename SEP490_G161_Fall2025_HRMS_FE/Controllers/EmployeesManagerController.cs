@@ -268,7 +268,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 Deptname = apiEmp.DeptId != null
                             ? allDepartments.FirstOrDefault(d => d.DeptID == apiEmp.DeptId)?.Name ?? "Chưa có"
                             : "Chưa có",
-                Position = apiEmp.Position
+                Position = apiEmp.Position,
+                Certifications = apiEmp.Certifications
             };
 
             ViewBag.AllDepartments = allDepartments;

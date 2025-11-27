@@ -1,4 +1,9 @@
-﻿
+﻿@{
+    var roles = User.Claims
+                            .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
+                            .Select(c => c.Value)
+                            .Distinct();
+}
 <!doctype html>
 <html lang="vi">
 <head>
@@ -156,11 +161,32 @@
                     </a>
                 </li>
 
-                <li>
+@*                 <li>
                     <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Attendance" ? "active" : "")">
                         <i class="fa fa-calendar-check me-2"></i> Chấm công
                     </a>
+                </li> *@
+                @if (roles.Contains("Director") || roles.Contains("Admin"))
+                {
+                    <li>
+                        <a asp-controller="Attendance" asp-action="Summary"
+                           class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Attendance" &&
+                                                                                                                                 ViewContext.RouteData.Values["action"]?.ToString() == "Summary" ? "active" : "")">
+                        <i class="fa fa-chart-bar me-2"></i> Tổng hợp Công Nhân viên
+                    </a>
                 </li>
+                                }
+                @if(roles.Contains("Director") || roles.Contains("Admin"))
+                {
+                    <li>
+                        <a asp-controller="Attendance" asp-action="DeptSummary"
+                           class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Attendance" &&
+                                                                           ViewContext.RouteData.Values["action"]?.ToString() == "DeptSummary" ? "active" : "")">
+                        <i class="fa fa-chart-bar me-2"></i> Tổng hợp Công phòng ban
+                    </a>
+                </li>
+                }
+
                 <li>
                     <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Salary" ? "active" : "")">
                         <i class="fa fa-money-bill-wave me-2"></i> Bảng lương

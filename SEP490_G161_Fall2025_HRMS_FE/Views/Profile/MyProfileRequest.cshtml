@@ -1,0 +1,154 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.MyProfileRawDto>
+
+@{
+    ViewBag.Title = "Yêu cầu cập nhật hồ sơ của tôi";
+    Layout = "_Layout_Employee";
+}
+
+<section class="py-4">
+    <div class="container">
+
+        <h2 class="fw-bold mb-4">📋 Yêu cầu cập nhật hồ sơ của tôi</h2>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success">@TempData["Success"]</div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger">@TempData["Error"]</div>
+        }
+
+        <!-- Filters -->
+        <div class="row mb-3 g-2">
+            <div class="col-md-3">
+                <select id="statusFilter" class="form-select">
+                    <option value="All">Tất cả trạng thái</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input type="date" id="fromDate" class="form-control" placeholder="Từ ngày" />
+            </div>
+            <div class="col-md-3">
+                <input type="date" id="toDate" class="form-control" placeholder="Đến ngày" />
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-primary w-100" id="filterBtn">Lọc</button>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+
+                <table class="table table-bordered table-hover" id="requestTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã nhân viên</th>
+                            <th>Ngày gửi</th>
+                            <th>Trạng thái</th>
+                            <th>Nhận xét</th>
+                            <th>Hành động</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr class="no-data">
+                                <td colspan="5" class="text-center text-muted py-4">
+                                    Bạn chưa gửi yêu cầu nào.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var req in Model)
+                            {
+                                <tr data-status="@req.Status" data-date="@req.CreatedAt.ToString("yyyy-MM-dd")">
+                                    <td>@req.EmployeeNo</td>
+                                    <td>@req.CreatedAt.ToString("dd/MM/yyyy")</td>
+                                    <td>
+                                        @switch (req.Status)
+                                        {
+                                            case "Pending":
+                                                <span class="badge bg-warning text-dark">Pending</span>
+                                                ;
+                                                break;
+                                            case "Approved":
+                                                <span class="badge bg-success">Approved</span>
+                                                ;
+                                                break;
+                                            case "Rejected":
+                                                <span class="badge bg-danger">Rejected</span>
+                                                ;
+                                                break;
+                                            default:
+                                                <span class="badge bg-secondary">@req.Status</span>
+                                                ;
+                                                break;
+                                        }
+                                    </td>
+                                    <td>@req.ReviewComment</td>
+                                    <td class="text-end">
+                                        <a class="btn btn-sm btn-primary"
+                                           href="/Profile/MyRequestDetail/@req.Id">
+                                            Xem chi tiết
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+
+                </table>
+
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<script>
+    document.getElementById('filterBtn').addEventListener('click', function () {
+        const statusFilter = document.getElementById('statusFilter').value;
+        const fromDate = document.getElementById('fromDate').value;
+        const toDate = document.getElementById('toDate').value;
+
+        const rows = document.querySelectorAll('#requestTable tbody tr[data-status]');
+
+        let hasVisible = false;
+
+        rows.forEach(row => {
+            const rowStatus = row.getAttribute('data-status');
+            const rowDate = row.getAttribute('data-date');
+
+            let show = true;
+
+            // Filter trạng thái
+            if (statusFilter !== 'All' && rowStatus !== statusFilter) show = false;
+
+            // Filter từ ngày
+            if (fromDate && rowDate < fromDate) show = false;
+
+            // Filter đến ngày
+            if (toDate && rowDate > toDate) show = false;
+
+            row.style.display = show ? '' : 'none';
+            if (show) hasVisible = true;
+        });
+
+        // Xử lý hiển thị thông báo nếu không có dữ liệu
+        document.querySelectorAll('.no-data').forEach(nd => nd.remove());
+
+        if (!hasVisible) {
+            const tbody = document.querySelector('#requestTable tbody');
+            const tr = document.createElement('tr');
+            tr.classList.add('no-data');
+            tr.innerHTML = `<td colspan="5" class="text-center text-muted py-4">Không có dữ liệu phù hợp.</td>`;
+            tbody.appendChild(tr);
+        }
+    });
+</script>

@@ -10,6 +10,7 @@ namespace SEP490_G161_Fall2025_HRMS.Models
         public int Month { get; set; }
         public float TotalWorkUnits { get; set; }
         public bool AcceptedByDirector { get; set; } = false;
+        public bool IsLocked { get; set; } = false;
 
         public virtual Department Dept { get; set; }
     }

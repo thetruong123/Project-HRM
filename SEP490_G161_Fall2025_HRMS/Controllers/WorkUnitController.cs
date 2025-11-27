@@ -30,11 +30,11 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
         [Authorize]
         [HttpGet("get-all-summary")]
-        public async Task<IActionResult> GetAllSummary( int? month,int? year)
+        public async Task<IActionResult> GetAllSummary([FromQuery] GetSummaryRequestDto request)
         {
-            var empId =  GetEmpId();
-
-            var result = await _service.GetAllSummary(empId, month, year);
+            var empId = GetEmpId();
+            // Gọi service với DTO mới
+            var result = await _service.GetAllSummary(empId, request);
             return Ok(result);
         }
         [Authorize]
@@ -69,6 +69,15 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         {
             var empId =  GetEmpId();
             var result = await _deptService.ApproveDeptSummary(empId, deptSumId, isAprove);
+            return Ok(result);
+        }
+
+        [Authorize]
+        [HttpPost("lock-dept-summary")]
+        public async Task<IActionResult> LockDeptSummary([FromForm] int deptSumId, [FromForm] bool isLock)
+        {
+            var empId =  GetEmpId();
+            var result = await _deptService.LockDeptSummary(empId, deptSumId, isLock);
             return Ok(result);
         }
         //========= Private Methods =============//

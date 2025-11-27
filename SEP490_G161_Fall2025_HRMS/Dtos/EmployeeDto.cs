@@ -104,6 +104,7 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         public string Email { get; set; }
         public List<string> Roles { get; set; }
         public List<string> Groups { get; set; }
+        public List<EmployeeCertificationDtos> Certifications { get; set; } = new List<EmployeeCertificationDtos>();
 
     }
 }
