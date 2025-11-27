@@ -504,6 +504,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<string>("Status")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("TargetCertificationId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -516,6 +519,8 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.HasIndex("EmpId");
 
                     b.HasIndex("ReviewerId");
+
+                    b.HasIndex("TargetCertificationId");
 
                     b.ToTable("EmployeeCertificationRaws");
                 });
@@ -1444,9 +1449,15 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasForeignKey("ReviewerId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.EmployeeCertification", "TargetCertification")
+                        .WithMany()
+                        .HasForeignKey("TargetCertificationId");
+
                     b.Navigation("Emp");
 
                     b.Navigation("Reviewer");
+
+                    b.Navigation("TargetCertification");
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.EmployeeProfileRaw", b =>

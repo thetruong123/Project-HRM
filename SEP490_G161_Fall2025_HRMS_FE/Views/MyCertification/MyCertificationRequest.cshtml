@@ -1,0 +1,149 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeCertificationRawResponseDto>
+
+@{
+    ViewData["Title"] = "Yêu cầu chứng chỉ của tôi";
+    Layout = "_Layout_Employee";
+}
+
+<section class="py-5 bg-light">
+    <div class="container">
+
+        <!-- Header -->
+        <div class="row justify-content-center mb-5">
+            <div class="col-md-8 text-center">
+                <h2 class="fw-bold">📜 Yêu cầu chứng chỉ của tôi</h2>
+                <p class="text-muted">
+                    Xem danh sách các chứng chỉ bạn đã gửi yêu cầu, trạng thái duyệt và thông tin reviewer.
+                </p>
+            </div>
+        </div>
+
+        <div class="timeline">
+            @if (!Model.Any())
+            {
+                <div class="alert alert-info text-center">
+                    Bạn chưa gửi yêu cầu chứng chỉ nào.
+                </div>
+            }
+            else
+            {
+                var ordered = Model.OrderByDescending(x => x.CreatedAt).ToList();
+                for (int i = 0; i < ordered.Count; i++)
+                {
+                    var item = ordered[i];
+                    <div class="timeline-item d-flex mb-5">
+                        <div class="timeline-marker d-flex flex-column align-items-center me-3">
+                            <div class="timeline-dot bg-primary mb-2"></div>
+                            <span class="timeline-date text-muted">@item.CreatedAt.ToString("dd/MM/yyyy")</span>
+                        </div>
+                        <div class="timeline-content flex-grow-1 p-4 shadow-sm rounded-4 bg-white">
+                            <h5 class="fw-bold">@item.CertificationName</h5>
+                            <div class="row">
+                                <div class="col-md-6 mb-2">
+                                    <p class="mb-1"><strong>Loại:</strong> @item.Type</p>
+                                    <p class="mb-1"><strong>Tổ chức cấp:</strong> @item.IssuingOrganization</p>
+                                    <p class="mb-1"><strong>Ngày cấp:</strong> @item.IssueDate.ToString("dd/MM/yyyy")</p>
+                                    <p class="mb-1"><strong>Hạn:</strong> @(item.ExpirationDate?.ToString("dd/MM/yyyy") ?? "-")</p>
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <p class="mb-1">
+                                        <strong>Yêu cầu:</strong>
+                                        @if (item.Action == "Update")
+                                        {
+                                            <span class="badge bg-warning text-dark">Cập nhật</span>
+                                        }
+                                        else if (item.Action == "Create")
+                                        {
+                                            <span class="badge bg-success">Tạo mới</span>
+                                        }
+                                        else if (item.Action == "Delete")
+                                        {
+                                            <span class="badge bg-danger">Xoá</span>
+                                        }
+                                    </p>
+                                    <p class="mb-1">
+                                        <strong>Trạng thái:</strong>
+                                        @if (item.Status == "Pending")
+                                        {
+                                            <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                                        }
+                                        else if (item.Status == "Approved")
+                                        {
+                                            <span class="badge bg-success">Đã duyệt</span>
+                                        }
+                                        else if (item.Status == "Rejected")
+                                        {
+                                            <span class="badge bg-danger">Bị từ chối</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">N/A</span>
+                                        }
+                                    </p>
+                                    <p class="mb-2"><strong>Reviewer:</strong> @(item.ReviewerName ?? "-")</p>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2 mt-2">
+                                <a class="btn btn-sm btn-primary" href="@Url.Action("CertificationRequestDetail", "Profile", new { id = item.Id })">Xem</a>
+                                @if (item.Status == "Pending")
+                                {
+                                    <a class="btn btn-sm btn-warning text-white" href="@Url.Action("EditCertificationRequest", "Profile", new { id = item.Id })">Sửa</a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+
+    </div>
+</section>
+
+<style>
+    .timeline {
+        position: relative;
+        margin-left: 40px;
+    }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 32px;
+            width: 4px;
+            background: #0d6efd;
+            border-radius: 2px;
+        }
+
+    .timeline-item {
+        display: flex;
+        align-items: flex-start;
+        position: relative;
+    }
+
+    .timeline-marker {
+        width: 60px;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .timeline-dot {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background-color: #0d6efd;
+        border: 3px solid white;
+    }
+
+    .timeline-date {
+        font-size: 0.8rem;
+    }
+
+    .timeline-content {
+        position: relative;
+        flex-grow: 1;
+    }
+</style>

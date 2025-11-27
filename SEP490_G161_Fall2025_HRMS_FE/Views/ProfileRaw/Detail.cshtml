@@ -19,6 +19,10 @@
             <h5 class="fw-bold mb-3">👤 Nhân viên yêu cầu</h5>
             <table class="table table-bordered">
                 <tr>
+                    <th>Mã nhân viên</th>
+                    <td>@Model.EmployeeNo</td>
+                </tr>
+                <tr>
                     <th>Họ tên</th>
                     <td>@Model.LastName @Model.FirstName</td>
                 </tr>
@@ -34,11 +38,11 @@
             <table class="table table-striped">
                 <tr>
                     <th>Họ</th>
-                    <td>@Model.FirstName</td>
+                    <td>@Model.LastName</td>
                 </tr>
                 <tr>
                     <th>Tên</th>
-                    <td>@Model.LastName</td>
+                    <td>@Model.FirstName</td>
                 </tr>
                 <tr>
                     <th>Ngày sinh</th>

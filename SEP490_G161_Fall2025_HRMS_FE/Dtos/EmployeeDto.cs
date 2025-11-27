@@ -25,6 +25,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
         public string FullName => $"{LastName} {FirstName}";
         public string? DepartmentName { get; set; }
         public string? PhotoUrl { get; set; }
+        public List<EmployeeCertificationDtos> Certifications { get; set; } = new();
     }
     public class EmployeeCreateDto
     {
@@ -37,6 +38,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
         public DateOnly Dob { get; set; }
         public DateOnly HireDate { get; set; }
         public string? CitizenIdNumber { get; set; }
+
+
 
     }
 
@@ -56,15 +59,18 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
         public string Status { get; set; }
         public int? DeptId { get; set; }
 
-        public Guid? ManagerId { get; }
+        public Guid? ManagerId { get; set; } // cần có setter
         public string FullName => $"{LastName} {FirstName}";
         public string DepartmentName { get; set; }
         public string PhotoUrl { get; set; }
         public string Email { get; set; }
-        public List<string> Roles { get; set; }
-        public List<string> Groups { get; set; }
+        public List<string> Roles { get; set; } = new();
+        public List<string> Groups { get; set; } = new();
+
+        // Thêm danh sách chứng chỉ
+        public List<EmployeeCertificationDtos> Certifications { get; set; } = new();
     }
-        public class EmployeeUpdateDto
+    public class EmployeeUpdateDto
         {
             [Required]
             public Guid Id { get; set; }  // ID của nhân viên để update
@@ -115,6 +121,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
         public string? Deptname { get; set; }
 
         public string? Position { get; set; }
+
+        public List<EmployeeCertificationDtos> Certifications { get; set; } = new();
 
     }
 }

@@ -101,7 +101,19 @@
                                            class="btn btn-sm btn-info text-white">
                                             <i class="bi bi-eye">Chi tiết</i></a>
 
-                                        
+                                        <button class="btn btn-sm btn-primary btn-face"
+                                                data-emp-id="@emp.EmpId"
+                                                data-emp-name="@emp.FullName"
+                                                data-emp-no="@emp.EmpNo">
+                                            <i class="bi bi-person-bounding-box"></i> Khuôn mặt
+                                        </button>
+
+                                        <a href="@Url.Action("Index", "EmployeeCertification", new { empId = emp.EmpId })"
+                                           class="btn btn-sm btn-secondary">
+                                            <i class="bi bi-award"></i> Chứng chỉ/bằng cấp
+                                        </a>
+
+
                                     </div>
                                 </td>
                             </tr>
@@ -203,6 +215,36 @@
     </div>
 </div>
 
+<!-- ====================== MODAL ĐĂNG KÝ KHUÔN MẶT ====================== -->
+
+<div class="modal fade" id="faceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4">
+
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Đăng ký khuôn mặt</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <p>Nhân viên:</p>
+                <h5 id="faceEmpName" class="fw-bold"></h5>
+                <div class="mb-3 mt-3">
+                    <label class="form-label">Chọn ảnh khuôn mặt</label>
+                    <input type="file" id="faceImageInput" accept=".png,.jpg,.jpeg" class="form-control" />
+                </div>
+                <div id="faceResponse" class="text-info fst-italic"></div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button class="btn btn-primary" id="btnSubmitFace">Gửi</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
 
 
 @section Scripts {
@@ -295,6 +337,72 @@
         document.getElementById("btnConfirmDelete").addEventListener("click", () => {
             if (selectedDeleteForm) selectedDeleteForm.submit();
         });
+                // ------------------------- MODAL ĐĂNG KÝ KHUÔN MẶT -------------------------
+        const faceModal = new bootstrap.Modal(document.getElementById("faceModal"));
+        let selectedEmpId = null;
+        let selectedEmpNo = null;
+
+        document.querySelectorAll(".btn-face").forEach(btn => {
+            btn.addEventListener("click", () => {
+                selectedEmpId = btn.dataset.empId;
+                selectedEmpNo = btn.dataset.empNo;
+
+                document.getElementById("faceEmpName").innerText = btn.dataset.empName;
+                document.getElementById("faceResponse").innerText = "";
+                document.getElementById("faceImageInput").value = "";
+
+                faceModal.show();
+            });
+        });
+
+               document.getElementById("btnSubmitFace").addEventListener("click", async () => {
+
+            const fileInput = document.getElementById("faceImageInput");
+
+            if (!fileInput.files.length) {
+                alert("Vui lòng chọn ảnh khuôn mặt.");
+                return;
+            }
+
+            let btn = document.getElementById("btnSubmitFace");
+            btn.disabled = true;
+            btn.textContent = "Đang xử lý...";
+
+            const formData = new FormData();
+            formData.append("EmpNo", selectedEmpNo);          // mã NV
+            formData.append("Image", fileInput.files[0]);     // ảnh NV (SỬA ĐÚNG)
+
+            try {
+                const res = await fetch("https://localhost:7193/api/Face/register", {
+                    method: "POST",
+                    body: formData,
+                    credentials: "include"
+                });
+
+                       if (res.ok) {
+            const result = await res.json();
+
+            // Lưu message vào sessionStorage để show sau khi reload
+            sessionStorage.setItem("FaceRegisterMessage", result.message || "Đăng ký thành công!");
+
+            // Reload trang
+            window.location.reload();
+            return;
+                    }
+                     else {
+                    const err = await res.json();
+                    document.getElementById("faceResponse").innerText =
+                        err.message || "Đăng ký thất bại!";
+                }
+
+            } catch (e) {
+                document.getElementById("faceResponse").innerText = e.message;
+            }
+
+            btn.disabled = false;
+            btn.textContent = "Gửi";
+        });
+
 
     </script>
 }

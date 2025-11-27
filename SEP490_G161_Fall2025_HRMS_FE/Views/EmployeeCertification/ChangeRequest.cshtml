@@ -1,0 +1,333 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeCertificationRawResponseDto>
+@{
+    ViewData["Title"] = "Duyệt yêu cầu chứng chỉ";
+    Layout = "_Layout_Admin";
+}
+
+<style>
+    .hover-shadow {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+        .hover-shadow:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+    .cert-preview {
+        cursor: pointer;
+        border-radius: 0.5rem;
+        transition: transform 0.2s ease;
+    }
+
+        .cert-preview:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        }
+
+    .modal-content {
+        border-radius: 1rem;
+    }
+</style>
+
+<div class="container py-5">
+    <h3 class="fw-bold text-primary mb-4"><i class="bi bi-award-fill me-2"></i>Yêu cầu thay đổi chứng chỉ</h3>
+    <div class="d-flex gap-3 mb-3 flex-wrap align-items-center">
+        <div>
+            <label class="form-label mb-0">Trạng thái:</label>
+            <select id="statusFilter" class="form-select">
+                <option value="">Tất cả</option>
+                <option value="Pending">Pending</option>
+                <option value="Approved">Approved</option>
+                <option value="Rejected">Rejected</option>
+            </select>
+        </div>
+
+        <div>
+            <label class="form-label mb-0">Ngày tạo từ:</label>
+            <input type="date" id="dateFrom" class="form-control">
+        </div>
+
+        <div>
+            <label class="form-label mb-0">đến:</label>
+            <input type="date" id="dateTo" class="form-control">
+        </div>
+
+        <div class="align-self-end">
+            <button class="btn btn-primary" id="filterBtn">Lọc</button>
+            <button class="btn btn-secondary" id="resetFilterBtn">Reset</button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <thead class="table-primary">
+                <tr>
+                    <th>Nhân viên</th>
+                    <th>Chứng chỉ</th>
+                    <th>Loại</th>
+                    <th>Hiệu lực từ</th>
+                    <th>Hết hạn</th>
+                     <th>Đơn vị cấp</th>
+                    <th>Action</th>
+                    <th>Ngày tạo</th>
+                    <th>Ngày duyệt</th>
+                    <th>File</th>
+                    <th>Người duyệt</th>
+                    <th>Trạng thái</th>
+                    <td>Phản hồi</td>
+                    <th>Duyệt</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var req in Model)
+                    {
+                        <tr class="hover-shadow">
+                            <td>@req.EmployeeNo</td>
+                            <td>@req.CertificationName</td>
+                            <td>@req.Type</td>
+                            <td>@req.IssueDate.ToString("dd/MM/yyyy")</td>
+                            <td>@req.ExpirationDate?.ToString("dd/MM/yyyy")</td>
+                            <td>@req.IssuingOrganization</td>
+                            <td>@req.Action</td>
+                            <td>@req.CreatedAt.ToString("dd/MM/yyyy")</td>
+                            <td>@req.UpdatedAt?.ToString("dd/MM/yyyy")</td>
+                            <td class="text-center">
+                                @if (!string.IsNullOrEmpty(req.CredentialUrl))
+                                {
+                                    <span class="cert-preview text-primary"
+                                          data-url="@req.CredentialUrl"
+                                          data-name="@req.CertificationName">
+                                        <i class="bi bi-eye-fill"></i> Xem
+                                    </span>
+                                }
+                            </td>
+                            <td>@req.ReviewerName</td>
+                            <td>@req.ReviewComment</td>
+                            <td>@req.Status</td>
+                            <td>
+                                @if (req.Status == "Pending")
+                                {
+                                    <button class="btn btn-success btn-sm btn-review"
+                                            data-id="@req.Id" data-action="Approved">
+                                        Duyệt
+                                    </button>
+                                    <button class="btn btn-danger btn-sm btn-review"
+                                            data-id="@req.Id" data-action="Rejected">
+                                        Từ chối
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Đã @req.Status</span>
+                                }
+                            </td>
+
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">Chưa có yêu cầu nào</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Preview PDF/IMG -->
+<div class="modal fade" id="previewModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="previewTitle"></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0" style="height:80vh; overflow:auto;">
+                <canvas id="previewCanvas" style="width:100%; height:auto; display:none;"></canvas>
+                <iframe id="previewIframe" style="width:100%; height:100%; border:none; display:none;"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Review Comment -->
+<div class="modal fade" id="reviewModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 shadow-lg">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title">Duyệt yêu cầu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="reviewId" />
+                <input type="hidden" id="reviewAction" />
+
+                <!-- Textarea comment mặc định ẩn -->
+                <div class="mb-3" id="reviewCommentContainer" style="display:none;">
+                    <label class="form-label">Bình luận (bắt buộc khi từ chối)</label>
+                    <textarea id="reviewComment" class="form-control" rows="3"></textarea>
+                </div>
+
+                <button id="submitReviewBtn" class="btn btn-primary w-100">Gửi</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.9.179/pdf.min.js"></script>
+    <script>
+        // ================= PREVIEW =================
+        const previewModal = new bootstrap.Modal(document.getElementById("previewModal"));
+        const previewTitle = document.getElementById("previewTitle");
+        const canvas = document.getElementById("previewCanvas");
+        const iframe = document.getElementById("previewIframe");
+        const ctx = canvas.getContext("2d");
+
+        async function renderPDF(url) {
+            try {
+                const pdf = await pdfjsLib.getDocument(url).promise;
+                const page = await pdf.getPage(1);
+                const viewport = page.getViewport({ scale: 1.5 });
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: ctx, viewport }).promise;
+                canvas.style.display = "block";
+                iframe.style.display = "none";
+            } catch {
+                canvas.style.display = "block";
+                iframe.style.display = "none";
+                ctx.clearRect(0,0,canvas.width,canvas.height);
+                ctx.font = "20px Arial";
+                ctx.fillText("Không thể load PDF", 10, 50);
+            }
+        }
+
+        document.querySelectorAll(".cert-preview").forEach(el => {
+            el.addEventListener("click", () => {
+                const url = el.dataset.url;
+                const name = el.dataset.name;
+                previewTitle.innerText = name;
+                if(url.toLowerCase().endsWith(".pdf")) renderPDF(url);
+                else { iframe.src = url; iframe.style.display="block"; canvas.style.display="none"; }
+                previewModal.show();
+            });
+        });
+
+        // ================= REVIEW =================
+        let reviewId = null;
+        let reviewAction = null;
+
+        const reviewModalEl = document.getElementById("reviewModal");
+        const reviewModal = new bootstrap.Modal(reviewModalEl);
+        const submitBtn = document.getElementById("submitReviewBtn");
+
+        // 🔹 Lấy EmpId từ claim của Razor Page
+        const reviewerId = '@User.FindFirst("EmpId")?.Value';
+
+        document.querySelectorAll(".btn-review").forEach(btn => {
+            btn.addEventListener("click", () => {
+                reviewId = btn.dataset.id;
+                reviewAction = btn.dataset.action;
+
+                document.getElementById("reviewId").value = reviewId;
+                document.getElementById("reviewAction").value = reviewAction;
+                document.getElementById("reviewComment").value = "";
+
+                const commentContainer = document.getElementById("reviewCommentContainer");
+                commentContainer.style.display = reviewAction === "Rejected" ? "block" : "none";
+
+                reviewModal.show();
+            });
+        });
+
+        submitBtn.onclick = async () => {
+            const comment = document.getElementById("reviewComment").value.trim();
+
+            if (!reviewId || !reviewAction) { alert("Thiếu dữ liệu."); return; }
+            if (!reviewerId) { alert("Không xác định được reviewer."); return; }
+            if (reviewAction === "Rejected" && !comment) { alert("Nhập bình luận khi từ chối."); return; }
+
+            try {
+                const res = await fetch(`https://localhost:7193/api/EmployeeCertificationRaw/review/${reviewId}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        Status: reviewAction,
+                        Comment: comment,
+                        ReviewerId: reviewerId // 🔹 gửi reviewerId
+                    })
+                });
+
+                if (res.ok) {
+                    alert("Đã duyệt!");
+                    location.reload();
+                } else {
+                    const text = await res.text();
+                    alert("Lỗi: " + text);
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Lỗi kết nối API.");
+            }
+        };
+
+                       document.getElementById("filterBtn").addEventListener("click", () => {
+            const status = document.getElementById("statusFilter").value;
+            const fromDate = document.getElementById("dateFrom").value;
+            const toDate = document.getElementById("dateTo").value;
+
+            const rows = document.querySelectorAll("table tbody tr.hover-shadow");
+
+            rows.forEach(row => {
+                const rowStatus = row.cells[12].innerText.trim(); // cột Trạng thái
+                const rowDateStr = row.cells[7].innerText.trim(); // cột Ngày tạo dd/MM/yyyy
+                let rowDate = null;
+
+                if (rowDateStr) {
+                    const [d, m, y] = rowDateStr.split("/").map(Number);
+                    rowDate = new Date(y, m - 1, d);
+                }
+
+                let show = true;
+
+                // Lọc status
+                if (status && rowStatus !== status) show = false;
+
+                // Lọc ngày từ
+                if (fromDate && rowDate) {
+                    const from = new Date(fromDate);
+                    if (rowDate < from) show = false;
+                }
+
+                // Lọc ngày đến
+                if (toDate && rowDate) {
+                    const to = new Date(toDate);
+                    if (rowDate > to) show = false;
+                }
+
+                row.style.display = show ? "" : "none";
+            });
+        });
+
+        
+
+
+        // Reset filter
+        document.getElementById("resetFilterBtn").addEventListener("click", () => {
+            document.getElementById("statusFilter").value = "";
+            document.getElementById("dateFrom").value = "";
+            document.getElementById("dateTo").value = "";
+
+            document.querySelectorAll("table tbody tr.hover-shadow")
+                    .forEach(row => row.style.display = "");
+        });
+
+    </script>
+}

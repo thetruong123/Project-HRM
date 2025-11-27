@@ -66,17 +66,19 @@
     <div class="sidebar d-flex flex-column p-3">
         <h4 class="text-center mt-2 mb-4">HRMS</h4>
 
-        <a asp-controller="EmployeeDashboard" asp-action="Index" class="active"><i class="bi bi-house-door"></i> Dashboard</a>
-        <a asp-controller="Profile" asp-action="MyProfile"><i class="bi bi-person"></i> Hồ sơ cá nhân</a>
-        <a asp-controller="Attendance" asp-action="Index"><i class="bi bi-person"></i> Điểm danh</a>
+        <a asp-controller="EmployeeDashboard" asp-action="Index" class="@(currentController == "EmployeeDashboard" ? "active" : "")><i class="bi bi-house-door"></i> Dashboard</a>
+        <a asp-controller="Profile" asp-action="MyProfile" class="@(currentController == "Profile" ? "active" : "")"><i class="bi bi-person"></i> Hồ sơ cá nhân</a>
+        <a asp-controller="MyCertification" asp-action="Index"
+           class="@(currentController == "MyCertification" ? "active" : "")">
+            <i class="bi bi-journal-text"></i> Chứng chỉ/ bằng cấp
+        </a>
+        
+        <a asp-controller="Attendance" asp-action="Index" ><i class="bi bi-person"></i> Điểm danh</a>
         @if(roles.Contains("Manager") || roles.Contains("Admin"))
         {
             <a asp-controller="Attendance" asp-action="Summary"><i class="bi bi-person"></i> Báo cáo Công</a>
         }
        
-
-
-
         <a asp-controller="EmployeeRequest" asp-action="Index"
            class="@(currentController == "EmployeeRequest" ? "active" : "")">
             <i class="bi bi-journal-text"></i> Đơn từ

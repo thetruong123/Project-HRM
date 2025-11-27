@@ -6,6 +6,7 @@ using SEP490_G161_Fall2025_HRMS.Models;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 
+
 namespace SEP490_G161_Fall2025_HRMS.Repositories
 {
     public class EmployeeRawRepository : IEmployeeRawRepository
@@ -42,7 +43,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 Email = dto.Email,
                 Gender = dto.Gender,
                 Status = "Pending",
-                CreatedAt = DateTime.UtcNow,
+                CreatedAt = DateTime.Now,
                 UpdatedAt = null,
                 IsLocked = false
             };
@@ -55,12 +56,37 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
 
         // ================= GET BY EMPID =================
-        public async Task<EmployeeProfileRaw?> GetByEmpIdAsync(Guid empId)
+        public async Task<List<EmployeeProfileRawDto>> GetByEmpIdAsync(Guid empId)
         {
             return await _context.EmployeeProfileRaws
-                .Include(e => e.Emp)
-                .FirstOrDefaultAsync(e => e.EmpId == empId);
+                .Include(e => e.Emp)       // employee chính
+                .Include(e => e.Reviewer)  // reviewer
+                .Where(e => e.EmpId == empId)
+                .OrderByDescending(e => e.CreatedAt)
+                .Select(e => new EmployeeProfileRawDto
+                {
+                    Id = e.Id,
+                    FirstName = e.FirstName,
+                    LastName = e.LastName,
+                    Dob = e.Dob,
+                    CitizenIdNumber = e.CitizenIdNumber,
+                    Address = e.Address,
+                    PhoneNumber = e.PhoneNumber,
+                    Email = e.Email,
+                    Gender = e.Gender,
+                    Status = e.Status,
+                    ReviewComment = e.ReviewComment,
+                    CreatedAt = e.CreatedAt,
+                    UpdatedAt = e.UpdatedAt,
+                    IsLocked = e.IsLocked,
+                    EmployeeNo = e.Emp.EmpNo,
+                    ReviewerName = e.Reviewer != null
+                        ? $"{e.Reviewer.FirstName} {e.Reviewer.LastName}"
+                        : null
+                })
+                .ToListAsync(); // lấy tất cả
         }
+
 
         // ================= GET BY ID =================
         public async Task<EmployeeProfileRaw?> GetByIdAsync(int id)
@@ -79,12 +105,12 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 .FirstOrDefaultAsync(r => r.Id == id);
 
             if (raw == null)
-                throw new Exception("Raw profile not found");
+                throw new Exception(MessageProvider.GetContent("MSG112"));
 
             raw.ReviewerId = reviewerId;
             raw.Status = status;
             raw.ReviewComment = comment;
-            raw.UpdatedAt = DateTime.UtcNow;
+            raw.UpdatedAt = DateTime.Now;
 
             if (status == "Approved")
             {
@@ -108,7 +134,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             }
             else if (status == "Rejected")
             {
-                raw.IsLocked = false;
+                raw.IsLocked = true;
             }
 
             await _context.SaveChangesAsync();
@@ -116,25 +142,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
 
 
-        // ================= LOCK =================
-        public async Task LockAsync(int id)
-        {
-            var raw = await _context.EmployeeProfileRaws.FindAsync(id);
-            if (raw == null) throw new Exception("Raw profile not found");
-
-            raw.IsLocked = true;
-            await _context.SaveChangesAsync();
-        }
-
-        // ================= UNLOCK =================
-        public async Task UnlockAsync(int id)
-        {
-            var raw = await _context.EmployeeProfileRaws.FindAsync(id);
-            if (raw == null) throw new Exception("Raw profile not found");
-
-            raw.IsLocked = false;
-            await _context.SaveChangesAsync();
-        }
+       
 
         // ================= GET PENDING =================
         public async Task<IEnumerable<EmployeeProfileRawResponseDto>> GetPendingAsync()
@@ -159,7 +167,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 Email = r.Email,
                 Gender = r.Gender,
 
-                EmpCode = r.Emp.EmpNo,   // hoặc EmpCode trong entity nếu có
+                EmployeeNo = r.Emp.EmpNo,   // hoặc EmpCode trong entity nếu có
 
                 Status = r.Status,
                 ReviewComment = r.ReviewComment,
@@ -168,7 +176,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 IsLocked = r.IsLocked,
 
               
-                Reviewer = null
+                ReviewerName = null
             });
         }
 
@@ -182,5 +190,30 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             _context.EmployeeProfileRaws.Remove(raw);
             await _context.SaveChangesAsync();
         }
+
+        public async Task<bool> UpdateAsync(int id, EmployeeProfileRawUpdateDto dto)
+        {
+            var raw = await _context.EmployeeProfileRaws.FindAsync(id);
+            if (raw == null) return false;
+
+            // chỉ Pending mới cho sửa
+            if (raw.Status != "Pending")
+                return false;
+
+            raw.FirstName = dto.FirstName ?? raw.FirstName;
+            raw.LastName = dto.LastName ?? raw.LastName;
+            raw.Dob = dto.Dob ?? raw.Dob;
+            raw.Gender = dto.Gender ?? raw.Gender;
+            raw.CitizenIdNumber = dto.CitizenIdNumber ?? raw.CitizenIdNumber;
+            raw.PhoneNumber = dto.PhoneNumber ?? raw.PhoneNumber;
+            raw.Address = dto.Address ?? raw.Address;
+            raw.Email = dto.Email ?? raw.Email;
+
+            raw.UpdatedAt = DateTime.Now;
+
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
     }
 }

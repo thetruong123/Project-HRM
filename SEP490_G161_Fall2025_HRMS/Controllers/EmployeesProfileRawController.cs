@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
+using SEP490_G161_Fall2025_HRMS.Helpers;
 
 namespace SEP490_G161_Fall2025_HRMS.Controllers.Api
 {
@@ -32,29 +33,54 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers.Api
         // ============================
         // 2. Nhân viên xem hồ sơ của chính mình
         // ============================
-        [HttpGet("my-profile")]
-        [Authorize]
-        public async Task<IActionResult> GetMyProfile()
+        [HttpGet("my-profile-request")]
+        //[Authorize]
+        public async Task<IActionResult> GetMyProfile(Guid empId)
         {
-            Guid empId = Guid.Parse(User.FindFirst("EmpId").Value);
+            
             var profile = await _repo.GetByEmpIdAsync(empId);
 
-            if (profile == null) return NotFound("No profile found");
+            if (profile == null) return NotFound(MessageProvider.GetContent("MSG113"));
             return Ok(profile);
         }
 
         // ============================
         // 3. Reviewer/Admin xem 1 hồ sơ theo ID
         // ============================
+ 
+
         [HttpGet("{id}")]
-       
         public async Task<IActionResult> GetById(int id)
         {
             var raw = await _repo.GetByIdAsync(id);
-            if (raw == null) return NotFound("Profile not found");
+            if (raw == null) return NotFound(MessageProvider.GetContent("MSG113"));
 
-            return Ok(raw);
+            var dto = new EmployeeProfileRawResponseDto
+            {
+                Id = raw.Id,
+                FirstName = raw.FirstName,
+                LastName = raw.LastName,
+                Dob = raw.Dob,
+                CitizenIdNumber = raw.CitizenIdNumber,
+                Address = raw.Address,
+                PhoneNumber = raw.PhoneNumber,
+                Email = raw.Email,
+                Gender = raw.Gender,
+                Status = raw.Status,
+                ReviewComment = raw.ReviewComment,
+                CreatedAt = raw.CreatedAt,
+                UpdatedAt = raw.UpdatedAt,
+                IsLocked = raw.IsLocked,
+
+                // Extra
+                EmployeeNo = raw.Emp.EmpNo,
+                ReviewerName = raw.Reviewer?.FirstName + " " + raw.Reviewer?.LastName,
+                FullName = raw.FirstName + " " + raw.LastName
+            };
+
+            return Ok(dto);
         }
+
 
         // ============================
         // 4. Reviewer duyệt hồ sơ
@@ -63,38 +89,18 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers.Api
         public async Task<IActionResult> Review(int id, [FromBody] EmployeeProfileReviewDto dto)
         {
             if (dto.Status != "Approved" && dto.Status != "Rejected")
-                return BadRequest("Invalid status");
+                return BadRequest(MessageProvider.GetContent("MSG118"));
 
             if (dto.ReviewerId == null || dto.ReviewerId == Guid.Empty)
-                return BadRequest("ReviewerId is required");
+                return BadRequest(MessageProvider.GetContent("MSG113"));
 
             await _repo.ReviewAsync(id, dto.ReviewerId.Value, dto.Status, dto.Comment);
 
-            return Ok("Reviewed successfully");
+            return Ok(MessageProvider.GetContent("MSG114"));
         }
 
 
-        // ============================
-        // 5. Lock
-        // ============================
-        [HttpPut("lock/{id}")]
-        [Authorize(Policy = "Perm-Profile-Review")]
-        public async Task<IActionResult> Lock(int id)
-        {
-            await _repo.LockAsync(id);
-            return Ok("Locked");
-        }
-
-        // ============================
-        // 6. Unlock
-        // ============================
-        [HttpPut("unlock/{id}")]
-        [Authorize(Policy = "Perm-Profile-Review")]
-        public async Task<IActionResult> Unlock(int id)
-        {
-            await _repo.UnlockAsync(id);
-            return Ok("Unlocked");
-        }
+        
 
         // ============================
         // 7. Lấy danh sách pending để reviewer xem
@@ -117,5 +123,27 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers.Api
             await _repo.DeleteAsync(id);
             return Ok("Deleted");
         }
+
+        // ============================
+        // 9. Nhân viên cập nhật lại yêu cầu
+        // ============================
+        [HttpPut("update/{id}")]
+        public async Task<IActionResult> Update(int id, [FromBody] EmployeeProfileRawUpdateDto dto)
+        {
+            var exist = await _repo.GetByIdAsync(id);
+            if (exist == null)
+                return NotFound(MessageProvider.GetContent("MSG113"));
+
+            if (exist.Status != "Pending")
+                return BadRequest(MessageProvider.GetContent("MSG117"));
+
+            var updated = await _repo.UpdateAsync(id, dto);
+
+            if (!updated)
+                return BadRequest(MessageProvider.GetContent("MSG116"));
+
+            return Ok(MessageProvider.GetContent("MSG115"));
+        }
+
     }
 }
