@@ -190,7 +190,8 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                         TotalWorkingHour = a.TotalWorkingHours ?? 0.0,
                         WorkUnits = a.WorkDayEquivalent,
                         CheckedByUserName = a.CheckedBy != null ? $"{a.CheckedBy.FirstName} {a.CheckedBy.LastName}" : "Null",
-                        Reason = a.Note ?? "Null"
+                        Reason = a.Note ?? "Null",
+                        Status = a.Status ?? "Null"
                     })
                     .ToListAsync();
                 return allRecords;
@@ -224,7 +225,45 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
             return result;
         }
+        public async Task<List<DailyAttendanceDto>> GetAttendanceByEmpId(Guid empId,int month,int year)
+        {
+            var emp = await GetEmp(empId);
+            if(emp == null)
+            {
+                throw new Exception(MessageProvider.GetContent("MSG18", empId));
+            }
 
+            var records = await _context.Attendances.Include(a => a.Emp)
+                .Where(a => a.EmpId == empId && a.AttDate.Value.Month == month && a.AttDate.Value.Year == year).OrderByDescending(a => a.AttId)
+                .ToListAsync();
+            var data = new List<DailyAttendanceDto>();
+            foreach(var record in records)
+            {
+                var checker = await GetEmp(record.CheckedById ?? Guid.Empty);
+                data.Add(new DailyAttendanceDto
+                {
+                    Id = record.AttId,
+                    EmpId = record.EmpId ?? Guid.Empty,
+                    EmpNo = record.Emp != null ? record.Emp.EmpNo : "N/A",
+                    EmpFullName = record.Emp != null ? $"{record.Emp.FirstName} {record.Emp.LastName}" : "N/A",
+                    CheckInTime = record.CheckIn.HasValue
+                    ? record.CheckIn.Value.ToString("hh:mm tt")
+                    : "N/A",
+
+                    CheckOutTime = record.CheckOut.HasValue
+                    ? record.CheckOut.Value.ToString("hh:mm tt")
+                    : "N/A",
+                    AttendanceDate = record.AttDate.HasValue ? record.AttDate.Value.ToString("MM/dd/yyyy") : "N/A",
+                    TotalWorkingHour = record.TotalWorkingHours ?? 0.0,
+                    WorkUnits = record.WorkDayEquivalent,
+                    CheckedByUserName = checker != null ? $"{checker.FirstName} {checker.LastName}" : "N/A",
+                    Reason = record.Note ?? "N/A",
+                    Status = record.Status ?? "N/A"
+                });
+            }   
+
+            return data;
+        }
 
         public async Task CreateTodayAttendanceForAllAsync()
         {
@@ -333,7 +372,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 //Kết thúc ca sáng
             var lunchStart = new TimeOnly(12, 0);
                 //Bắt đầu ca chiều
-            var lunchEnd = new TimeOnly(14, 0);
+            var lunchEnd = new TimeOnly(13, 0);
             
             var ci = record.CheckIn.Value;
                 //Check in trước giờ bắt đầu ca sáng -> Tính giờ bắt đầu làm là giờ vào ca sáng

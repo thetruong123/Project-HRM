@@ -13,5 +13,6 @@
         public double? WorkUnits { get; set; }
         public string CheckedByUserName { get; set; }
         public string Reason { get; set; }
+        public string? Status { get; set; }
     }
 }

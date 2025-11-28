@@ -53,6 +53,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _repo.UpdateWorkUnits(checkerId, dto.AttId, dto.WorkUnits, dto.Reason);
             return Ok(result);
         }
+        [Authorize]
         [HttpGet("daily-attendances")]
         public async Task<IActionResult> GetDailyAttendances([FromQuery] int day, [FromQuery] int month, [FromQuery] int year)
         {
@@ -72,6 +73,15 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _repo.GetDailyAttendancesByDepartment(empId, selectedDate);
             return Ok(result);
         }
+        [Authorize]
+        [HttpGet("get-attendances-by-empId")]
+        public async Task<IActionResult> GetAttendancesByEmpId([FromQuery] int month, [FromQuery] int year)
+        {
+            var empId = GetEmpId(); // Lấy EmpId của người dùng đăng nhập (từ JWT token)
+            var result = await _repo.GetAttendanceByEmpId(empId, month, year);
+            return Ok(result);
+        }
+
         //========Private Function=================//
         private Guid GetEmpId()
         {
