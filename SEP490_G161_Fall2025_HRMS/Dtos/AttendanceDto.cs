@@ -13,5 +13,7 @@
         public double? WorkUnits { get; set; } // Có thể null
         public string CheckedByUserName { get; set; } // Tên người kiểm tra (từ Employee hoặc User)
         public string Reason { get; set; } // Lý do (có thể null)
+        public string? Status { get; set; }
     }
+
 }
