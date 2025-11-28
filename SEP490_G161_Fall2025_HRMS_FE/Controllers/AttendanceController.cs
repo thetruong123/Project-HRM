@@ -19,6 +19,7 @@ public class AttendanceController : Controller
     public IActionResult Index() => View();
     public IActionResult Summary() => View();
     public IActionResult DeptSummary() => View();
+    public IActionResult MyAttendance() => View();
 
     // =================================================================================
     // PUBLIC METHOD
@@ -185,6 +186,24 @@ public class AttendanceController : Controller
             return Json(new { success = false, message = result?.Message ?? "Failed to lock/unlock department summary." });
 
         return Json(new { success = true, message = result.Message });
+    }
+    [HttpGet]
+    public async Task<IActionResult> GetAttendancesByEmpId(int? month, int? year)
+    {
+        // Nếu không truyền month/year, lấy tháng năm hiện tại
+        if (!month.HasValue)
+            month = DateTime.Now.Month;
+
+        if (!year.HasValue)
+            year = DateTime.Now.Year;
+
+        var relativePath = $"api/Attendances/get-attendances-by-empId?month={month}&year={year}";
+        var attendances = await GetApiDataAsync<List<DailyAttendanceClientDto>>(relativePath);
+
+        if (attendances == null)
+            return StatusCode((int)HttpStatusCode.InternalServerError, "Failed to retrieve attendances.");
+
+        return Json(attendances);
     }
 
     // =================================================================================

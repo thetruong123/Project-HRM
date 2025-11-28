@@ -1,0 +1,580 @@
+﻿@{
+    ViewData["Title"] = "My Attendance";
+    var roles = User.Claims
+                .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
+                .Select(c => c.Value)
+                .Distinct();
+    if (roles.Contains("Admin"))
+    {
+        Layout = "_Layout_Admin";
+    }
+    else
+    {
+        Layout = "_Layout_Employee";
+    }
+}
+
+<div class="index-container">
+    <div class="header">
+        <h1>📋 Bảng Chấm Công Của Tôi</h1>
+        <p>Xem thông tin chấm công cá nhân</p>
+    </div>
+
+    <div class="controls">
+        <label for="monthSelect">Tháng:</label>
+        <select id="monthSelect">
+            <option value="1">Tháng 1</option>
+            <option value="2">Tháng 2</option>
+            <option value="3">Tháng 3</option>
+            <option value="4">Tháng 4</option>
+            <option value="5">Tháng 5</option>
+            <option value="6">Tháng 6</option>
+            <option value="7">Tháng 7</option>
+            <option value="8">Tháng 8</option>
+            <option value="9">Tháng 9</option>
+            <option value="10">Tháng 10</option>
+            <option value="11">Tháng 11</option>
+            <option value="12">Tháng 12</option>
+        </select>
+
+        <label for="yearSelect">Năm:</label>
+        <select id="yearSelect">
+            <!-- Years will be populated by JavaScript -->
+        </select>
+
+        <button class="btn-show-summary" onclick="loadMyAttendances()">
+            🔎 Show Summary
+        </button>
+    </div>
+
+    <div class="table-wrapper">
+        <div id="loadingIndicator" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            Đang tải dữ liệu...
+        </div>
+
+        <table id="attendanceTable">
+            <thead>
+                <tr>
+                    <th>Ngày</th>
+                    <th>Check-In</th>
+                    <th>Check-Out</th>
+                    <th>Tổng Giờ Làm</th>
+                    <th>Công (WorkUnits)</th>
+                    <th>Trạng Thái</th>
+                    <th>Người Duyệt</th>
+                    <th>Lý Do</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <tr>
+                    <td colspan="8" style="text-align: center; padding: 40px;">
+                        Đang tải dữ liệu tháng hiện tại...
+                    </td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr class="total-row">
+                    <td colspan="4" style="text-align: right;">Tổng công trong tháng:</td>
+                    <td colspan="4" id="totalWU">0.000</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Initialize month and year selectors với tháng và năm hiện tại
+        function initializeSelectors() {
+            const now = new Date();
+            const currentMonth = now.getMonth() + 1;
+            const currentYear = now.getFullYear();
+
+            // Set tháng hiện tại
+            document.getElementById('monthSelect').value = currentMonth;
+
+            // Populate năm
+            const yearSelect = document.getElementById('yearSelect');
+            yearSelect.innerHTML = '';
+            for (let year = currentYear - 5; year <= currentYear + 5; year++) {
+                const option = document.createElement('option');
+                option.value = year;
+                option.textContent = `Năm ${year}`;
+                if (year === currentYear) option.selected = true;
+                yearSelect.appendChild(option);
+            }
+        }
+
+        // Tính tổng WorkUnits
+        function calculateTotal() {
+            const rows = document.querySelectorAll('#tableBody tr');
+            let total = 0;
+            rows.forEach(row => {
+                const workUnitsCell = row.querySelector('.work-units-value');
+                if (workUnitsCell) {
+                    const value = parseFloat(workUnitsCell.textContent);
+                    if (!isNaN(value)) total += value;
+                }
+            });
+            document.getElementById('totalWU').textContent = total.toFixed(3);
+        }
+
+        // Hàm tính số giờ làm cho ngày hiện tại
+        function calculateCurrentDayHours(checkInTime, checkOutTime) {
+            const now = new Date();
+
+            // Nếu chưa check in
+            if (!checkInTime || checkInTime === 'N/A') {
+                return 0;
+            }
+
+            // Nếu đã check out, không tính lại
+            if (checkOutTime && checkOutTime !== 'N/A') {
+                return null; // Trả về null để biết là dùng data từ API
+            }
+
+            // Parse check-in time (format "hh:mm AM/PM")
+            const timeMatch = checkInTime.match(/(\d+):(\d+)\s*(AM|PM)/i);
+            if (!timeMatch) {
+                return 0; // Format không hợp lệ
+            }
+
+            let checkInHour = parseInt(timeMatch[1]);
+            const checkInMinute = parseInt(timeMatch[2]);
+            const period = timeMatch[3].toUpperCase();
+
+            // Chuyển đổi sang format 24h
+            if (period === 'PM' && checkInHour !== 12) {
+                checkInHour += 12;
+            } else if (period === 'AM' && checkInHour === 12) {
+                checkInHour = 0;
+            }
+
+            const checkIn = new Date(now.getFullYear(), now.getMonth(), now.getDate(), checkInHour, checkInMinute);
+
+            // Xác định mốc bắt đầu tính giờ
+            let startTime;
+
+            if (checkInHour < 8) {
+                // Trước 8AM -> lấy mốc 8AM
+                startTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 8, 0);
+            } else if (checkInHour >= 8 && checkInHour < 12) {
+                // Từ 8AM đến trước 12PM (ca sáng) -> lấy mốc là giờ check in
+                startTime = checkIn;
+            } else if (checkInHour >= 12 && checkInHour < 13) {
+                // Từ 12PM đến trước 1PM (giờ nghỉ trưa) -> lấy mốc 1PM
+                startTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 13, 0);
+            } else if (checkInHour >= 13 && checkInHour < 17) {
+                // Từ 1PM đến trước 5PM (ca chiều) -> lấy mốc là giờ check in
+                startTime = checkIn;
+            } else {
+                // Sau 5PM -> mặc định 0
+                return 0;
+            }
+
+            // Tính số giờ từ startTime đến hiện tại
+            const diffMs = now - startTime;
+            const diffHours = diffMs / (1000 * 60 * 60);
+
+            return Math.max(0, diffHours);
+        }
+
+
+        // Kiểm tra xem có phải ngày hiện tại không
+        function isToday(dateString) {
+            if (!dateString || dateString === 'N/A') return false;
+
+            const today = new Date();
+            const [month, day, year] = dateString.split('/').map(Number);
+            const recordDate = new Date(year, month - 1, day);
+
+            return recordDate.getDate() === today.getDate() &&
+                   recordDate.getMonth() === today.getMonth() &&
+                   recordDate.getFullYear() === today.getFullYear();
+        }
+
+        // Format status badge
+        function getStatusBadge(status) {
+            if (!status || status === 'N/A') {
+                return '<span class="null-value">N/A</span>';
+            }
+
+            let badgeClass = 'status-badge';
+            const statusLower = status.toLowerCase();
+
+            if (statusLower.includes('on time')) {
+                badgeClass += ' on-time';
+            } else if (statusLower.includes('late')) {
+                badgeClass += ' late';
+            } else if (statusLower.includes('absent')) {
+                badgeClass += ' absent';
+            } else if (statusLower.includes('leave')) {
+                badgeClass += ' leave';
+            }
+
+            return `<span class="${badgeClass}">${status}</span>`;
+        }
+
+        // Tạo row table
+        function createTableRow(item) {
+            const row = document.createElement('tr');
+            const isTodayRow = isToday(item.attendanceDate);
+
+            if (isTodayRow) {
+                row.classList.add('today-row');
+            }
+
+            // Tính số giờ cho ngày hiện tại
+            let displayHours = item.totalWorkingHour;
+            let hoursClass = '';
+
+            if (isTodayRow) {
+                const calculatedHours = calculateCurrentDayHours(item.checkInTime, item.checkOutTime);
+                if (calculatedHours !== null) {
+                    displayHours = calculatedHours;
+                    hoursClass = 'current-hours';
+                }
+            }
+
+            // Format date badge
+            const dateBadgeClass = isTodayRow ? 'date-badge today' : 'date-badge';
+
+            row.innerHTML = `
+                <td><span class="${dateBadgeClass}">${item.attendanceDate || 'N/A'}</span></td>
+                <td><span class="time-badge">${item.checkInTime || 'N/A'}</span></td>
+                <td><span class="time-badge">${item.checkOutTime || 'N/A'}</span></td>
+                <td class="${hoursClass}">${displayHours.toFixed(2)}</td>
+                <td class="work-units-value">${item.workUnits !== null && item.workUnits !== undefined ? item.workUnits.toFixed(3) : '<span class="null-value">N/A</span>'}</td>
+                <td>${getStatusBadge(item.status)}</td>
+                <td>${item.checkedByUserName && item.checkedByUserName.trim() !== '' && item.checkedByUserName !== 'N/A' ? item.checkedByUserName : '<span class="null-value">N/A</span>'}</td>
+                <td>${item.reason && item.reason.trim() !== '' && item.reason !== 'N/A' ? item.reason : '<span class="null-value">N/A</span>'}</td>
+            `;
+
+            return row;
+        }
+
+        // Load My Attendances
+        async function loadMyAttendances() {
+            const month = document.getElementById('monthSelect').value;
+            const year = document.getElementById('yearSelect').value;
+            const button = document.querySelector('.btn-show-summary');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const tableBody = document.getElementById('tableBody');
+
+            button.disabled = true;
+            button.textContent = '⏳ Đang tải...';
+            loadingIndicator.style.display = 'block';
+            tableBody.innerHTML = '';
+
+            try {
+                const response = await fetch(`@Url.Action("GetAttendancesByEmpId", "Attendance")?month=${month}&year=${year}`, {
+                    method: "GET",
+                    headers: { 'Accept': 'application/json' }
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`API call failed: ${response.status} - ${errorText}`);
+                }
+
+                const data = await response.json();
+
+                if (data && data.length > 0) {
+                    data.forEach(item => {
+                        tableBody.appendChild(createTableRow(item));
+                    });
+                } else {
+                    tableBody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;">Không có dữ liệu chấm công trong tháng này</td></tr>';
+                }
+
+                calculateTotal();
+
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Có lỗi xảy ra khi tải dữ liệu. Chi tiết: ' + error.message);
+                tableBody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:red;">Lỗi khi tải dữ liệu</td></tr>';
+            } finally {
+                button.disabled = false;
+                button.textContent = '🔎 Show Summary';
+                loadingIndicator.style.display = 'none';
+            }
+        }
+
+        // Initialize on page load
+        initializeSelectors();
+
+        // Load dữ liệu tháng hiện tại khi vừa vào trang
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMyAttendances();
+        });
+    </script>
+}
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    .index-container {
+        max-width: 100%;
+        margin: 0;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+    }
+
+    .header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        text-align: center;
+    }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+    .controls {
+        padding: 30px;
+        background: #f8f9fa;
+        border-bottom: 2px solid #e0e0e0;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+        .controls label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .controls select {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+            .controls select:focus {
+                outline: none;
+                border-color: #667eea;
+            }
+
+    .btn-show-summary {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        margin-left: auto;
+    }
+
+        .btn-show-summary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-show-summary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+    .table-wrapper {
+        padding: 30px;
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+    }
+
+    thead {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    th {
+        padding: 15px;
+        text-align: left;
+        font-weight: 600;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    td {
+        padding: 15px;
+        border-bottom: 1px solid #e0e0e0;
+        font-size: 14px;
+    }
+
+    tbody tr {
+        transition: all 0.3s ease;
+    }
+
+        tbody tr:hover {
+            background: #f5f5f5;
+        }
+
+        /* Highlight cho ngày hiện tại */
+        tbody tr.today-row {
+            background: #fff7ed;
+            border-left: 4px solid #f59e0b;
+        }
+
+            tbody tr.today-row:hover {
+                background: #ffedd5;
+            }
+
+    .null-value {
+        color: #9ca3af;
+        font-style: italic;
+    }
+
+    .total-row {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        font-weight: bold;
+        font-size: 16px;
+    }
+
+        .total-row td {
+            padding: 20px 15px;
+            border: none;
+        }
+
+    .time-badge {
+        display: inline-block;
+        padding: 5px 12px;
+        background: #f0f0f0;
+        border-radius: 6px;
+        font-family: 'Courier New', monospace;
+        font-weight: 600;
+    }
+
+    .date-badge {
+        display: inline-block;
+        padding: 5px 12px;
+        background: #e0e7ff;
+        border-radius: 6px;
+        color: #4338ca;
+        font-weight: 600;
+    }
+
+        /* Badge cho ngày hiện tại */
+        .date-badge.today {
+            background: #fef3c7;
+            color: #d97706;
+            font-weight: 700;
+            border: 2px solid #f59e0b;
+        }
+
+    /* Status badges */
+    .status-badge {
+        display: inline-block;
+        padding: 5px 12px;
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 12px;
+        text-transform: uppercase;
+    }
+
+        .status-badge.on-time {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-badge.late {
+            background: #fed7d7;
+            color: #991b1b;
+        }
+
+        .status-badge.absent {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .status-badge.leave {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+    /* Highlight cho giờ làm của ngày hiện tại */
+    .current-hours {
+        color: #f59e0b;
+        font-weight: 700;
+        font-size: 15px;
+    }
+
+    .loading {
+        text-align: center;
+        padding: 40px;
+        color: #667eea;
+        font-size: 16px;
+    }
+
+    .spinner {
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #667eea;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 20px auto;
+    }
+
+    @@keyframes spin {
+        0%
+
+    {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+
+    }
+
+    @@media (max-width: 768px) {
+        .controls
+
+    {
+        padding: 15px;
+    }
+
+    .table-wrapper {
+        padding: 15px;
+    }
+
+    th, td {
+        padding: 10px;
+        font-size: 12px;
+    }
+
+    .header h1 {
+        font-size: 22px;
+    }
+
+    }
+</style>

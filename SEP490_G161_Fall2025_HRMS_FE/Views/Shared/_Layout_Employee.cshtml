@@ -243,6 +243,17 @@
             <div class="collapse navbar-collapse" id="navbarContent">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
 
+        
+        
+        
+        
+        
+        
+       
+       
+       
+        
+
                     <li class="nav-item">
                         <a class="nav-link @IsActive("EmployeeDashboard")" asp-controller="EmployeeDashboard" asp-action="Index">
                             <i class="bi bi-speedometer2"></i> Dashboard
@@ -266,9 +277,21 @@
                             <i class="bi bi-briefcase"></i> Công việc
                         </a>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item @IsActive("Attendance", "Index")" asp-controller="Attendance" asp-action="Index"><i class="bi bi-calendar-check me-2 text-muted"></i>Điểm danh</a></li>
+                            <li><a asp-controller="Attendance" asp-action="MyAttendance"><i class="bi bi-person"></i> Điểm danh của tôi</a></li>
+                            <li>
+                                @if (roles.Contains("Manager") || roles.Contains("Admin") || roles.Contains("Checker"))
+                                {
+                                    <a asp-controller="Attendance" asp-action="Index"><i class="bi bi-person"></i> Điểm danh</a>
+                                }
+                            </li>
                             <li><a class="dropdown-item @IsActive("Overtimes")" asp-controller="Overtimes" asp-action="OvertimesRequest"><i class="bi bi-clock-history me-2 text-muted"></i>Đăng ký tăng ca (OT)</a></li>
-                            <li><a class="dropdown-item @IsActive("EmployeeRequest")" asp-controller="EmployeeRequest" asp-action="Index"><i class="bi bi-file-earmark-text me-2 text-muted"></i>Đơn từ & Phép</a></li>
+                            <li>
+                                <a asp-controller="EmployeeRequest" asp-action="Index"
+                                   class="nav-link @IsActive("EmployeeRequest")">
+                                    <i class="bi bi-journal-text"></i> Đơn từ
+                                </a>
+                            </li>
+
                         </ul>
                     </li>
 
@@ -281,11 +304,11 @@
                             <ul class="dropdown-menu">
                                 @if (roles.Contains("Manager") || roles.Contains("Admin"))
                                 {
-                                    <li><a class="dropdown-item @IsActive("Attendance", "Summary")" asp-controller="Attendance" asp-action="Summary"><i class="bi bi-bar-chart-steps me-2 text-muted"></i>Báo cáo Công</a></li>
+                                    <a asp-controller="Attendance" asp-action="Summary"><i class="bi bi-journal-text"></i> Báo cáo Công</a>
                                 }
                                 @if (roles.Contains("Director") || roles.Contains("Admin"))
                                 {
-                                    <li><a class="dropdown-item @IsActive("Attendance", "DeptSummary")" asp-controller="Attendance" asp-action="DeptSummary"><i class="bi bi-building-check me-2 text-muted"></i>Tổng hợp Công</a></li>
+                                    <a asp-controller="Attendance" asp-action="DeptSummary"><i class="bi bi-journal-text"></i> Tổng hợp Công</a>
                                 }
                             </ul>
                         </li>
