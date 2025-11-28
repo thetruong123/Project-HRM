@@ -16,5 +16,7 @@
         public virtual Employee Sender { get; set; } = null!;
         public virtual Employee? Receiver { get; set; }
         public virtual Department? Department { get; set; }
+        public virtual ICollection<NotificationReceiver> NotificationReceivers { get; set; } = new List<NotificationReceiver>();
+
     }
 }

@@ -166,7 +166,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             }
             catch (Exception ex)
             {
-                TempData["Error"] = "Lỗi FE: " + ex.Message;
+                TempData["Error"] = "Có lỗi xảy ra " + ex.Message;
                 return RedirectToAction("MyProfileRequest");
             }
         }

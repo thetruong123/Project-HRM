@@ -5,148 +5,266 @@
     Layout = "_Layout_Admin";
 }
 
-<div class="container mt-4">
+<style>
+    :root {
+        --primary-color: #4e73df;
+        --secondary-color: #858796;
+    }
 
-    <!-- Alert thông báo -->
+    .page-header {
+        background: #fff;
+        padding: 1.5rem;
+        border-radius: 15px;
+        box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1);
+        margin-bottom: 2rem;
+    }
+
+    .table-card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1);
+        overflow: hidden;
+    }
+
+    .table thead th {
+        background-color: #f8f9fc;
+        color: #4e73df;
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        border-bottom: 2px solid #e3e6f0;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+
+    .avatar-wrapper {
+        position: relative;
+        width: 45px;
+        height: 45px;
+        margin: 0 auto;
+    }
+
+    .emp-photo {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+
+        .emp-photo:hover {
+            transform: scale(1.2);
+            z-index: 10;
+        }
+
+    .action-dropdown .dropdown-toggle::after {
+        display: none; /* Ẩn mũi tên mặc định */
+    }
+
+    .action-btn-circle {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f8f9fa;
+        color: #6c757d;
+        transition: all 0.2s;
+        border: 1px solid #e3e6f0;
+    }
+
+        .action-btn-circle:hover {
+            background-color: #eaecf4;
+            color: var(--primary-color);
+        }
+
+    .badge-dept {
+        background-color: #e7f1ff;
+        color: #0d6efd;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-radius: 30px;
+    }
+</style>
+
+<div class="container-fluid px-4 mt-4">
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800 fw-bold border-start border-5 border-primary ps-3">Quản lý nhân viên</h1>
+            <p class="text-muted small ms-4 mb-0">Quản lý hồ sơ, khuôn mặt và thông tin nhân sự</p>
+        </div>
+
+        <div class="d-flex gap-2 mt-3 mt-md-0">
+            <a href="@Url.Action("AddEmployees", "EmployeesManager")" class="btn btn-primary shadow-sm">
+                <i class="bi bi-person-plus-fill me-2"></i>Thêm mới
+            </a>
+            <button class="btn btn-indigo text-white shadow-sm" style="background-color: #6610f2;" id="btnAddByAI">
+                <i class="bi bi-robot me-2"></i>Thêm bằng AI
+            </button>
+            <a href="@Url.Action("Index", "ProfileRaw")" class="btn btn-warning text-dark shadow-sm">
+                <i class="bi bi-hourglass-split me-2"></i>Duyệt hồ sơ
+            </a>
+        </div>
+    </div>
+
     @if (TempData["Message"] != null)
     {
-        <div class="alert alert-info alert-dismissible fade show mb-3" role="alert">
-            @TempData["Message"]
+        <div class="alert alert-success alert-dismissible fade show border-0 border-start border-success border-4 shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["Message"]
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     }
 
-    <div class="d-flex gap-2">
-        <a href="@Url.Action("AddEmployees", "EmployeesManager")" class="btn btn-success">
-            <i class="bi bi-plus-lg"></i> Thêm nhân viên
-        </a>
-        <button class="btn btn-info text-white" id="btnAddByAI">
-            <i class="bi bi-robot"></i> Thêm bằng AI
-        </button>
-        <a href="@Url.Action("Index", "ProfileRaw")" class="btn btn-warning text-white">
-            <i class="bi bi-clock-history"></i> Yêu cầu thay đổi hồ sơ
-        </a>
-    </div>
+    <div class="card table-card mb-4">
+        <div class="card-header bg-white py-3 border-bottom">
+            <div class="row align-items-center">
+                <div class="col-md-5">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="searchInput" class="form-control bg-light border-start-0 small" placeholder="Tìm theo tên, mã nhân viên..." aria-label="Search">
+                    </div>
+                </div>
+                <div class="col-md-7 text-end text-muted small">
+                    <span class="me-2"><i class="bi bi-people-fill me-1"></i> Tổng số: <strong>@(Model?.Count() ?? 0)</strong> nhân viên</span>
+                </div>
+            </div>
+        </div>
 
-    <!-- Search bar -->
-    <div class="mb-3 mt-3">
-        <input type="text" id="searchInput" class="form-control" placeholder="Tìm kiếm theo tên hoặc mã nhân viên..." />
-    </div>
-
-    <div class="card shadow-sm rounded-4">
         <div class="card-body p-0">
-            <table class="table table-hover table-bordered align-middle text-center mb-0" id="employeeTable">
-                <thead class="table-dark">
-                    <tr>
-                        <th>#</th>
-                        <th>Ảnh</th>
-                        <th>Tên</th>
-                        <th>Mã nhân viên</th>
-                        <th>Ngày sinh</th>
-                        <th>Giới tính</th>
-                        <th>SĐT</th>
-                        <th>Địa chỉ</th>
-                        <th>Phòng ban</th>
-                        <th>Ngày vào</th>
-                        <th>Hành động</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (Model != null && Model.Any())
-                    {
-                        int index = 1;
-                        foreach (var emp in Model)
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="employeeTable">
+                    <thead>
+                        <tr>
+                            <th class="text-center" width="5%">#</th>
+                            <th class="text-center" width="8%">Ảnh</th>
+                            <th width="20%">Họ và tên</th>
+                            <th width="10%">Mã NV</th>
+                            <th>Phòng ban</th>
+                            <th>Thông tin</th>
+                            <th>Ngày vào</th>
+                            <th class="text-center" width="5%">Sửa</th>
+                            <th class="text-center" width="5%">Khác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            int index = 1;
+                            foreach (var emp in Model)
+                            {
+                                <tr>
+                                    <td class="text-center text-muted">@index</td>
+                                    <td class="text-center">
+                                        <div class="avatar-wrapper">
+                                            @if (!string.IsNullOrEmpty(emp.PhotoUrl))
+                                            {
+                                                <img src="@emp.PhotoUrl" class="emp-photo"
+                                                     data-photo="@emp.PhotoUrl" data-name="@emp.FullName"
+                                                     alt="@emp.FullName" title="Xem ảnh lớn" />
+                                            }
+                                            else
+                                            {
+                                                <div class="emp-photo d-flex align-items-center justify-content-center bg-light text-secondary fw-bold" style="font-size: 14px;">
+                                                    @(string.IsNullOrEmpty(emp.FullName) ? "??" : emp.FullName.Substring(0, 1))
+                                                </div>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold text-dark">@emp.FullName</div>
+                                        <div class="small text-muted"><i class="bi bi-gender-@(emp.Gender == "Male" ? "male" : (emp.Gender == "Female" ? "female" : "ambiguous"))"></i> @emp.Gender</div>
+                                    </td>
+                                    <td><span class="font-monospace text-primary">@emp.EmpNo</span></td>
+                                    <td>
+                                        <span class="badge-dept">@emp.DepartmentName</span>
+                                    </td>
+                                    <td class="small text-muted">
+                                        <div><i class="bi bi-telephone me-1"></i> @emp.PhoneNumber</div>
+                                        <div class="text-truncate" style="max-width: 150px;" title="@emp.Address"><i class="bi bi-geo-alt me-1"></i> @emp.Address</div>
+                                    </td>
+                                    <td class="small">@emp.HireDate.ToString("dd/MM/yyyy")</td>
+
+                                    <td class="text-center">
+                                        <a href="@Url.Action("EditEmployees", "EmployeesManager", new { id = emp.EmpId })" class="btn btn-sm btn-warning">
+
+                                            <i class="bi bi-pencil-square">Sửa</i>
+
+                                        </a>
+                                    </td>
+
+                                    <td class="text-center action-dropdown">
+                                        <div class="dropdown">
+                                            <button class="btn action-btn-circle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                                <i class="bi bi-three-dots-vertical"></i>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                                <li><h6 class="dropdown-header text-uppercase small">Hành động</h6></li>
+                                                <li>
+                                                    <a class="dropdown-item" href="@Url.Action("Detail", "EmployeesManager", new { empId = emp.EmpId })">
+                                                        <i class="bi bi-person-lines-fill me-2 text-info"></i> Xem chi tiết
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <button class="dropdown-item btn-face"
+                                                            data-emp-id="@emp.EmpId" data-emp-name="@emp.FullName" data-emp-no="@emp.EmpNo">
+                                                        <i class="bi bi-person-bounding-box me-2 text-primary"></i> Đăng ký khuôn mặt
+                                                    </button>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item" href="@Url.Action("Index", "EmployeeCertification", new { empId = emp.EmpId })">
+                                                        <i class="bi bi-award me-2 text-warning"></i> Chứng chỉ & Bằng cấp
+                                                    </a>
+                                                </li>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li>
+                                                    <form asp-action="Delete" asp-route-id="@emp.EmpId" method="post" class="d-inline">
+                                                        <button type="button" class="dropdown-item text-danger btn-delete"
+                                                                data-emp-id="@emp.EmpId" data-emp-name="@emp.FullName">
+                                                            <i class="bi bi-trash3 me-2"></i> Vô hiệu hóa
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                                index++;
+                            }
+                        }
+                        else
                         {
                             <tr>
-                                <td>@index</td>
-                                <td>
-                                    @if (!string.IsNullOrEmpty(emp.PhotoUrl))
-                                    {
-                                        <img src="@emp.PhotoUrl"
-                                             class="rounded-circle border emp-photo"
-                                             style="width:50px; height:50px; object-fit:cover; cursor:pointer;"
-                                             data-photo="@emp.PhotoUrl"
-                                             data-name="@emp.FullName" />
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted fst-italic">No Image</span>
-                                    }
-                                </td>
-                                <td class="text-start">@emp.FullName</td>
-                                <td>@emp.EmpNo</td>
-                                <td>@emp.Dob.ToString("dd/MM/yyyy")</td>
-                                <td>@emp.Gender</td>
-                                <td>@emp.PhoneNumber</td>
-                                <td>@emp.Address</td>
-                                <td>@emp.DepartmentName</td>
-                                <td>@emp.HireDate.ToString("dd/MM/yyyy")</td>
-                                <td>
-                                    <div class="d-flex justify-content-center gap-1">
-                                        <a href="@Url.Action("EditEmployees", "EmployeesManager", new { id = emp.EmpId })" class="btn btn-sm btn-warning">
-                                            <i class="bi bi-pencil-square">Sửa</i>
-                                        </a>
-
-                                        <form asp-action="Delete" asp-route-id="@emp.EmpId" method="post" class="deleteForm d-inline">
-                                            <button type="button"
-                                                    class="btn btn-sm btn-danger btn-delete"
-                                                    data-emp-id="@emp.EmpId"
-                                                    data-emp-name="@emp.FullName">
-                                                <i class="bi bi-trash3">Vô Hiệu</i>
-                                            </button>
-                                        </form>
-
-
-                                        <a href="@Url.Action("Detail", "EmployeesManager", new { empId = emp.EmpId })"
-                                           class="btn btn-sm btn-info text-white">
-                                            <i class="bi bi-eye">Chi tiết</i></a>
-
-                                        <button class="btn btn-sm btn-primary btn-face"
-                                                data-emp-id="@emp.EmpId"
-                                                data-emp-name="@emp.FullName"
-                                                data-emp-no="@emp.EmpNo">
-                                            <i class="bi bi-person-bounding-box"></i> Khuôn mặt
-                                        </button>
-
-                                        <a href="@Url.Action("Index", "EmployeeCertification", new { empId = emp.EmpId })"
-                                           class="btn btn-sm btn-secondary">
-                                            <i class="bi bi-award"></i> Chứng chỉ/bằng cấp
-                                        </a>
-
-
+                                <td colspan="9" class="text-center py-5">
+                                    <div class="text-muted">
+                                        <i class="bi bi-folder-x display-4"></i>
+                                        <p class="mt-2">Không tìm thấy dữ liệu nhân viên.</p>
                                     </div>
                                 </td>
                             </tr>
-                            index++;
                         }
-                    }
-                    else
-                    {
-                        <tr>
-                            <td colspan="10" class="text-center text-muted fst-italic">Không có nhân viên</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>
 
-
-
-<!-- ====================== MODAL THÊM BẰNG AI ====================== -->
 <div class="modal fade" id="uploadResumeModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-        <div class="modal-content rounded-4">
-            <div class="modal-header bg-info text-white">
-                <h5 class="modal-title">Thêm nhân viên bằng AI</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-gradient-info text-white" style="background: linear-gradient(45deg, #17a2b8, #138496);">
+                <h5 class="modal-title"><i class="bi bi-stars me-2"></i>Thêm nhân viên bằng AI</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-
-            <div class="modal-body">
+            <div class="modal-body p-4">
                 <form id="formAIUpload">
                     <div class="mb-3">
-                        <label class="form-label">Chọn phòng ban</label>
+                        <label class="form-label fw-bold text-secondary">Chọn phòng ban</label>
                         <select id="aiDeptSelect" class="form-select" required>
                             <option value="">— Chọn phòng ban —</option>
                             @foreach (var dept in ViewBag.ParentDepartments ?? new List<DepartmentViewModel>())
@@ -155,130 +273,132 @@
                             }
                         </select>
                     </div>
-
                     <div class="mb-3">
-                        <label class="form-label">Tải file CV / Resume</label>
-                        <input type="file" id="aiResumeFile" class="form-control" accept=".pdf,.png,.jpg,.jpeg" required />
+                        <label class="form-label fw-bold text-secondary">Tải lên CV / Resume</label>
+                        <div class="input-group">
+                            <input type="file" id="aiResumeFile" class="form-control" accept=".pdf,.png,.jpg,.jpeg" required />
+                            <label class="input-group-text" for="aiResumeFile"><i class="bi bi-cloud-upload"></i></label>
+                        </div>
+                        <div class="form-text small">Hỗ trợ định dạng: .pdf, .jpg, .png</div>
                     </div>
                 </form>
-                <div id="aiResponse" class="text-success fst-italic"></div>
+                <div id="aiResponse" class="text-center mt-3 fw-bold"></div>
             </div>
-
-            <div class="modal-footer">
-                <button class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                <button class="btn btn-info text-white" id="btnSubmitAI">Gửi</button>
+            <div class="modal-footer border-0 bg-light rounded-bottom-4">
+                <button class="btn btn-light text-secondary fw-bold" data-bs-dismiss="modal">Đóng</button>
+                <button class="btn btn-info text-white fw-bold px-4" id="btnSubmitAI">
+                    <i class="bi bi-send-fill me-2"></i>Phân tích & Thêm
+                </button>
             </div>
         </div>
     </div>
 </div>
 
-
-
-<!-- ====================== MODAL XEM ẢNH ====================== -->
 <div class="modal fade" id="photoModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content bg-transparent border-0">
-            <div class="modal-body text-center position-relative">
-                <img id="photoModalImg" class="img-fluid rounded-4 shadow" style="max-height:80vh;" />
-                <button type="button" class="btn-close position-absolute top-0 end-0 m-3 bg-white rounded-circle" data-bs-dismiss="modal"></button>
-                <div id="photoModalName" class="mt-2 text-white fw-bold"></div>
+            <div class="modal-body text-center position-relative p-0">
+                <img id="photoModalImg" class="img-fluid rounded-3 shadow-lg" style="max-height:85vh; border: 4px solid white;" />
+                <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3 p-2 bg-dark rounded-circle opacity-75" data-bs-dismiss="modal"></button>
+                <div class="mt-3"><span id="photoModalName" class="badge bg-dark fs-6 shadow"></span></div>
             </div>
         </div>
     </div>
 </div>
 
-
-
-
-<!-- ====================== MODAL CONFIRM DELETE ====================== -->
 <div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content rounded-4 shadow">
-
-            <div class="modal-header bg-danger text-white">
-                <h5 class="modal-title">Xác nhận xoá nhân viên</h5>
-                <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-body text-center p-5">
+                <div class="text-danger mb-3">
+                    <i class="bi bi-exclamation-circle" style="font-size: 3rem;"></i>
+                </div>
+                <h4 class="fw-bold mb-2">Xác nhận vô hiệu hóa?</h4>
+                <p class="text-muted">Bạn có chắc chắn muốn vô hiệu hóa nhân viên <strong id="deleteEmpName" class="text-dark"></strong> không?</p>
+                <div class="d-flex justify-content-center gap-2 mt-4">
+                    <button class="btn btn-light px-4" data-bs-dismiss="modal">Hủy bỏ</button>
+                    <button class="btn btn-danger px-4" id="btnConfirmDelete">Đồng ý</button>
+                </div>
             </div>
-
-            <div class="modal-body">
-                <p>Bạn có chắc muốn xoá nhân viên:</p>
-                <h5 id="deleteEmpName" class="fw-bold text-danger"></h5>
-                <p class="text-muted fst-italic mb-0">Hành động này không thể hoàn tác.</p>
-            </div>
-
-            <div class="modal-footer">
-                <button class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                <button class="btn btn-danger" id="btnConfirmDelete">Xoá</button>
-            </div>
-
         </div>
     </div>
 </div>
-
-<!-- ====================== MODAL ĐĂNG KÝ KHUÔN MẶT ====================== -->
 
 <div class="modal fade" id="faceModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-        <div class="modal-content rounded-4">
-
+        <div class="modal-content border-0 shadow rounded-4">
             <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title">Đăng ký khuôn mặt</h5>
+                <h5 class="modal-title"><i class="bi bi-person-bounding-box me-2"></i>Đăng ký khuôn mặt</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
+            <div class="modal-body p-4">
+                <div class="text-center mb-4">
+                    <div class="avatar-circle mx-auto mb-2 bg-light d-flex align-items-center justify-content-center rounded-circle" style="width: 60px; height: 60px;">
+                        <i class="bi bi-person text-secondary fs-2"></i>
+                    </div>
+                    <h5 id="faceEmpName" class="fw-bold text-dark"></h5>
+                    <p class="text-muted small">Tải lên ảnh chân dung rõ nét để hệ thống nhận diện.</p>
+                </div>
 
-            <div class="modal-body">
-                <p>Nhân viên:</p>
-                <h5 id="faceEmpName" class="fw-bold"></h5>
-                <div class="mb-3 mt-3">
-                    <label class="form-label">Chọn ảnh khuôn mặt</label>
+                <div class="mb-3">
                     <input type="file" id="faceImageInput" accept=".png,.jpg,.jpeg" class="form-control" />
                 </div>
-                <div id="faceResponse" class="text-info fst-italic"></div>
+                <div id="faceResponse" class="alert alert-light border border-info text-info small d-none" role="alert"></div>
             </div>
-
-            <div class="modal-footer">
-                <button class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                <button class="btn btn-primary" id="btnSubmitFace">Gửi</button>
+            <div class="modal-footer bg-light">
+                <button class="btn btn-link text-decoration-none text-muted" data-bs-dismiss="modal">Hủy</button>
+                <button class="btn btn-primary px-4" id="btnSubmitFace">Cập nhật dữ liệu</button>
             </div>
-
         </div>
     </div>
 </div>
 
-
-
 @section Scripts {
     <script>
-
-        // ------------------------- LỌC TÊN / MÃ NV -------------------------
+        // --- 1. SEARCH FILTER ---
         document.getElementById("searchInput").addEventListener("keyup", function () {
             let keyword = this.value.toLowerCase();
             document.querySelectorAll("#employeeTable tbody tr").forEach(row => {
-                let name = row.cells[2]?.innerText.toLowerCase();
-                let empNo = row.cells[3]?.innerText.toLowerCase();
-                row.style.display = (name.includes(keyword) || empNo.includes(keyword)) ? "" : "none";
+                // Chỉ lấy các dòng có dữ liệu (bỏ dòng 'No data')
+                if(row.cells.length > 1) {
+                    let name = row.cells[2]?.innerText.toLowerCase();
+                    let empNo = row.cells[3]?.innerText.toLowerCase();
+                    // Tìm cả SĐT nếu muốn
+                    let phone = row.cells[5]?.innerText.toLowerCase();
+
+                    if (name.includes(keyword) || empNo.includes(keyword) || phone.includes(keyword)) {
+                        row.style.display = "";
+                    } else {
+                        row.style.display = "none";
+                    }
+                }
             });
         });
 
-
-
-        // ------------------------- MODAL THÊM BẰNG AI -------------------------
+        // --- 2. XỬ LÝ AI UPLOAD ---
         const uploadModal = new bootstrap.Modal(document.getElementById("uploadResumeModal"));
-        document.getElementById("btnAddByAI").addEventListener("click", () => uploadModal.show());
+        document.getElementById("btnAddByAI").addEventListener("click", () => {
+            document.getElementById("aiResponse").innerText = "";
+            document.getElementById("formAIUpload").reset();
+            uploadModal.show();
+        });
 
         document.getElementById("btnSubmitAI").addEventListener("click", async () => {
-
             const fileInput = document.getElementById("aiResumeFile");
             const deptSelect = document.getElementById("aiDeptSelect");
+            const btn = document.getElementById("btnSubmitAI");
+            const responseDiv = document.getElementById("aiResponse");
 
             if (!fileInput.files.length || !deptSelect.value) {
-                alert("Vui lòng chọn file và phòng ban.");
+                alert("Vui lòng chọn đầy đủ File và Phòng ban.");
                 return;
             }
 
-            let btn = document.getElementById("btnSubmitAI");
+            // UI Loading state
             btn.disabled = true;
-            btn.textContent = "Đang xử lý...";
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang phân tích...';
+            responseDiv.className = "text-center mt-3 text-info fw-bold";
+            responseDiv.innerText = "Đang tải lên và xử lý...";
 
             const formData = new FormData();
             formData.append("File", fileInput.files[0]);
@@ -287,30 +407,30 @@
             try {
                 const res = await fetch("https://localhost:7193/api/EmployeeOnboarding/add-from-resume", {
                     method: "POST",
-                    body: formData,
-                    credentials: "include"
+                    body: formData
                 });
 
                 if (res.ok) {
-                    let data = await res.json();
-                    alert(`Đã thêm nhân viên: ${data.FirstName} ${data.LastName}`);
-                    window.location.reload();
+                    const data = await res.json();
+                    responseDiv.className = "text-center mt-3 text-success fw-bold";
+                    responseDiv.innerText = `Thành công! Đã thêm: ${data.FirstName} ${data.LastName}`;
+                    setTimeout(() => window.location.reload(), 1500);
                 } else {
-                    let err = await res.text();
-                    document.getElementById("aiResponse").innerText = err;
+                    const err = await res.text();
+                    responseDiv.className = "text-center mt-3 text-danger fw-bold";
+                    responseDiv.innerText = "Lỗi: " + err;
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-send-fill me-2"></i>Thử lại';
                 }
-
             } catch (e) {
-                document.getElementById("aiResponse").innerText = e.message;
+                responseDiv.className = "text-center mt-3 text-danger fw-bold";
+                responseDiv.innerText = "Lỗi kết nối: " + e.message;
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-send-fill me-2"></i>Thử lại';
             }
-
-            btn.disabled = false;
-            btn.textContent = "Gửi";
         });
 
-
-
-        // ------------------------- MODAL XEM ẢNH -------------------------
+        // --- 3. PHOTO MODAL ---
         const photoModal = new bootstrap.Modal(document.getElementById("photoModal"));
         document.querySelectorAll(".emp-photo").forEach(img => {
             img.addEventListener("click", () => {
@@ -320,9 +440,7 @@
             });
         });
 
-
-
-        // ------------------------- MODAL CONFIRM DELETE -------------------------
+        // --- 4. DELETE MODAL ---
         const deleteModal = new bootstrap.Modal(document.getElementById("confirmDeleteModal"));
         let selectedDeleteForm = null;
 
@@ -337,72 +455,75 @@
         document.getElementById("btnConfirmDelete").addEventListener("click", () => {
             if (selectedDeleteForm) selectedDeleteForm.submit();
         });
-                // ------------------------- MODAL ĐĂNG KÝ KHUÔN MẶT -------------------------
+
+        // --- 5. FACE REGISTER MODAL ---
         const faceModal = new bootstrap.Modal(document.getElementById("faceModal"));
-        let selectedEmpId = null;
         let selectedEmpNo = null;
 
         document.querySelectorAll(".btn-face").forEach(btn => {
             btn.addEventListener("click", () => {
-                selectedEmpId = btn.dataset.empId;
                 selectedEmpNo = btn.dataset.empNo;
-
                 document.getElementById("faceEmpName").innerText = btn.dataset.empName;
-                document.getElementById("faceResponse").innerText = "";
-                document.getElementById("faceImageInput").value = "";
 
+                const respDiv = document.getElementById("faceResponse");
+                respDiv.innerText = "";
+                respDiv.classList.add("d-none");
+
+                document.getElementById("faceImageInput").value = "";
                 faceModal.show();
             });
         });
 
-               document.getElementById("btnSubmitFace").addEventListener("click", async () => {
-
+        document.getElementById("btnSubmitFace").addEventListener("click", async () => {
             const fileInput = document.getElementById("faceImageInput");
+            const btn = document.getElementById("btnSubmitFace");
+            const respDiv = document.getElementById("faceResponse");
 
             if (!fileInput.files.length) {
                 alert("Vui lòng chọn ảnh khuôn mặt.");
                 return;
             }
 
-            let btn = document.getElementById("btnSubmitFace");
             btn.disabled = true;
-            btn.textContent = "Đang xử lý...";
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
 
             const formData = new FormData();
-            formData.append("EmpNo", selectedEmpNo);          // mã NV
-            formData.append("Image", fileInput.files[0]);     // ảnh NV (SỬA ĐÚNG)
+            formData.append("EmpNo", selectedEmpNo);
+            formData.append("Image", fileInput.files[0]);
 
             try {
                 const res = await fetch("https://localhost:7193/api/Face/register", {
                     method: "POST",
-                    body: formData,
-                    credentials: "include"
+                    body: formData
                 });
 
-                       if (res.ok) {
-            const result = await res.json();
+                const result = await res.json();
 
-            // Lưu message vào sessionStorage để show sau khi reload
-            sessionStorage.setItem("FaceRegisterMessage", result.message || "Đăng ký thành công!");
-
-            // Reload trang
-            window.location.reload();
-            return;
-                    }
-                     else {
-                    const err = await res.json();
-                    document.getElementById("faceResponse").innerText =
-                        err.message || "Đăng ký thất bại!";
+                respDiv.classList.remove("d-none");
+                if (res.ok) {
+                    respDiv.className = "alert alert-success mt-3 mb-0 small";
+                    respDiv.innerText = result.message || "Đăng ký thành công!";
+                    setTimeout(() => window.location.reload(), 1500);
+                } else {
+                    respDiv.className = "alert alert-danger mt-3 mb-0 small";
+                    respDiv.innerText = result.message || "Đăng ký thất bại!";
+                    btn.disabled = false;
+                    btn.innerText = "Cập nhật dữ liệu";
                 }
-
             } catch (e) {
-                document.getElementById("faceResponse").innerText = e.message;
+                respDiv.classList.remove("d-none");
+                respDiv.className = "alert alert-danger mt-3 mb-0 small";
+                respDiv.innerText = "Lỗi: " + e.message;
+                btn.disabled = false;
+                btn.innerText = "Cập nhật dữ liệu";
             }
-
-            btn.disabled = false;
-            btn.textContent = "Gửi";
         });
 
-
+        // Check session message (nếu có lưu từ trước)
+        const msg = sessionStorage.getItem("FaceRegisterMessage");
+        if(msg) {
+            alert(msg); // Hoặc hiển thị vào div alert nào đó
+            sessionStorage.removeItem("FaceRegisterMessage");
+        }
     </script>
 }

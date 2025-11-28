@@ -57,6 +57,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     PhoneNumber = e.PhoneNumber,
                     Address = e.Address,
                     PhotoUrl = e.PhotoUrl,
+                    remainingLeaveDays = e.remainingLeaveDays,
                     DeptId = e.DeptId,
                     DepartmentName = e.Dept.Name,
                     Email = e.User.Email,
