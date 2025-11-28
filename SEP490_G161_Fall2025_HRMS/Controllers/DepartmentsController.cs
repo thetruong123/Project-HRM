@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Models;
+using SEP490_G161_Fall2025_HRMS.Dtos;
 
 namespace SEP490_G161_Fall2025_HRMS.Controllers
 {
@@ -75,8 +76,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
 
         [HttpPut("transfer-employee-to-department")]
-        [Authorize]
-        public async Task<IActionResult> TransferEmployeeToDepartment([FromForm] int empId, [FromForm] int depId)
+        //[Authorize]
+        public async Task<IActionResult> TransferEmployeeToDepartment([FromForm] Guid empId, [FromForm] int depId)
         {
             try
             {
@@ -105,11 +106,11 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
         [HttpPut("update-department/{deptId}")]
         [Authorize]
-        public async Task<IActionResult> UpdateDepartment([FromForm] string? name, [FromForm] string? abbreviation, [FromForm] int? parentId, [FromForm] int deptId, [FromForm] Guid? heapEmpId)
+        public async Task<IActionResult> UpdateDepartment([FromForm] string? name, [FromForm] string? abbreviation, [FromForm] int? parentId, [FromForm] int deptId, [FromForm] Guid? headEmpId)
         {
             try
             {
-                await _service.UpdateDepartment(name,abbreviation, parentId, deptId,heapEmpId);
+                await _service.UpdateDepartment(name,abbreviation, parentId, deptId,headEmpId);
                 return Ok(new { message = MessageProvider.GetContent("MSG25", deptId) });
             }
             catch (Exception ex)
@@ -160,19 +161,38 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
-        [HttpPut("merge")]
-        [Authorize]
-        public async Task<IActionResult> MergeDepartments([FromForm] int sourceDeptId, [FromForm] int targetDeptId)
+        [HttpPost("merge")]
+        //[Authorize]
+        public async Task<IActionResult> MergeDepartments([FromBody] MergeDepartmentsRequest request)
         {
             try
             {
-                await _service.Mergedepartments(sourceDeptId, targetDeptId);
-                return Ok(new { message = MessageProvider.GetContent("MSG29", sourceDeptId, targetDeptId) });
+                if (request.SourceDeptIds == null || !request.SourceDeptIds.Any())
+                    return BadRequest(MessageProvider.GetContent("MSG30", "Danh sách phòng ban nguồn")); // Thông báo invalid
+
+                if (string.IsNullOrEmpty(request.NewDeptName) || string.IsNullOrEmpty(request.NewDeptAbbreviation))
+                    return BadRequest(MessageProvider.GetContent("MSG10")); // Tên phòng ban bắt buộc
+
+                var newDept = await _service.MergeDepartmentsIntoNew(
+                    request.SourceDeptIds,
+                    request.NewDeptName,
+                    request.NewDeptAbbreviation,
+                    request.ParentDeptId
+                );
+
+                // Sử dụng MSG29: "Đã gộp phòng ban [{0}] vào phòng ban [{1}] ."
+                return Ok(new
+                {
+                    message = MessageProvider.GetContent("MSG29", string.Join(", ", request.SourceDeptIds), newDept.DeptId),
+                    newDept
+                });
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                // MSG00: "Có gì đó không ổn! Hãy thử lại sau! Error {0}"
+                return BadRequest(MessageProvider.GetContent("MSG00", ex.Message));
             }
         }
+
     }
 }

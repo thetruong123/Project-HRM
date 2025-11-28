@@ -1,0 +1,101 @@
+﻿@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+
+@{
+    ViewBag.Title = "Yêu cầu cập nhật hồ sơ";
+    Layout = "_Layout_Employee";
+}
+
+<section class="py-4 bg-light">
+    <div class="container">
+
+        <!-- Header -->
+        <div class="row justify-content-center mb-4">
+            <div class="col-md-8 text-center">
+                <h2 class="fw-bold">📝 Yêu cầu cập nhật hồ sơ</h2>
+                <p class="text-muted">
+                    Hãy nhập những thông tin bạn muốn cập nhật. HR sẽ kiểm duyệt trước khi áp dụng.
+                </p>
+            </div>
+        </div>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-4">
+
+                        <form method="post" asp-action="ProfileRequest">
+
+                            <!-- THÔNG TIN CẦN CẬP NHẬT -->
+                            <h5 class="mb-3 fw-bold">Thông tin cần cập nhật</h5>
+
+                            <div class="row g-3">
+                                <input type="hidden" name="EmpId"
+                                       value="@HttpContextAccessor.HttpContext.Session.GetString("EmpId")" />
+
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Tên</label>
+                                    <input type="text" name="FirstName" class="form-control" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Họ</label>
+                                    <input type="text" name="LastName" class="form-control" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Ngày sinh</label>
+                                    <input type="date" name="Dob" class="form-control" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Giới tính</label>
+                                    <select name="Gender" class="form-select">
+                                        <option value="">-- Chọn giới tính --</option>
+                                        <option value="Male">Nam</option>
+                                        <option value="Female">Nữ</option>
+                                        <option value="Other">Khác</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Số căn cước</label>
+                                    <input type="text" name="CitizenIdNumber" class="form-control" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Số điện thoại</label>
+                                    <input type="text" name="PhoneNumber" class="form-control" />
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label">Địa chỉ</label>
+                                    <input type="text" name="Address" class="form-control" />
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label">Email</label>
+                                    <input type="email" name="Email" class="form-control" />
+                                </div>
+
+                            </div>
+
+                            <div class="text-end mt-4">
+                                <a href="/Profile/MyProfile" class="btn btn-secondary me-2">Quay lại</a>
+                                <button type="submit" class="btn btn-primary px-4">
+                                    Gửi yêu cầu
+                                </button>
+                                <a href="/Profile/MyProfileRequest" class="btn btn-secondary me-2">Lịch sử yêu cầu</a>
+                            </div>
+
+                        </form>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</section>

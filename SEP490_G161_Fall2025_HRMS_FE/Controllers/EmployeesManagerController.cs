@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS_FE.Dtos;
 using SEP490_G161_Fall2025_HRMS_FE.Models;
+using System.ComponentModel.DataAnnotations;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -160,6 +161,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 Dob = apiEmp.Dob.ToDateTime(TimeOnly.MinValue),
                 HireDate = apiEmp.HireDate.ToDateTime(TimeOnly.MinValue),
                 Gender = apiEmp.Gender,
+                PhoneNumber = apiEmp.PhoneNumber,
+                Address = apiEmp.Address,
                 DeptId = apiEmp.DeptId
             };
 
@@ -183,6 +186,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 dob = DateOnly.FromDateTime(empDto.Dob),
                 hireDate = DateOnly.FromDateTime(empDto.HireDate),
                 gender = empDto.Gender,
+                PhoneNumber = empDto.PhoneNumber,
+                Address = empDto.Address,
                 deptId = empDto.DeptId
             };
 
@@ -257,11 +262,14 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 LastName = apiEmp.LastName,
                 Dob = apiEmp.Dob,
                 Gender = apiEmp.Gender,
+                PhoneNumber = apiEmp.PhoneNumber,
+                Address = apiEmp.Address,
                 PhotoUrl = apiEmp.PhotoUrl,
                 Deptname = apiEmp.DeptId != null
                             ? allDepartments.FirstOrDefault(d => d.DeptID == apiEmp.DeptId)?.Name ?? "Chưa có"
                             : "Chưa có",
-                Position = apiEmp.Position
+                Position = apiEmp.Position,
+                Certifications = apiEmp.Certifications
             };
 
             ViewBag.AllDepartments = allDepartments;
@@ -305,6 +313,75 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             }
 
             return RedirectToAction("Detail", new { id = empId });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Delete(Guid id)
+        {
+            var client = GetAuthorizedClient();
+
+            try
+            {
+                var response = await client.PostAsync($"api/Employees/disable-employee/{id}", null);
+
+                var message = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    TempData["Message"] = "Vô hiệu hóa nhân viên thành công!";
+                    TempData["Success"] = true;
+                }
+                else
+                {
+                    TempData["Message"] = "Lỗi: " + message;
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["Message"] = "Lỗi: " + ex.Message;
+            }
+
+            return RedirectToAction("Index");
+        }
+
+        [HttpPost]
+      
+        public async Task<IActionResult> TransferDepartment(Guid empId, int newDeptId)
+        {
+            var client = GetAuthorizedClient(); // HttpClient có JWT
+
+            try
+            {
+                var data = new Dictionary<string, string>
+{
+    { "empId", empId.ToString() },
+    { "depId", newDeptId.ToString() }
+};
+
+                var content = new FormUrlEncodedContent(data);
+                content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
+
+
+                // Gọi API PUT
+                var response = await client.PutAsync("api/departments/transfer-employee-to-department", content);
+                var message = await response.Content.ReadAsStringAsync();
+                if (response.IsSuccessStatusCode)
+                {
+                    TempData["Success"] = $"Điều chuyển nhân viên #{empId} sang phòng ban #{newDeptId} thành công!";
+                }
+                else
+                {
+                    var msg = await response.Content.ReadAsStringAsync();
+                    TempData["Error"] = $"Điều chuyển thất bại: {msg}";
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = $"Điều chuyển thất bại: {ex.Message}";
+            }
+
+            return RedirectToAction("Detail", "EmployeesManager", new { empId = empId });
+
         }
 
 

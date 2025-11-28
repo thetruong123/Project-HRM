@@ -10,6 +10,8 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
 
          Task<Employee?> GetEmployeeByUserId(int UserId);
 
+        Task<List<Employee?>> GetEmployeeByDeptId(int depId);
+
         Task AddNewEmp(Employee emp);
         Task<List<Employee>> GetAllEmployees();
         Task UpdateEmp(Guid empId, Employee emp);

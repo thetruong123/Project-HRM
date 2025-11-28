@@ -1,0 +1,122 @@
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeProfileRawResponseDto
+
+@{
+    ViewData["Title"] = "Chi tiết yêu cầu thay đổi hồ sơ";
+    Layout = "_Layout_Admin";
+
+    // Lấy EmpId từ claim
+    var reviewerId = User.FindFirst("EmpId")?.Value;
+}
+
+<div class="container mt-4">
+    <input type="hidden" id="reviewerId" value="@reviewerId" />
+
+    <h3 class="mb-3">📄 Chi tiết yêu cầu thay đổi hồ sơ</h3>
+
+    <div class="card shadow-sm rounded-4">
+        <div class="card-body">
+
+            <h5 class="fw-bold mb-3">👤 Nhân viên yêu cầu</h5>
+            <table class="table table-bordered">
+                <tr>
+                    <th>Mã nhân viên</th>
+                    <td>@Model.EmployeeNo</td>
+                </tr>
+                <tr>
+                    <th>Họ tên</th>
+                    <td>@Model.LastName @Model.FirstName</td>
+                </tr>
+                <tr>
+                    <th>Email</th>
+                    <td>@Model.Email</td>
+                </tr>
+            </table>
+
+            <hr />
+
+            <h5 class="fw-bold mb-3">📌 Thông tin yêu cầu thay đổi</h5>
+            <table class="table table-striped">
+                <tr>
+                    <th>Họ</th>
+                    <td>@Model.LastName</td>
+                </tr>
+                <tr>
+                    <th>Tên</th>
+                    <td>@Model.FirstName</td>
+                </tr>
+                <tr>
+                    <th>Ngày sinh</th>
+                    <td>@(Model.Dob?.ToString("dd/MM/yyyy") ?? "")</td>
+                </tr>
+                <tr>
+                    <th>Giới tính</th>
+                    <td>@Model.Gender</td>
+                </tr>
+                <tr>
+                    <th>Số CCCD</th>
+                    <td>@Model.CitizenIdNumber</td>
+                </tr>
+                <tr>
+                    <th>Số điện thoại</th>
+                    <td>@Model.PhoneNumber</td>
+                </tr>
+                <tr>
+                    <th>Địa chỉ</th>
+                    <td>@Model.Address</td>
+                </tr>
+                <tr>
+                    <th>Email</th>
+                    <td>@Model.Email</td>
+                </tr>
+            </table>
+
+            <hr />
+
+            <div class="mt-4 d-flex gap-3">
+                <button id="btnApprove" class="btn btn-success px-4">✔ Duyệt</button>
+                <button id="btnReject" class="btn btn-danger px-4">✖ Từ chối</button>
+                <a href="@Url.Action("Index", "ProfileRaw")" class="btn btn-secondary">Quay lại</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const id = @Model.Id;
+    const reviewerId = document.getElementById("reviewerId").value;
+
+    async function reviewRequest(status, comment = null) {
+        const payload = {
+            ReviewerId: reviewerId,
+            Status: status,
+            Comment: comment
+        };
+
+        const res = await fetch(`https://localhost:7193/api/EmployeesProfileRaw/review/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            credentials: "include"
+        });
+
+        if (res.ok) {
+            alert(`Đã ${status === "Approved" ? "duyệt" : "từ chối"} yêu cầu!`);
+            window.location.href = "/ProfileRaw/Index";
+        } else {
+            alert(`Lỗi ${status === "Approved" ? "duyệt" : "từ chối"} yêu cầu!`);
+        }
+    }
+
+    document.getElementById("btnApprove").addEventListener("click", () => {
+        if (confirm("Xác nhận duyệt yêu cầu này?")) {
+            reviewRequest("Approved");
+        }
+    });
+
+    document.getElementById("btnReject").addEventListener("click", () => {
+        const comment = prompt("Nhập lý do từ chối:");
+        if (comment !== null) {
+            reviewRequest("Rejected", comment);
+        }
+    });
+</script>

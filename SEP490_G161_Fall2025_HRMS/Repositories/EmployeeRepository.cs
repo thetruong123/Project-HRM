@@ -32,64 +32,68 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             );
             _cloudinary = new Cloudinary(acc);
         }
-        // Add methods for CRUD operations here
         public async Task<EmployeeDetailsDto?> GetEmployeeById(Guid EmpId)
         {
             var emp = await _context.Employees
-                    .Include(e => e.Dept)   
-                    .Include(e => e.User)
-                        .ThenInclude(u => u.Roles)
-                    .Include(e => e.User)
-                        .ThenInclude(u => u.Groups)
-                .Select(e => new
+                .Include(e => e.Dept)
+                .Include(e => e.User)
+                    .ThenInclude(u => u.Roles)
+                .Include(e => e.User)
+                    .ThenInclude(u => u.Groups)
+                .Include(e => e.EmployeeCertifications) 
+              // <-- include chứng chỉ
+                .Where(e => e.EmpId == EmpId)
+                .Select(e => new EmployeeDetailsDto
                 {
-                    e.EmpId,
-                    e.EmpNo,
-                    e.FirstName,
-                    e.LastName,
-                    e.Dob,
-                    e.Position,
-                    e.HireDate,
-                    e.CitizenIdNumber,
-                    e.Gender,
-                    e.PhotoUrl,
-                    e.DeptId,
+                    EmpId = e.EmpId,
+                    EmpNo = e.EmpNo,
+                    FirstName = e.FirstName,
+                    LastName = e.LastName,
+                    Dob = e.Dob,
+                    Position = e.Position,
+                    HireDate = e.HireDate,
+                    CitizenIdNumber = e.CitizenIdNumber ?? "",
+                    Gender = e.Gender,
+                    PhoneNumber = e.PhoneNumber,
+                    Address = e.Address,
+                    PhotoUrl = e.PhotoUrl,
+                    DeptId = e.DeptId,
                     DepartmentName = e.Dept.Name,
                     Email = e.User.Email,
-                    e.Status,
-                    roles = e.User.Roles.Select(r => r.Name).ToList(),
-                    groups = e.User.Groups.Select(g => g.Name).ToList()
+                    Status = e.Status,
+                    Roles = e.User.Roles.Select(r => r.Name).ToList(),
+                    Groups = e.User.Groups.Select(g => g.Name).ToList(),
+                    Certifications = e.EmployeeCertifications.Select(c => new EmployeeCertificationDtos
+                    {
+                        Id = c.Id,
+                        CertificationName = c.CertificationName,
+                        Type = c.Type,
+                        IssuingOrganization = c.IssuingOrganization,
+                        IssueDate = c.IssueDate,
+                        ExpirationDate = c.ExpirationDate,
+                        CredentialUrl = c.CredentialUrl
+                    }).ToList()
                 })
-                .FirstOrDefaultAsync(e => e.EmpId.Equals(EmpId));
+                .FirstOrDefaultAsync();
+
             if (emp == null)
                 throw new Exception(MessageProvider.GetContent("MSG18", EmpId));
-            var result = new EmployeeDetailsDto()
-            {
-                EmpId = emp.EmpId,
-                EmpNo = emp.EmpNo,
-                FirstName = emp.FirstName,
-                LastName = emp.LastName,
-                Dob = emp.Dob,
-                Position = emp.Position,
-                HireDate = emp.HireDate,
-                CitizenIdNumber = emp.CitizenIdNumber ?? "",
-                Gender = emp.Gender,
-                PhotoUrl = emp.PhotoUrl,
-                DeptId = emp.DeptId,
-                DepartmentName = emp.DepartmentName,
-                Email = emp.Email,
-                Status = emp.Status,
-                Roles = emp.roles ?? new List<string>(),
-                Groups = emp.groups ?? new List<string>()
-            };
-            return result;
+
+            return emp;
         }
+
 
         public async Task<Employee?> GetEmployeeByUserId(int UserId)
         {
             var emp = await _context.Employees.FirstOrDefaultAsync(e => e.UserId.Equals(UserId));
             
             return emp;
+        }
+
+        public async Task<List<Employee?>> GetEmployeeByDeptId(int depId)
+        {
+            return await _context.Employees.Where(e => e.DeptId == depId).ToListAsync();
+           
         }
         public async Task<List<Employee>> GetAllEmployees()
         {
@@ -139,7 +143,9 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     // Gán UserId + EmpNo cho nhân viên
                     emp.UserId = user.UserId;
                     emp.EmpNo = empNo;
+                    emp.Email = email;
                     emp.Status = "Active";
+                   
 
                     await _context.Employees.AddAsync(emp);
                     await _context.SaveChangesAsync();
@@ -198,11 +204,22 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 existingEmp.Gender = emp.Gender;
                 hasChanges = true;
             }
+            if (emp.PhoneNumber != null && emp.PhoneNumber != existingEmp.PhoneNumber)
+            {
+                existingEmp.PhoneNumber = emp.PhoneNumber;
+                hasChanges = true;
+            }
             if (emp.HireDate != existingEmp.HireDate)
             {
                 existingEmp.HireDate = emp.HireDate;
                 hasChanges = true;
             }
+            if (emp.Address != null && emp.Address != existingEmp.Address)
+            {
+                existingEmp.Address = emp.Address;
+                hasChanges = true;
+            }
+
             if (!hasChanges) return;
             _context.Employees.Update(existingEmp);
             await _context.SaveChangesAsync();

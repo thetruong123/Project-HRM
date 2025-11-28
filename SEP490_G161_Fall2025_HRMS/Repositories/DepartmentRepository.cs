@@ -1,7 +1,8 @@
-﻿using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
-using SEP490_G161_Fall2025_HRMS.Models;
+﻿using Microsoft.EntityFrameworkCore;
 using SEP490_G161_Fall2025_HRMS.Helpers;
-using Microsoft.EntityFrameworkCore;
+using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
+using SEP490_G161_Fall2025_HRMS.Models;
+using System.Linq;
 
 namespace SEP490_G161_Fall2025_HRMS.Repositories
 {
@@ -86,9 +87,9 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     throw new Exception(MessageProvider.GetContent("MSG13", depId));
                 //Generate new EmpNo               
                 string numericPart = emp.EmpNo.Substring(emp.EmpNo.Length - 8);
-                string newEmpNo = $"NV{dept.Abbreviation.ToUpper()}{numericPart}";
+                
 
-                emp.EmpNo = newEmpNo;
+               
                 emp.DeptId = depId;
                 emp.Position = "Employee";
 
@@ -96,8 +97,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 if (user == null)
                     throw new Exception(MessageProvider.GetContent("MSG06", emp.UserId));
 
-                user.Username = newEmpNo;
-                user.Email = $"{newEmpNo}@gmail.com";
+                
 
                 _context.Users.Update(user);
                 _context.Update(emp);
@@ -111,31 +111,29 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             }
         }
 
-        public async Task TransferEmployeeToDepartment(int empId, int newDepId)
+        public async Task TransferEmployeeToDepartment(Guid empId, int newDepId)
         {
             await using var tx = await _context.Database.BeginTransactionAsync();
             try
             {
-                var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(empId));
+                var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId == empId);
                 if (emp == null)
                     throw new Exception(MessageProvider.GetContent("MSG14"));
+
                 var newDept = await _context.Departments.FirstOrDefaultAsync(d => d.DeptId == newDepId);
                 if (newDept == null)
                     throw new Exception(MessageProvider.GetContent("MSG13", newDepId));
-                //Generate new EmpNo               
-                string numericPart = emp.EmpNo.Substring(emp.EmpNo.Length - 8);
-                string newEmpNo = $"NV{newDept.Abbreviation.ToUpper()}{numericPart}";
 
-                emp.EmpNo = newEmpNo;
+                // Lấy trưởng phòng mới nếu có
+                var newDeptHeadId = newDept.HeadEmpId;
+
+                // Nếu nhân viên là trưởng phòng cũ thì set ManagerId = trưởng phòng mới (hoặc null)
+                emp.ManagerId = newDeptHeadId;
+
+                // Update phòng và reset vị trí về nhân viên
                 emp.DeptId = newDepId;
                 emp.Position = "Employee";
 
-                var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId.Equals(emp.EmpId));
-                if (user == null) throw new Exception(MessageProvider.GetContent("MSG06", emp.UserId));
-
-                user.Username = newEmpNo;
-                user.Email = $"{newEmpNo}@gmail.com";
-                _context.Users.Update(user);
                 _context.Employees.Update(emp);
                 await _context.SaveChangesAsync();
                 await tx.CommitAsync();
@@ -145,8 +143,8 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 await tx.RollbackAsync();
                 throw new Exception(ex.Message);
             }
-
         }
+
 
         public async Task<List<Employee>> GetEmployeesByDepartmentId(int depId)
         {
@@ -159,21 +157,27 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         }
         public async Task UpdateDepartment(string? name, string? abbreviation, int? parentId, int deptId, Guid? headEmpId)
         {
-
-            bool hasChange = false;
             var department = await _context.Departments.FindAsync(deptId);
             if (department == null)
                 throw new Exception(MessageProvider.GetContent("MSG13", deptId));
+
+            bool hasChange = false;
+
+            // Cập nhật tên
             if (!string.IsNullOrEmpty(name) && name != department.Name)
             {
                 department.Name = name;
                 hasChange = true;
             }
+
+            // Cập nhật viết tắt
             if (!string.IsNullOrEmpty(abbreviation) && abbreviation != department.Abbreviation)
             {
                 department.Abbreviation = abbreviation;
                 hasChange = true;
             }
+
+            // Cập nhật phòng cha
             if (parentId.HasValue)
             {
                 if (parentId > 0 && parentId != department.ParentId)
@@ -184,21 +188,40 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     department.ParentId = parent.DeptId;
                     hasChange = true;
                 }
-                else
+                else if (parentId <= 0 && department.ParentId != null)
                 {
                     department.ParentId = null;
+                    hasChange = true;
                 }
             }
+
             // Cập nhật trưởng phòng
-            if (headEmpId.HasValue && headEmpId != department.HeadEmpId)
+            if (headEmpId != department.HeadEmpId)
             {
                 department.HeadEmpId = headEmpId;
                 hasChange = true;
             }
-            if (!hasChange) return;
+
+            // Luôn cập nhật Department
             _context.Departments.Update(department);
+
+            // --- LUÔN cập nhật ManagerID cho nhân viên ---
+            var employees = await _context.Employees
+                .Where(e => e.DeptId == deptId)
+                .ToListAsync();
+
+            foreach (var emp in employees)
+            {
+                if (headEmpId.HasValue && emp.EmpId == headEmpId.Value)
+                    emp.ManagerId = null; // trưởng phòng
+                else
+                    emp.ManagerId = headEmpId; // nhân viên còn lại
+            }
+
             await _context.SaveChangesAsync();
         }
+
+
         public async Task ForceDeleteDepartment(int deptId)
         {
             var department = await _context.Departments.FindAsync(deptId);
@@ -237,47 +260,87 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             _context.Departments.Update(department);
             await _context.SaveChangesAsync();
         }
-        public async Task Mergedepartments(int sourceDeptId, int targetDeptId)
+        public async Task<Department> MergeDepartmentsIntoNew(List<int> sourceDeptIds, string newDeptName, string newDeptAbbreviation, int? parentId = null)
         {
-            if (sourceDeptId == targetDeptId)
-                throw new Exception(MessageProvider.GetContent("MSG24"));
-            var sourceDept = await _context.Departments.FindAsync(sourceDeptId);
-            if (sourceDept == null)
-                throw new Exception(MessageProvider.GetContent("MSG13", sourceDeptId));
-            var targetDept = await _context.Departments.FindAsync(targetDeptId);
-            if (targetDept == null)
-                throw new Exception(MessageProvider.GetContent("MSG13", targetDeptId));
-            //Transfer employees to target department
-            var employeesToTransfer = await _context.Employees
-                .Where(e => e.DeptId == sourceDeptId)
-                .ToListAsync();
-            foreach (var emp in employeesToTransfer)
+            if (sourceDeptIds == null || !sourceDeptIds.Any())
+                throw new Exception("Chưa chọn phòng ban nguồn.");
+
+            // Tạo phòng ban đích mới
+            var targetDept = new Department
             {
-                emp.DeptId = targetDeptId;
+                Name = newDeptName,
+                Abbreviation = newDeptAbbreviation,
+                ParentId = parentId,
+                Status = "Active"
+            };
+            _context.Departments.Add(targetDept);
+            await _context.SaveChangesAsync(); // để có DeptId
+
+            // Lấy tất cả phòng nguồn một lần
+            var sourceDepartments = await _context.Departments
+                .Where(d => sourceDeptIds.Contains(d.DeptId))
+                .ToListAsync();
+
+            // Lấy tất cả nhân viên của các phòng nguồn
+            var sourceDeptIdsNullable = sourceDeptIds.Cast<int?>().ToList();
+            var employees = await _context.Employees
+                .Where(e => sourceDeptIdsNullable.Contains(e.DeptId))
+                .ToListAsync();
+
+            // Lấy danh sách trưởng phòng cũ
+            var sourceHeads = sourceDepartments
+                .Where(d => d.HeadEmpId != null)
+                .Select(d => d.HeadEmpId.Value)
+                .ToList();
+
+            // Chuyển nhân viên sang phòng mới, reset ManagerId
+            foreach (var emp in employees)
+            {
+                emp.DeptId = targetDept.DeptId;
+                emp.ManagerId = null;
                 _context.Employees.Update(emp);
             }
-            //Transfer child departments to target department
-            var childDepartments = await _context.Departments
-                .Where(d => d.ParentId == sourceDeptId)
-                .ToListAsync();
-            foreach (var child in childDepartments)
+
+            // Chuyển trưởng phòng cũ thành nhân viên bình thường
+            if (sourceHeads.Any())
             {
-                child.ParentId = targetDeptId;
-                _context.Departments.Update(child);
-            }
-            // If source department has a head, demote them to regular employee
-            if (sourceDept.HeadEmpId != null)
-            {
-                var headEmp = await _context.Employees.FindAsync(sourceDept.HeadEmpId);
-                if (headEmp != null)
+                var headEmployees = await _context.Employees
+                    .Where(e => sourceHeads.Contains(e.EmpId))
+                    .ToListAsync();
+
+                foreach (var head in headEmployees)
                 {
-                    headEmp.Position = "Employee";
-                    _context.Employees.Update(headEmp);
+                    head.DeptId = targetDept.DeptId;
+                    head.ManagerId = null;
+                    _context.Employees.Update(head);
                 }
             }
-            _context.Departments.Remove(sourceDept);
+
+            // Chuyển phòng con sang phòng mới
+            var childDepartments = await _context.Departments
+                .Where(d => d.ParentId != null && sourceDeptIds.Contains(d.ParentId.Value))
+                .ToListAsync();
+
+            foreach (var child in childDepartments)
+            {
+                child.ParentId = targetDept.DeptId;
+                _context.Departments.Update(child);
+            }
+
+            // Set trạng thái các phòng nguồn thành "Inactive" và reset trưởng phòng
+            foreach (var dept in sourceDepartments)
+            {
+                if (dept.DeptId == targetDept.DeptId) continue; // phòng mới
+                dept.Status = "Inactive";
+                dept.HeadEmpId = null;
+                _context.Departments.Update(dept);
+            }
+
             await _context.SaveChangesAsync();
+
+            return targetDept;
         }
+
 
     }
 }

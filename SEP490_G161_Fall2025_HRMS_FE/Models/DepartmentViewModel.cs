@@ -9,5 +9,8 @@
         public int? ParentID { get; set; }
         public Guid? HeadEmpID { get; set; }
         public string ? ParentName { get; set; }
+
+        public string HeadName { get; set; } = "";
+        public string? HeadPhotoUrl { get; set; }
     }
 }

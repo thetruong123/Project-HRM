@@ -5,6 +5,8 @@
         public int Id { get; set; }
         public Guid EmpId { get; set; }
         public Guid? ReviewerId { get; set; }
+
+        public int? TargetCertificationId { get; set; }
         //==========Raw certification fields==========
         public string CertificationName { get; set; } = null!;
         public string Type { get; set; } // "Degree" - "Certificate" - "Experience" - "Award"  - "Other"
@@ -23,5 +25,7 @@
 
         public virtual Employee Emp { get; set; } = null!;
         public virtual Employee? Reviewer { get; set; }
+
+        public virtual EmployeeCertification? TargetCertification { get; set; }
     }
 }

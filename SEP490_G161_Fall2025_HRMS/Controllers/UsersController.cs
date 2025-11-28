@@ -65,7 +65,6 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             // 🔹 Sinh JWT token kèm claims
             var token = JwtTokenHelper.GenerateJwtToken(user, _config, claims);
 
-            // 🔹 DTO trả về FE
             var userDto = new UserDto
             {
                 UserId = user.UserId,

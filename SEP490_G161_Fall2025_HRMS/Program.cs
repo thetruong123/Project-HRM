@@ -61,17 +61,23 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddTransient<AiAgentService>();
             builder.Services.AddScoped<IAdminDashboardRepository, AdminDashboardRepository>();
 
+
 			builder.Services.AddScoped<ILeaveRepository, LeaveRepository>();
 			builder.Services.AddScoped<IHolidaysRepository, HolidaysRepository>();
 			builder.Services.AddScoped<IHolidaysService, HolidaysService>();
 
+            builder.Services.AddScoped<IEmployeeRawRepository, EmployeeRawRepository>();
+
+
             builder.Services.AddScoped<IEmployeeSummaryWorkUnitsRepository, EmployeeSummaryWorkUnitsRepository>();
             builder.Services.AddScoped<IDepartmentSummaryWorkUnitsRepository, DepartmentSummaryWorkUnitsRepository>();
+            builder.Services.AddScoped<IEmployeeCertificationRepository, EmployeeCertificationRepository>();
+            builder.Services.AddScoped<IEmployeeCertificationRawRepository, EmployeeCertificationRawRepository>();
 
 
 
 
-			builder.Services.AddScoped<IHelpDeskRepository, HelpDeskRepository>();
+            builder.Services.AddScoped<IHelpDeskRepository, HelpDeskRepository>();
 
 
             // ==========================================================
@@ -194,6 +200,7 @@ namespace SEP490_G161_Fall2025_HRMS
         }
     });
             });
+            
 
 
             // ==========================================================
