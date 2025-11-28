@@ -64,6 +64,7 @@ public partial class HrmContext : DbContext
     public DbSet<EmployeeCertificationRaw> EmployeeCertificationRaws{ get; set; }
     public DbSet<EmployeeProfileRaw> EmployeeProfileRaws { get; set; }
 
+    public virtual DbSet<NotificationReceiver> NotificationReceivers { get; set; } = null!;
 
 
 
@@ -573,6 +574,26 @@ public partial class HrmContext : DbContext
                   .OnDelete(DeleteBehavior.Cascade)
                   .HasConstraintName("FK_EmployeeCertification_Employee");
         });
+
+        modelBuilder.Entity<NotificationReceiver>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.IsRead).HasDefaultValue(false);
+            entity.Property(e => e.ReadAt).IsRequired(false);
+
+            entity.HasOne(nr => nr.Notification)
+                .WithMany(n => n.NotificationReceivers) // cần thêm ICollection trong Notifications
+                .HasForeignKey(nr => nr.NotiId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(nr => nr.Receiver)
+                .WithMany() // hoặc thêm ICollection<NotificationReceiver> trong Employee nếu muốn
+                .HasForeignKey(nr => nr.ReceiverId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
         OnModelCreatingPartial(modelBuilder);
     }
 

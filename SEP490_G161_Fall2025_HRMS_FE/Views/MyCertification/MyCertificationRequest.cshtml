@@ -5,24 +5,32 @@
     Layout = "_Layout_Employee";
 }
 
-<section class="py-5 bg-light">
+<section class="py-5">
     <div class="container">
 
-        <!-- Header -->
-        <div class="row justify-content-center mb-5">
-            <div class="col-md-8 text-center">
-                <h2 class="fw-bold">📜 Yêu cầu chứng chỉ của tôi</h2>
-                <p class="text-muted">
-                    Xem danh sách các chứng chỉ bạn đã gửi yêu cầu, trạng thái duyệt và thông tin reviewer.
-                </p>
+        <div class="card shadow-sm border-0 mb-5 bg-white rounded-4">
+            <div class="card-body p-4 p-md-5">
+                <div class="row align-items-center">
+                    <div class="col-md-9">
+                        <h2 class="fw-bolder text-primary mb-1">📜 Yêu cầu chứng chỉ của tôi</h2>
+                        <p class="text-secondary lead mb-0">
+                            Theo dõi danh sách các yêu cầu chứng chỉ đã gửi, trạng thái duyệt và thông tin chi tiết.
+                        </p>
+                    </div>
+                    <div class="col-md-3 text-md-end mt-3 mt-md-0">
+                        <a href="@Url.Action("CreateNewCertificationRequest", "Profile")" class="btn btn-primary shadow-sm">
+                            <i class="bi bi-plus-circle me-1"></i> Gửi Yêu Cầu Mới
+                        </a>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <div class="timeline">
+        <div class="timeline-enhanced">
             @if (!Model.Any())
             {
-                <div class="alert alert-info text-center">
-                    Bạn chưa gửi yêu cầu chứng chỉ nào.
+                <div class="alert alert-info border-0 rounded-4 text-center p-4">
+                    <i class="bi bi-info-circle-fill me-2"></i> **Bạn chưa gửi yêu cầu chứng chỉ nào.** Hãy bắt đầu gửi yêu cầu đầu tiên của bạn!
                 </div>
             }
             else
@@ -31,63 +39,107 @@
                 for (int i = 0; i < ordered.Count; i++)
                 {
                     var item = ordered[i];
-                    <div class="timeline-item d-flex mb-5">
-                        <div class="timeline-marker d-flex flex-column align-items-center me-3">
-                            <div class="timeline-dot bg-primary mb-2"></div>
-                            <span class="timeline-date text-muted">@item.CreatedAt.ToString("dd/MM/yyyy")</span>
+
+                    // Hàm trợ giúp để xác định màu sắc/icon của trạng thái
+                    string GetStatusClass(string status) => status switch
+                    {
+                        "Pending" => "bg-warning text-dark",
+                        "Approved" => "bg-success",
+                        "Rejected" => "bg-danger",
+                        _ => "bg-secondary"
+                    };
+
+                    string GetStatusIcon(string status) => status switch
+                    {
+                        "Pending" => "bi-clock-fill",
+                        "Approved" => "bi-check-circle-fill",
+                        "Rejected" => "bi-x-octagon-fill",
+                        _ => "bi-question-circle-fill"
+                    };
+
+                    string GetActionClass(string action) => action switch
+                    {
+                        "Update" => "bg-info text-dark",
+                        "Create" => "bg-primary",
+                        "Delete" => "bg-danger",
+                        _ => "bg-secondary"
+                    };
+
+                    <div class="timeline-item-enhanced d-flex mb-5">
+
+                        <div class="timeline-marker-enhanced d-flex flex-column align-items-center me-4 flex-shrink-0">
+                            <div class="timeline-dot-enhanced @(item.Status == "Approved" ? "bg-success" : item.Status == "Rejected" ? "bg-danger" : "bg-primary") mb-2"></div>
+                            <small class="timeline-date-enhanced text-muted text-nowrap">@item.CreatedAt.ToString("dd MMM, yyyy")</small>
                         </div>
-                        <div class="timeline-content flex-grow-1 p-4 shadow-sm rounded-4 bg-white">
-                            <h5 class="fw-bold">@item.CertificationName</h5>
-                            <div class="row">
-                                <div class="col-md-6 mb-2">
-                                    <p class="mb-1"><strong>Loại:</strong> @item.Type</p>
-                                    <p class="mb-1"><strong>Tổ chức cấp:</strong> @item.IssuingOrganization</p>
-                                    <p class="mb-1"><strong>Ngày cấp:</strong> @item.IssueDate.ToString("dd/MM/yyyy")</p>
-                                    <p class="mb-1"><strong>Hạn:</strong> @(item.ExpirationDate?.ToString("dd/MM/yyyy") ?? "-")</p>
+
+                        <div class="timeline-content-enhanced flex-grow-1 p-4 shadow-lg rounded-4 bg-white border border-light">
+                            <h4 class="fw-bold mb-3 text-dark">
+                                <i class="bi bi-patch-check me-2 text-primary"></i> @item.CertificationName
+                            </h4>
+
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                <span class="badge @GetStatusClass(item.Status) p-2 fs-6">
+                                    <i class="bi @GetStatusIcon(item.Status) me-1"></i>
+                                    @(item.Status == "Pending" ? "Chờ duyệt" : item.Status == "Approved" ? "Đã duyệt" : item.Status == "Rejected" ? "Bị từ chối" : "N/A")
+                                </span>
+                                <span class="badge @GetActionClass(item.Action) p-2 fs-6">
+                                    <i class="bi bi-arrow-right-short me-1"></i>
+                                    @(item.Action == "Update" ? "Cập nhật" : item.Action == "Create" ? "Tạo mới" : item.Action == "Delete" ? "Xoá" : "Khác")
+                                </span>
+                            </div>
+
+                            <div class="row g-3 border-top pt-3">
+                                <div class="col-md-6 border-end">
+                                    <p class="mb-2 text-muted small">THÔNG TIN CHỨNG CHỈ</p>
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <strong class="text-dark">Loại:</strong>
+                                        <span class="text-secondary">@item.Type</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <strong class="text-dark">Tổ chức cấp:</strong>
+                                        <span class="text-secondary">@item.IssuingOrganization</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <strong class="text-dark">Ngày cấp:</strong>
+                                        <span class="text-secondary">@item.IssueDate.ToString("dd/MM/yyyy")</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <strong class="text-dark">Hạn:</strong>
+                                        <span class="text-secondary">@(item.ExpirationDate?.ToString("dd/MM/yyyy") ?? "-")</span>
+                                    </div>
                                 </div>
-                                <div class="col-md-6 mb-2">
-                                    <p class="mb-1">
-                                        <strong>Yêu cầu:</strong>
-                                        @if (item.Action == "Update")
-                                        {
-                                            <span class="badge bg-warning text-dark">Cập nhật</span>
-                                        }
-                                        else if (item.Action == "Create")
-                                        {
-                                            <span class="badge bg-success">Tạo mới</span>
-                                        }
-                                        else if (item.Action == "Delete")
-                                        {
-                                            <span class="badge bg-danger">Xoá</span>
-                                        }
+
+                                <div class="col-md-6 ps-md-4">
+                                    <p class="mb-2 text-muted small">THÔNG TIN DUYỆT</p>
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <strong class="text-dark">Reviewer:</strong>
+                                        <span class="text-secondary">@(item.ReviewerName ?? "-")</span>
+                                    </div>
+                                    <p class="mb-1 mt-2">
+                                        <strong class="text-dark">Phản hồi:</strong>
                                     </p>
-                                    <p class="mb-1">
-                                        <strong>Trạng thái:</strong>
-                                        @if (item.Status == "Pending")
+                                    <blockquote class="blockquote small text-secondary p-2 bg-light rounded border-start border-4 border-secondary">
+                                        @if (!string.IsNullOrEmpty(item.ReviewComment))
                                         {
-                                            <span class="badge bg-warning text-dark">Chờ duyệt</span>
-                                        }
-                                        else if (item.Status == "Approved")
-                                        {
-                                            <span class="badge bg-success">Đã duyệt</span>
-                                        }
-                                        else if (item.Status == "Rejected")
-                                        {
-                                            <span class="badge bg-danger">Bị từ chối</span>
+                                            <p class="mb-0 fst-italic">@item.ReviewComment</p>
                                         }
                                         else
                                         {
-                                            <span class="badge bg-secondary">N/A</span>
+                                            <p class="mb-0 fst-italic text-muted">Chưa có phản hồi.</p>
                                         }
-                                    </p>
-                                    <p class="mb-2"><strong>Reviewer:</strong> @(item.ReviewerName ?? "-")</p>
+                                    </blockquote>
                                 </div>
                             </div>
-                            <div class="d-flex gap-2 mt-2">
-                                <a class="btn btn-sm btn-primary" href="@Url.Action("CertificationRequestDetail", "Profile", new { id = item.Id })">Xem</a>
+
+                            <div class="d-flex gap-2 mt-4 pt-3 border-top">
+                                <a class="btn btn-sm btn-outline-primary" href="@Url.Action("CertificationRequestDetail", "Profile", new { id = item.Id })">
+                                    <i class="bi bi-eye-fill me-1"></i> Xem Chi Tiết
+                                </a>
                                 @if (item.Status == "Pending")
                                 {
-                                    <a class="btn btn-sm btn-warning text-white" href="@Url.Action("EditCertificationRequest", "Profile", new { id = item.Id })">Sửa</a>
+                                    <a class="btn btn-sm btn-outline-warning" href="@Url.Action("EditCertificationRequest", "Profile", new { id = item.Id })">
+                                        <i class="bi bi-pencil-fill me-1"></i> Chỉnh Sửa
+                                    </a>
                                 }
                             </div>
                         </div>
@@ -100,50 +152,74 @@
 </section>
 
 <style>
-    .timeline {
+    .timeline-enhanced {
         position: relative;
-        margin-left: 40px;
+        margin-left: 20px; /* Giảm khoảng cách cho thiết bị nhỏ */
     }
 
-        .timeline::before {
+        .timeline-enhanced::before {
             content: '';
             position: absolute;
             top: 0;
             bottom: 0;
-            left: 32px;
+            left: 28px; /* Điều chỉnh vị trí đường kẻ dọc */
             width: 4px;
-            background: #0d6efd;
+            background: #dee2e6; /* Màu xám nhạt tinh tế hơn */
             border-radius: 2px;
         }
 
-    .timeline-item {
-        display: flex;
-        align-items: flex-start;
+    .timeline-item-enhanced {
         position: relative;
+        padding-left: 40px; /* Khoảng cách từ lề trái đến nội dung */
     }
 
-    .timeline-marker {
+    .timeline-marker-enhanced {
+        position: absolute;
+        left: -12px; /* Đặt marker ngay trên đường kẻ dọc */
+        top: 0;
+        z-index: 10;
         width: 60px;
         flex-shrink: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
     }
 
-    .timeline-dot {
+    .timeline-dot-enhanced {
         width: 16px;
         height: 16px;
         border-radius: 50%;
-        background-color: #0d6efd;
-        border: 3px solid white;
+        border: 4px solid #f8f9fa; /* Viền trắng dày hơn để nổi bật */
+        transition: all 0.3s ease;
     }
 
-    .timeline-date {
-        font-size: 0.8rem;
+    .timeline-item-enhanced:hover .timeline-dot-enhanced {
+        transform: scale(1.2); /* Hiệu ứng hover */
     }
 
-    .timeline-content {
-        position: relative;
-        flex-grow: 1;
+    .timeline-content-enhanced {
+        transition: all 0.3s ease;
+        border: 1px solid rgba(0, 0, 0, 0.08) !important; /* Thêm border nhẹ */
+    }
+
+    .timeline-item-enhanced:hover .timeline-content-enhanced {
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important; /* Shadow mạnh hơn khi hover */
+        transform: translateY(-2px);
+    }
+
+    /* Media query cho màn hình nhỏ hơn */
+    @@media (max-width: 768px) {
+        .timeline-enhanced {
+            margin-left: 0;
+        }
+
+            .timeline-enhanced::before {
+                left: 28px;
+            }
+
+        .timeline-item-enhanced {
+            padding-left: 40px;
+        }
+
+        .timeline-marker-enhanced {
+            left: 0;
+        }
     }
 </style>

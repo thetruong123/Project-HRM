@@ -81,6 +81,7 @@ public partial class Employee
     public virtual ICollection<EmployeeProfileRaw> ProfileRawRequests { get; set; } = new List<EmployeeProfileRaw>();
     public virtual ICollection<EmployeeCertificationRaw> CertificationRawRequests { get; set; } = new List<EmployeeCertificationRaw>();
 
+    public virtual ICollection<NotificationReceiver> NotificationReceivers { get; set; } = new List<NotificationReceiver>();
 
 
 }
