@@ -18,7 +18,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             _service = service;
         }
         [HttpGet("get-employee/{id}")]
-        [Authorize(Policy = ("Perm-Employee-View"))]
+        //[Authorize(Policy = ("Perm-Employee-View"))]
         public async Task<IActionResult> GetEmployeeById(Guid id)
         {
             try
@@ -70,14 +70,14 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
 
         [HttpGet("list-employee")]
-        [Authorize(Policy = ("Perm-Employee-View"))]
+        //[Authorize(Policy = ("Perm-Employee-View"))]
         public async Task<IActionResult> GetAllEmployees()
         {
             var employees = await _service.GetAllEmployees();
             return Ok(employees);
         }
         [HttpPost("add-new-employee")]
-        [Authorize(Policy = ("Perm-Employee-Create"))]
+        //[Authorize(Policy = ("Perm-Employee-Create"))]
         public async Task<IActionResult> AddNewEmployee(EmployeeCreateDto emp)
         {
             if (!ModelState.IsValid)

@@ -12,6 +12,7 @@
         public DateTime? UpdateAt { get; set; }
         public DateTime StartDate{ get; set; }
         public DateTime EndDate { get; set; }
+        public string Status { get; set; }
         public int Prority { get; set; }
         public virtual Employee Sender { get; set; } = null!;
         public virtual Employee? Receiver { get; set; }

@@ -6,6 +6,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
+
 namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 {
     public class DepartmentsController : Controller
@@ -161,7 +162,12 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             try
             {
                 var client = GetAuthorizedClient();
-                var response = await client.DeleteAsync($"api/Departments/disable-department/{id}");
+
+                // Đổi từ DeleteAsync sang PutAsync
+                var response = await client.PutAsync(
+                    $"api/Departments/disable-department/{id}",
+                    null // PUT không cần body
+                );
 
                 if (response.IsSuccessStatusCode)
                     TempData["Success"] = "Xóa phòng ban thành công!";
@@ -172,7 +178,6 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             {
                 TempData["Error"] = "Lỗi kết nối tới server.";
             }
-
             return RedirectToAction("Index");
         }
 

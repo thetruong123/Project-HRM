@@ -181,52 +181,144 @@
             <div class="collapse navbar-collapse" id="navbarContent">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
 
+                    <!-- Dashboard -->
                     <li class="nav-item">
-                        <a class="nav-link @IsActive("AdminDashboard")" href="/AdminDashboard/Index">
+                        <a class="nav-link @IsActive("AdminDashboard")" asp-controller="AdminDashboard" asp-action="Index">
                             <i class="fa fa-chart-pie"></i> Dashboard
                         </a>
                     </li>
 
+                    <!-- Quản lý -->
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle @(IsActive("EmployeesManager") + IsActive("Departments") + IsActive("Groups") + IsActive("Face"))" href="#" role="button" data-bs-toggle="dropdown">
+                        <a class="nav-link dropdown-toggle
+                       @(IsActive("EmployeesManager") + IsActive("Departments") + IsActive("Groups") + IsActive("Face"))"
+                           href="#" role="button" data-bs-toggle="dropdown">
                             <i class="fa fa-briefcase"></i> Quản lý
                         </a>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item @IsActive("EmployeesManager")" href="/EmployeesManager/Index"><i class="fa fa-users me-2 text-muted"></i>Nhân viên</a></li>
-                            <li><a class="dropdown-item @IsActive("Departments")" href="/Departments/Index"><i class="fa fa-building me-2 text-muted"></i>Phòng ban</a></li>
-                            <li><a class="dropdown-item @IsActive("Groups")" href="/Groups/Index"><i class="fa fa-user-shield me-2 text-muted"></i>Nhóm quyền</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item @IsActive("Face")" href="/Face/RegisterFace"><i class="fa fa-id-card me-2 text-muted"></i>Dữ liệu khuôn mặt</a></li>
+
+                            <li>
+                                <a class="dropdown-item @IsActive("EmployeesManager")"
+                                   asp-controller="EmployeesManager" asp-action="Index">
+                                    <i class="fa fa-users me-2 text-muted"></i> Nhân viên
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item @IsActive("Departments")"
+                                   asp-controller="Departments" asp-action="Index">
+                                    <i class="fa fa-building me-2 text-muted"></i> Phòng ban
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item @IsActive("Groups")"
+                                   asp-controller="Groups" asp-action="Index">
+                                    <i class="fa fa-user-shield me-2 text-muted"></i> Nhóm quyền
+                                </a>
+                            </li>
+
+                            <li><hr class="dropdown-divider" /></li>
+
+                            <li>
+                                <a class="dropdown-item @IsActive("Face")"
+                                   asp-controller="Face" asp-action="RegisterFace">
+                                    <i class="fa fa-id-card me-2 text-muted"></i> Dữ liệu khuôn mặt
+                                </a>
+                            </li>
+
+                            @if (roles.Contains("Manager") || roles.Contains("Admin") || roles.Contains("Checker"))
+                            {
+                                <li>
+                                    <a class="dropdown-item @IsActive("Attendance")"
+                                       asp-controller="Attendance" asp-action="Index">
+                                        <i class="bi bi-calendar-check me-2 text-muted"></i> Điểm danh
+                                    </a>
+                                </li>
+
+                            }
                         </ul>
                     </li>
 
+                    <!-- Nghiệp vụ -->
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle @(IsActive("Attendance") + IsActive("Salary") + IsActive("Leave") + IsActive("Holiday"))" href="#" role="button" data-bs-toggle="dropdown">
+                        <a class="nav-link dropdown-toggle
+                       @(IsActive("Attendance") + IsActive("Salary") + IsActive("Leave") + IsActive("Holiday"))"
+                           href="#" role="button" data-bs-toggle="dropdown">
                             <i class="fa fa-cogs"></i> Nghiệp vụ
                         </a>
+
                         <ul class="dropdown-menu">
+
                             @if (roles.Contains("Director") || roles.Contains("Admin"))
                             {
-                                <li><a class="dropdown-item @IsActive("Attendance", "Summary")" asp-controller="Attendance" asp-action="Summary"><i class="fa fa-calendar-check me-2 text-muted"></i>Công Nhân viên</a></li>
-                                <li><a class="dropdown-item @IsActive("Attendance", "DeptSummary")" asp-controller="Attendance" asp-action="DeptSummary"><i class="fa fa-sitemap me-2 text-muted"></i>Công Phòng ban</a></li>
-                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item @IsActive("Attendance", "Summary")"
+                                       asp-controller="Attendance" asp-action="Summary">
+                                        <i class="fa fa-calendar-check me-2 text-muted"></i> Báo cáo công 
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a class="dropdown-item @IsActive("Attendance", "DeptSummary")"
+                                       asp-controller="Attendance" asp-action="DeptSummary">
+                                        <i class="fa fa-sitemap me-2 text-muted"></i> Tổng hợp công
+                                    </a>
+                                </li>
+
+                                <li><hr class="dropdown-divider" /></li>
                             }
-                            <li><a class="dropdown-item @IsActive("Salary")" href="#"><i class="fa fa-money-bill-wave me-2 text-muted"></i>Bảng lương</a></li>
-                            <li><a class="dropdown-item @IsActive("Leave")" href="#"><i class="fa fa-plane-departure me-2 text-muted"></i>Nghỉ phép</a></li>
-                            <li><a class="dropdown-item @IsActive("Holiday")" href="/Holiday/Index"><i class="fa fa-mug-hot me-2 text-muted"></i>Ngày lễ</a></li>
+                            else if (roles.Contains("Manager") || roles.Contains("Admin"))
+                            {
+                                <li>
+                                    <a class="dropdown-item @IsActive("Attendance", "Summary")"
+                                       asp-controller="Attendance" asp-action="Summary">
+                                        <i class="bi bi-journal-text me-2"></i> Báo cáo Công
+                                    </a>
+                                </li>
+                            }
+
+                            <li>
+                                <a class="dropdown-item @IsActive("Salary")"
+                                   asp-controller="Salary" asp-action="Index">
+                                    <i class="fa fa-money-bill-wave me-2 text-muted"></i> Bảng lương
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item @IsActive("Leave")"
+                                   asp-controller="Leave" asp-action="Index">
+                                    <i class="fa fa-plane-departure me-2 text-muted"></i> Nghỉ phép
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item @IsActive("Holiday")"
+                                   asp-controller="Holiday" asp-action="Index">
+                                    <i class="fa fa-mug-hot me-2 text-muted"></i> Ngày lễ
+                                </a>
+                            </li>
+
                         </ul>
                     </li>
 
+
+                    <!-- Báo cáo -->
                     <li class="nav-item">
-                        <a class="nav-link @IsActive("Reports")" href="#">
+                        <a class="nav-link @IsActive("Reports")"
+                           asp-controller="Reports" asp-action="Index">
                             <i class="fa fa-file-invoice-dollar"></i> Báo cáo
                         </a>
                     </li>
+
+                    <!-- Thông báo -->
                     <li class="nav-item">
-                        <a class="nav-link @IsActive("NotificationManager")" href="/NotificationManager/Index">
+                        <a class="nav-link @IsActive("NotificationManager")"
+                           asp-controller="NotificationManager" asp-action="Index">
                             <i class="fa fa-bell"></i> Thông báo
                         </a>
                     </li>
+
                 </ul>
 
                 <div class="d-flex align-items-center gap-3">
@@ -261,6 +353,7 @@
                         </ul>
                     </div>
                 </div>
+
             </div>
         </div>
     </nav>
@@ -304,3 +397,4 @@
     @await Html.PartialAsync("_ChatWidget")
 </body>
 </html>
+

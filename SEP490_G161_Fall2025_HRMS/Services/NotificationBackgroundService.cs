@@ -22,8 +22,11 @@ public class NotificationBackgroundService : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        var lastStatusCheck = DateTime.MinValue;
+
         while (!stoppingToken.IsCancellationRequested)
         {
+            // Process notification queue as before
             if (_queue.TryDequeue(out var notification))
             {
                 using var scope = _scopeFactory.CreateScope();
@@ -36,7 +39,7 @@ public class NotificationBackgroundService : BackgroundService
                     receivers = await context.Employees
                         .Where(e => e.DeptId == notification.DeptId)
                         .Select(e => e.EmpId)
-                        .ToListAsync(); // <-- đây cần using Microsoft.EntityFrameworkCore
+                        .ToListAsync();
                 else
                     receivers = await context.Employees
                         .Select(e => e.EmpId)
@@ -57,6 +60,27 @@ public class NotificationBackgroundService : BackgroundService
             else
             {
                 await Task.Delay(500, stoppingToken);
+            }
+
+            // Check for expired notifications every 5 minutes
+            if ((DateTime.Now - lastStatusCheck).TotalMinutes >= 5)
+            {
+                using var scope = _scopeFactory.CreateScope();
+                var context = scope.ServiceProvider.GetRequiredService<HrmContext>();
+
+                var expired = await context.Notifications
+                    .Where(n => n.Status != "Inactive" && n.EndDate < DateTime.Now)
+                    .ToListAsync();
+
+                foreach (var noti in expired)
+                {
+                    noti.Status = "Inactive";
+                }
+
+                if (expired.Count > 0)
+                    await context.SaveChangesAsync();
+
+                lastStatusCheck = DateTime.Now;
             }
         }
     }
