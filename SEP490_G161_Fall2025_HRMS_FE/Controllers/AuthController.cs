@@ -1,6 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS_FE.Models;
 using System.Net.Http;
 using System.Text;
@@ -34,9 +32,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             try
             {
                 var client = _httpClientFactory.CreateClient();
-                client.BaseAddress = new Uri("https://localhost:7193/"); // Địa chỉ BE
+                client.BaseAddress = new Uri("https://localhost:7193/"); // Backend API
 
-                // 🔹 Sử dụng FormUrlEncodedContent đúng chuẩn cho POST login
                 var content = new FormUrlEncodedContent(new[]
                 {
                     new KeyValuePair<string, string>("email", model.Email),
@@ -44,49 +41,52 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 });
 
                 var response = await client.PostAsync("api/Users/login", content);
+                var json = await response.Content.ReadAsStringAsync();
 
                 if (response.IsSuccessStatusCode)
                 {
-                    var json = await response.Content.ReadAsStringAsync();
-
-                    var user = JsonSerializer.Deserialize<UserResponse>(json, new JsonSerializerOptions
+                    // Deserialize token + user info
+                    var userResp = JsonSerializer.Deserialize<UserTokenResponse>(json, new JsonSerializerOptions
                     {
                         PropertyNameCaseInsensitive = true
                     });
 
-                    if (user == null)
+                    if (userResp == null || string.IsNullOrEmpty(userResp.Token))
                     {
-                        ViewBag.Error = "Không nhận được dữ liệu người dùng từ server.";
+                        ViewBag.Error = "Không nhận được token từ server.";
                         return View(model);
                     }
 
-                    // 🔹 Lưu thông tin người dùng vào Session
-                    HttpContext.Session.SetString("UserEmail", user.Email ?? "");
-                    HttpContext.Session.SetString("UserRole", user.RoleName ?? "");
-                    HttpContext.Session.SetString("UserName", user.Username ?? "");
+                    // Lưu session
+                    HttpContext.Session.SetString("JwtToken", userResp.Token);
+                    HttpContext.Session.SetString("UserRole", userResp.User.RoleName ?? "");
+                    HttpContext.Session.SetString("UserName", userResp.User.Username ?? "");
 
-                    // (Tùy chọn) Lưu cookie login name
-                    Response.Cookies.Append("UserEmail", user.Email ?? "", new CookieOptions
+                    // Redirect theo role
+                    return userResp.User.RoleName switch
                     {
-                        HttpOnly = true,
-                        Expires = DateTimeOffset.Now.AddHours(2)
-                    });
-                    if(user.RoleName == "Admin")
-                        return RedirectToAction("Index", "AdminDashboard");
-                    else if(user.RoleName == "Employee")
-                        return RedirectToAction("Index", "EmployeeDashboard");
-                    else
-
-                        return RedirectToAction("Login", "Auth");
-                }
-                else if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-                {
-                    ViewBag.Error = "Sai tên đăng nhập hoặc mật khẩu.";
-                    return View(model);
+                        "Admin" => RedirectToAction("Index", "AdminDashboard"),
+                        "Employees" => RedirectToAction("Index", "EmployeeDashboard"),
+                        _ => RedirectToAction("Login", "Auth")
+                    };
                 }
                 else
                 {
-                    ViewBag.Error = $"Lỗi server: {response.StatusCode}";
+                    // 🔹 Nếu backend trả message dạng { "message": "..." }
+                    try
+                    {
+                        var errorObj = JsonSerializer.Deserialize<ErrorResponse>(json, new JsonSerializerOptions
+                        {
+                            PropertyNameCaseInsensitive = true
+                        });
+
+                        ViewBag.Error = errorObj?.Message ?? $"Lỗi server: {response.StatusCode}";
+                    }
+                    catch
+                    {
+                        ViewBag.Error = $"Lỗi server: {response.StatusCode}";
+                    }
+
                     return View(model);
                 }
             }
@@ -98,36 +98,30 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             }
         }
 
-        public async Task<IActionResult> Logout()
+        public IActionResult Logout()
         {
-            try
-            {
-                // Gọi API logout backend (nếu có)
-                var client = _httpClientFactory.CreateClient();
-                client.BaseAddress = new Uri("https://localhost:7193/");
-                await client.PostAsync("api/Users/logout", null);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Không thể gọi API logout backend.");
-            }
-
-            // Xóa cookie authentication của ASP.NET Core
-            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-
-            // Xóa session & các cookie phụ khác
             HttpContext.Session.Clear();
-            Response.Cookies.Delete("UserEmail");
-
             return RedirectToAction("Login", "Auth");
         }
 
         public IActionResult AccessDenied() => View();
     }
 
-    // ==============================
-    // DTO để nhận phản hồi từ backend
-    // ==============================
+    // ============================
+    // DTO nhận phản hồi lỗi từ API
+    // ============================
+    public class ErrorResponse
+    {
+        public string Message { get; set; } = "";
+    }
+
+    // DTO nhận phản hồi JWT + user info
+    public class UserTokenResponse
+    {
+        public string Token { get; set; } = "";
+        public UserResponse User { get; set; } = new UserResponse();
+    }
+
     public class UserResponse
     {
         public int UserId { get; set; }

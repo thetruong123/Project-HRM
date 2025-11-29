@@ -38,7 +38,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             return Ok(employees);
         }
         [HttpPost("add-new-employee")]
-        [Authorize]
+        [Authorize(Policy = ("Perm-Employee-Create"))]
         public async Task<IActionResult> AddNewEmployee(EmployeeCreateDto emp)
         {
             if (!ModelState.IsValid)
@@ -94,6 +94,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     LastName = emp.LastName,
                     Dob = emp.Dob,
                     Gender = emp.Gender,
+                    HireDate = emp.HireDate
                 };
                 await _service.UpdateEmp(id, updateEmp);
                 return Ok(MessageProvider.GetContent("MSG32", id));

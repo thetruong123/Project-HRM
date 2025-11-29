@@ -7,7 +7,6 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-
 namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 {
     public class EmployeesManagerController : Controller
@@ -19,65 +18,59 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             _httpClientFactory = httpClientFactory;
         }
 
-        // GET: /Employees
-
-        public async Task<IActionResult> Index()
+        private HttpClient GetAuthorizedClient()
         {
             var client = _httpClientFactory.CreateClient();
             client.BaseAddress = new Uri("https://localhost:7193/");
-            client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-            List<DepartmentViewModel> allDepartments = new List<DepartmentViewModel>();
-            List<EmployeeDto> employees = new List<EmployeeDto>();
+            var token = HttpContext.Session.GetString("JwtToken"); // Phải trùng với AuthController
+            if (!string.IsNullOrEmpty(token))
+            {
+                client.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", token);
+            }
+
+            client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            return client;
+        }
+
+        // GET: /Employees
+        public async Task<IActionResult> Index()
+        {
+            var client = GetAuthorizedClient();
+            List<DepartmentViewModel> allDepartments = new();
+            List<EmployeeDto> employees = new();
 
             try
             {
-                // 1. Lấy toàn bộ danh sách phòng ban
                 var deptResponse = await client.GetAsync("api/departments/list-department?choice=0");
                 if (deptResponse.StatusCode == System.Net.HttpStatusCode.Forbidden ||
-    deptResponse.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-                {
+                    deptResponse.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                     return RedirectToAction("AccessDenied", "Auth");
-                }
+
                 if (deptResponse.IsSuccessStatusCode)
                 {
                     var deptJson = await deptResponse.Content.ReadAsStringAsync();
-                    allDepartments = JsonSerializer.Deserialize<List<DepartmentViewModel>>(deptJson, new JsonSerializerOptions
-                    {
-                        PropertyNameCaseInsensitive = true
-                    }) ?? new List<DepartmentViewModel>();
+                    allDepartments = JsonSerializer.Deserialize<List<DepartmentViewModel>>(deptJson,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<DepartmentViewModel>();
 
-                    // Gán vào ViewBag để dropdown / filter
                     ViewBag.ParentDepartments = allDepartments;
                 }
 
-                // 2. Lấy danh sách nhân viên
                 var empResponse = await client.GetAsync("api/Employees/list-employee");
                 if (empResponse.IsSuccessStatusCode)
                 {
                     var empJson = await empResponse.Content.ReadAsStringAsync();
-                    employees = JsonSerializer.Deserialize<List<EmployeeDto>>(empJson, new JsonSerializerOptions
-                    {
-                        PropertyNameCaseInsensitive = true
-                    }) ?? new List<EmployeeDto>();
-                }
-                else
-                {
-                    ViewBag.Error = "Không thể tải danh sách nhân viên.";
+                    employees = JsonSerializer.Deserialize<List<EmployeeDto>>(empJson,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<EmployeeDto>();
                 }
 
-                // 3. Gán tên phòng ban cho từng nhân viên từ danh sách đã lấy
+                // Gán tên phòng ban
                 foreach (var emp in employees)
                 {
-                    if (emp.DeptId != 0)
-                    {
-                        var dept = allDepartments.FirstOrDefault(d => d.DeptID == emp.DeptId);
-                        emp.DepartmentName = dept?.Name ?? "Không có";
-                    }
-                    else
-                    {
-                        emp.DepartmentName = "Không có";
-                    }
+                    emp.DepartmentName = emp.DeptId != 0
+                        ? allDepartments.FirstOrDefault(d => d.DeptID == emp.DeptId)?.Name ?? "Không có"
+                        : "Không có";
                 }
             }
             catch
@@ -87,10 +80,10 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             return View(employees);
         }
+
         [HttpGet]
         public IActionResult AddEmployees()
         {
-            // 🔹 Xóa các thông báo cũ (nếu có)
             TempData.Remove("Message");
             TempData.Remove("Success");
 
@@ -102,18 +95,13 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             return View(model);
         }
 
-
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddEmployees(EmployeeCreateDto emp)
         {
-            
-
             try
             {
-                var client = _httpClientFactory.CreateClient();
-                client.BaseAddress = new Uri("https://localhost:7193/");
-                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                var client = GetAuthorizedClient();
 
                 var options = new JsonSerializerOptions
                 {
@@ -147,6 +135,182 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             }
         }
 
+        [HttpGet]
+        public async Task<IActionResult> EditEmployees(Guid id)
+        {
+            var client = GetAuthorizedClient();
+            var response = await client.GetAsync($"api/Employees/get-employee/{id}");
+            if (!response.IsSuccessStatusCode) return RedirectToAction("Index");
+
+            var empJson = await response.Content.ReadAsStringAsync();
+            var options = new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true,
+                Converters = { new DateOnlyJsonConverter() }
+            };
+            var apiEmp = JsonSerializer.Deserialize<EmployeeDto>(empJson, options);
+            if (apiEmp == null) return RedirectToAction("Index");
+
+            // Map sang form DTO
+            var empForm = new EmployeeUpdateDto
+            {
+                Id = apiEmp.EmpId,
+                FirstName = apiEmp.FirstName,
+                LastName = apiEmp.LastName,
+                Dob = apiEmp.Dob.ToDateTime(TimeOnly.MinValue),
+                HireDate = apiEmp.HireDate.ToDateTime(TimeOnly.MinValue),
+                Gender = apiEmp.Gender,
+                DeptId = apiEmp.DeptId
+            };
+
+            return View(empForm);
+        }
+
+
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditEmployees(Guid id, EmployeeUpdateDto empDto)
+        {
+            var client = GetAuthorizedClient();
+
+            // Chuyển từ DateTime -> DateOnly
+            var updateEmp = new
+            {
+                empId = empDto.Id,
+                firstName = empDto.FirstName,
+                lastName = empDto.LastName,
+                dob = DateOnly.FromDateTime(empDto.Dob),
+                hireDate = DateOnly.FromDateTime(empDto.HireDate),
+                gender = empDto.Gender,
+                deptId = empDto.DeptId
+            };
+
+            var options = new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                Converters = { new DateOnlyJsonConverter() } // converter DateOnly
+            };
+
+            var jsonContent = new StringContent(
+                JsonSerializer.Serialize(updateEmp, options),
+                System.Text.Encoding.UTF8,
+                "application/json"
+            );
+
+            var response = await client.PutAsync($"api/Employees/update-employee/{id}", jsonContent);
+            var message = await response.Content.ReadAsStringAsync();
+
+            if (response.IsSuccessStatusCode)
+            {
+                TempData["Message"] = "Cập nhật nhân viên thành công!";
+                TempData["Success"] = true;
+                return RedirectToAction("Index");
+            }
+
+            TempData["Message"] = message;
+            return View(empDto);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Detail(Guid id)
+        {
+            var client = GetAuthorizedClient();
+
+            // 1. Lấy nhân viên
+            var empResponse = await client.GetAsync($"api/Employees/get-employee/{id}");
+            if (!empResponse.IsSuccessStatusCode)
+            {
+                TempData["Message"] = "Không tìm thấy nhân viên!";
+                return RedirectToAction("Index");
+            }
+
+            var empJson = await empResponse.Content.ReadAsStringAsync();
+            var options = new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true,
+                Converters = { new DateOnlyJsonConverter() }
+            };
+            var apiEmp = JsonSerializer.Deserialize<EmployeeDto>(empJson, options);
+            if (apiEmp == null)
+            {
+                TempData["Message"] = "Lỗi khi tải thông tin nhân viên!";
+                return RedirectToAction("Index");
+            }
+
+            // 2. Lấy danh sách phòng ban
+            var deptResponse = await client.GetAsync("api/departments/list-department?choice=0");
+            List<DepartmentViewModel> allDepartments = new();
+            if (deptResponse.IsSuccessStatusCode)
+            {
+                var deptJson = await deptResponse.Content.ReadAsStringAsync();
+                allDepartments = JsonSerializer.Deserialize<List<DepartmentViewModel>>(deptJson,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<DepartmentViewModel>();
+            }
+
+            // 3. Map sang DTO hiển thị chi tiết
+            var empDetail = new EmployeedetailDto
+            {
+                EmpId = apiEmp.EmpId,
+                EmpNo = apiEmp.EmpNo,
+                FirstName = apiEmp.FirstName,
+                LastName = apiEmp.LastName,
+                Dob = apiEmp.Dob,
+                Gender = apiEmp.Gender,
+                PhotoUrl = apiEmp.PhotoUrl,
+                Deptname = apiEmp.DeptId != null
+                            ? allDepartments.FirstOrDefault(d => d.DeptID == apiEmp.DeptId)?.Name ?? "Chưa có"
+                            : "Chưa có",
+                Position = apiEmp.Position
+            };
+
+            ViewBag.AllDepartments = allDepartments;
+
+            return View(empDetail);
+        }
+
+        [HttpPost]
+
+        public async Task<IActionResult> AssignDepartment(Guid empId, int deptId)
+        {
+            try
+            {
+                var client = GetAuthorizedClient();
+
+                var data = new Dictionary<string, string>
+        {
+            { "empId", empId.ToString() },
+            { "deptId", deptId.ToString() }
+        };
+
+                var content = new FormUrlEncodedContent(data);
+                content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
+
+                var response = await client.PostAsync("api/Departments/add-employee-to-department", content);
+                var message = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    TempData["Message"] = "Gán phòng ban thành công!";
+                    TempData["Success"] = true;
+                }
+                else
+                {
+                    TempData["Message"] = "Lỗi: " + message;
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["Message"] = "Lỗi: " + ex.Message;
+            }
+
+            return RedirectToAction("Detail", new { id = empId });
+        }
+
+
+
+
+
         // Converter cho DateOnly
         public class DateOnlyJsonConverter : JsonConverter<DateOnly>
         {
@@ -158,6 +322,3 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         }
     }
 }
-
-
-

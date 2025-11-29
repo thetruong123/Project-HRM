@@ -71,7 +71,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             await _context.SaveChangesAsync();
         }
 
-        public async Task AddEmployeeToDepartment(int empId, int depId)
+        public async Task AddEmployeeToDepartment(Guid empId, int depId)
         {
             await using var tx = await _context.Database.BeginTransactionAsync();
             try
@@ -92,8 +92,9 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 emp.DeptId = depId;
                 emp.Position = "Employee";
 
-                var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId.Equals(emp.EmpId));
-                if (user == null) throw new Exception(MessageProvider.GetContent("MSG06", emp.UserId));
+                var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == emp.UserId);
+                if (user == null)
+                    throw new Exception(MessageProvider.GetContent("MSG06", emp.UserId));
 
                 user.Username = newEmpNo;
                 user.Email = $"{newEmpNo}@gmail.com";

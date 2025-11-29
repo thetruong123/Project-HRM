@@ -12,6 +12,9 @@ using SEP490_G161_Fall2025_HRMS.Models;
 using SEP490_G161_Fall2025_HRMS.Repositories;
 using SEP490_G161_Fall2025_HRMS.Services;
 using SEP490_G161_Fall2025_HRMS.Services.AI;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 namespace SEP490_G161_Fall2025_HRMS
 {
@@ -46,7 +49,7 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
             builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
             builder.Services.AddSingleton<IFaceEmbeddingService, FaceEmbeddingService>();
-
+            builder.Services.AddScoped<INotificationsRepository, NotificationsRepository>();
             builder.Services.AddScoped<IGroupRepository, GroupRepository>();
             builder.Services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
             builder.Services.AddSingleton<IAuthorizationPolicyProvider, DynamicPermissionPolicyProvider>();
@@ -94,24 +97,64 @@ namespace SEP490_G161_Fall2025_HRMS
             // ==========================================================
             // 5️⃣ Cookie Authentication
             // ==========================================================
-            builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-                .AddCookie(options =>
-                {
-                    options.LoginPath = "/api/Users/login";
-                    options.AccessDeniedPath = "/forbidden";
-                    options.Events.OnRedirectToLogin = ctx =>
-                    {
-                        ctx.Response.StatusCode = 401;
-                        return Task.CompletedTask;
-                    };
-                    options.Events.OnRedirectToAccessDenied = ctx =>
-                    {
-                        ctx.Response.StatusCode = 403;
-                        return Task.CompletedTask;
-                    };
-                    options.ExpireTimeSpan = TimeSpan.FromDays(7); // cookie sẽ sống 7 ngày
-                    options.SlidingExpiration = true; // nếu user hoạt động, cookie sẽ được refresh
-                });
+            builder.Services.AddAuthentication(options =>
+            {
+                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultSignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+            })
+// COOKIE
+.AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
+{
+    options.LoginPath = "/api/Users/login";
+    options.AccessDeniedPath = "/forbidden";
+    options.Events.OnRedirectToLogin = ctx =>
+    {
+        ctx.Response.StatusCode = 401;
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = ctx =>
+    {
+        ctx.Response.StatusCode = 403;
+        return Task.CompletedTask;
+    };
+
+    options.Cookie.SameSite = SameSiteMode.None;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.ExpireTimeSpan = TimeSpan.FromDays(7);
+    options.SlidingExpiration = true;
+})
+
+// JWT
+.AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
+{
+    var jwtSettings = builder.Configuration.GetSection("Jwt");
+    var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]);
+
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+
+        ValidIssuer = jwtSettings["Issuer"],
+        ValidAudience = jwtSettings["Audience"],
+        IssuerSigningKey = new SymmetricSecurityKey(key)
+    };
+
+    // Không redirect khi lỗi 401
+    options.Events = new JwtBearerEvents
+    {
+        OnChallenge = ctx =>
+        {
+            ctx.HandleResponse();
+            ctx.Response.StatusCode = 401;
+            return Task.CompletedTask;
+        }
+    };
+});
+
 
             builder.Services.Configure<ApiBehaviorOptions>(options =>
             {

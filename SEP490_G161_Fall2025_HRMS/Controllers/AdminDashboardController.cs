@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 
 namespace SEP490_G161_Fall2025_HRMS.Controllers
 {
     [ApiController]
-    [Route("api/admin/dashboard")]
+    [Route("api/[controller]")]
+   
     public class AdminDashboardController : ControllerBase
     {
         private readonly IAdminDashboardRepository _dashboardRepo;

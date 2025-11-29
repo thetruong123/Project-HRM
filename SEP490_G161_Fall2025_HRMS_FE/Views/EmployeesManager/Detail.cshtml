@@ -1,0 +1,133 @@
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeedetailDto
+@{
+    ViewData["Title"] = "Employee Detail";
+    Layout = "_Layout_Admin";
+}
+
+<style>
+    .detail-container {
+        max-width: 600px;
+        margin: 40px auto;
+        padding: 30px;
+        border-radius: 10px;
+        background-color: #fff;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+        .detail-container h2 {
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 28px;
+            color: #343a40;
+            font-weight: 600;
+        }
+
+    .detail-row {
+        display: flex;
+        margin-bottom: 15px;
+    }
+
+    .detail-label {
+        width: 150px;
+        font-weight: 600;
+        color: #495057;
+    }
+
+    .detail-value {
+        flex: 1;
+        color: #212529;
+    }
+
+    .employee-photo {
+        display: block;
+        max-width: 150px;
+        max-height: 150px;
+        margin: 0 auto 20px;
+        border-radius: 8px;
+        object-fit: cover;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .btn-assign {
+        display: block;
+        width: 100%;
+        padding: 12px;
+        font-size: 16px;
+        font-weight: 600;
+        color: #fff;
+        background-color: #28a745;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        text-align: center;
+        margin-top: 20px;
+        transition: background-color 0.3s;
+    }
+
+        .btn-assign:hover {
+            background-color: #218838;
+        }
+</style>
+
+<div class="detail-container">
+    <h2>Employee Detail</h2>
+
+    <img src="@(string.IsNullOrEmpty(Model.PhotoUrl) ? "~/images/default-user.png" : Model.PhotoUrl)" class="employee-photo" alt="Employee Photo" />
+
+    <div class="detail-row">
+        <div class="detail-label">Mã nhân viên:</div>
+        <div class="detail-value">@Model.EmpNo</div>
+    </div>
+
+    <div class="detail-row">
+        <div class="detail-label">Tên:</div>
+        <div class="detail-value">@Model.FirstName @Model.LastName</div>
+    </div>
+
+    <div class="detail-row">
+        <div class="detail-label">Ngày sinh:</div>
+        <div class="detail-value">@Model.Dob?.ToString("yyyy-MM-dd")</div>
+    </div>
+
+    <div class="detail-row">
+        <div class="detail-label">Giới tínhr:</div>
+        <div class="detail-value">@Model.Gender</div>
+    </div>
+
+    <div class="detail-row">
+        <div class="detail-label">Phòng ban trực thuộc:</div>
+        <div class="detail-value">
+            @if (string.IsNullOrEmpty(Model.Deptname) || Model.Deptname == "Chưa có")
+            {
+                <span style="color:red;">Chưa có phòng ban</span>
+            }
+            else
+            {
+                @Model.Deptname
+            }
+        </div>
+    </div>
+
+    <div class="detail-row">
+        <div class="detail-label">Position:</div>
+        <div class="detail-value">@Model.Position</div>
+    </div>
+
+    @if (string.IsNullOrEmpty(Model.Deptname) || Model.Deptname == "Chưa có")
+    {
+        <form asp-action="AssignDepartment" asp-controller="EmployeesManager" method="post">
+            <input type="hidden" name="empId" value="@Model.EmpId" />
+
+            <select name="deptId" class="form-control mb-2" required>
+                <option value="">-- Chọn phòng ban --</option>
+                @foreach (var dept in ViewBag.AllDepartments as List<DepartmentViewModel>)
+                {
+                    <option value="@dept.DeptID">@dept.Name</option>
+                }
+            </select>
+
+            <button type="submit" class="btn-assign">Gán phòng ban</button>
+        </form>
+    }
+</div>

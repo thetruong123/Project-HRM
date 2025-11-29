@@ -7,7 +7,7 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
         Task<Department>? GetDepartmentById(int id);
         Task<List<Department>>? ViewListDepartment(int choice);
         Task AddNewDepartment(string? name, string abbreviation, int? parentId);
-        Task AddEmployeeToDepartment(int empId, int depId);
+        Task AddEmployeeToDepartment(Guid empId, int depId);
         Task TransferEmployeeToDepartment(int empId, int newDepId);
         Task<List<Employee>> GetEmployeesByDepartmentId(int depId);
         Task UpdateDepartment(string? name, string? abbreviation, int? parentId, int deptId, Guid? headEmpId);
