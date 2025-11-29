@@ -830,6 +830,42 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.ToTable("Leaves");
                 });
 
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.NotificationReceiver", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid?>("EmployeeEmpId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsRead")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<int>("NotiId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ReceiverId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeEmpId");
+
+                    b.HasIndex("NotiId");
+
+                    b.HasIndex("ReceiverId");
+
+                    b.ToTable("NotificationReceivers");
+                });
+
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Notifications", b =>
                 {
                     b.Property<int>("NotiId")
@@ -1560,6 +1596,29 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Navigation("Emp");
                 });
 
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.NotificationReceiver", b =>
+                {
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", null)
+                        .WithMany("NotificationReceivers")
+                        .HasForeignKey("EmployeeEmpId");
+
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Notifications", "Notification")
+                        .WithMany("NotificationReceivers")
+                        .HasForeignKey("NotiId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Receiver")
+                        .WithMany()
+                        .HasForeignKey("ReceiverId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Notification");
+
+                    b.Navigation("Receiver");
+                });
+
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Notifications", b =>
                 {
                     b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", "Department")
@@ -1731,6 +1790,8 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.Navigation("LeafEmps");
 
+                    b.Navigation("NotificationReceivers");
+
                     b.Navigation("NotificationsReceived");
 
                     b.Navigation("NotificationsSent");
@@ -1755,6 +1816,11 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.HelpDeskTicket", b =>
                 {
                     b.Navigation("HelpDeskLogs");
+                });
+
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Notifications", b =>
+                {
+                    b.Navigation("NotificationReceivers");
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Payroll", b =>

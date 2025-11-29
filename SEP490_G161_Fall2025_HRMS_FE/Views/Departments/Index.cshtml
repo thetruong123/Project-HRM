@@ -171,80 +171,464 @@
 
 @section Styles {
     <style>
-        #orgchart .org-node-html {
-            padding: 12px 16px;
-            border-radius: 12px;
-            background: linear-gradient(145deg,#fff,#e9f0ff);
-            box-shadow: 0 6px 15px rgba(0,0,0,0.08);
-            border: 1px solid rgba(0,123,255,0.2);
-            font-weight: 600;
-            min-width: 200px;
-            transition: transform 0.15s, box-shadow 0.15s;
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --success-gradient: linear-gradient(135deg, #43cea2 0%, #185a9d 100%);
+            --warning-gradient: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+            --danger-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            --info-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+            --card-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            --node-shadow: 0 8px 25px rgba(0,0,0,0.12);
         }
 
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+
+        .page-container {
+            padding: 2rem 0;
+        }
+
+        .main-card {
+            background: white;
+            border-radius: 2rem;
+            box-shadow: var(--card-shadow);
+            border: none;
+            overflow: hidden;
+        }
+
+        .card-header-custom {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 2rem;
+            border: none;
+        }
+
+            .card-header-custom h4 {
+                font-weight: 700;
+                font-size: 1.75rem;
+                margin: 0;
+            }
+
+        .header-actions {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            position: relative;
+            min-width: 280px;
+        }
+
+            .search-box input {
+                padding: 0.75rem 1rem 0.75rem 3rem;
+                border: 2px solid rgba(255,255,255,0.3);
+                border-radius: 1rem;
+                background: rgba(255,255,255,0.95);
+                transition: all 0.3s ease;
+                width: 100%;
+            }
+
+                .search-box input:focus {
+                    border-color: white;
+                    background: white;
+                    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+                    outline: none;
+                }
+
+            .search-box i {
+                position: absolute;
+                left: 1rem;
+                top: 50%;
+                transform: translateY(-50%);
+                color: #667eea;
+                font-size: 1.2rem;
+            }
+
+        .btn-header {
+            padding: 0.75rem 1.5rem;
+            border-radius: 1rem;
+            font-weight: 600;
+            border: 2px solid white;
+            transition: all 0.3s ease;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            backdrop-filter: blur(10px);
+        }
+
+            .btn-header:hover {
+                background: white;
+                color: #667eea;
+                transform: translateY(-2px);
+                box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+            }
+
+            .btn-header i {
+                margin-right: 0.5rem;
+            }
+
+        .card-body-custom {
+            padding: 2rem;
+        }
+
+        .info-banner {
+            background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+            border-left: 4px solid #667eea;
+            padding: 1rem 1.5rem;
+            border-radius: 1rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+            .info-banner i {
+                font-size: 1.5rem;
+                color: #667eea;
+            }
+
+        .info-banner-text {
+            color: #4a5568;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        .orgchart-container {
+            width: 100%;
+            min-height: 600px;
+            overflow: auto;
+            padding: 2rem;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 1.5rem;
+            position: relative;
+            border: 2px solid #e2e8f0;
+        }
+
+        #orgchart .org-node-html {
+            padding: 1.25rem;
+            border-radius: 1.25rem;
+            background: linear-gradient(145deg, #ffffff, #f0f4ff);
+            box-shadow: var(--node-shadow);
+            border: 2px solid rgba(102, 126, 234, 0.15);
+            font-weight: 600;
+            min-width: 220px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+            #orgchart .org-node-html::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 4px;
+                background: var(--primary-gradient);
+            }
+
             #orgchart .org-node-html:hover {
-                transform: translateY(-4px);
-                box-shadow: 0 10px 20px rgba(0,0,0,0.12);
+                transform: translateY(-6px) scale(1.02);
+                box-shadow: 0 15px 35px rgba(102, 126, 234, 0.25);
+                border-color: rgba(102, 126, 234, 0.4);
             }
 
             #orgchart .org-node-html .name {
-                font-size: 16px;
-                color: #0d6efd;
-                font-weight: 700;
+                font-size: 1.1rem;
+                background: var(--primary-gradient);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                background-clip: text;
+                font-weight: 800;
                 text-align: center;
-                margin-bottom: 4px;
+                margin-bottom: 0.5rem;
+                letter-spacing: 0.3px;
             }
 
+                #orgchart .org-node-html .name a {
+                    text-decoration: none;
+                    background: var(--primary-gradient);
+                    -webkit-background-clip: text;
+                    -webkit-text-fill-color: transparent;
+                    background-clip: text;
+                }
+
             #orgchart .org-node-html .abbr {
-                font-size: 13px;
-                color: #6c757d;
-                font-weight: 500;
+                font-size: 0.85rem;
+                color: white;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                padding: 0.35rem 1rem;
+                border-radius: 2rem;
+                display: inline-block;
+                font-weight: 600;
                 text-align: center;
-                margin-bottom: 6px;
+                margin: 0 auto 0.75rem;
+                letter-spacing: 0.5px;
             }
 
             #orgchart .org-node-html .head {
-                font-size: 14px;
-                color: #495057;
-                margin-top: 6px;
+                font-size: 0.95rem;
+                color: #4a5568;
+                margin-top: 0.75rem;
                 font-weight: 500;
                 text-align: center;
+                padding: 0.5rem;
+                background: rgba(102, 126, 234, 0.05);
+                border-radius: 0.75rem;
             }
 
             #orgchart .org-node-html img {
                 display: block;
-                margin: 6px auto 0;
-                width: 40px;
-                height: 40px;
+                margin: 0.75rem auto 0;
+                width: 50px;
+                height: 50px;
                 object-fit: cover;
                 border-radius: 50%;
-                border: 2px solid #dee2e6;
+                border: 3px solid #e2e8f0;
+                box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+                transition: all 0.3s ease;
+            }
+
+            #orgchart .org-node-html:hover img {
+                transform: scale(1.1);
+                border-color: #667eea;
             }
 
             #orgchart .org-node-html .actions {
-                margin-top: 8px;
+                margin-top: 1rem;
                 text-align: center;
+                display: flex;
+                gap: 0.5rem;
+                justify-content: center;
             }
 
-                #orgchart .org-node-html .actions button {
-                    margin: 2px 3px;
-                    font-size: 12px;
+                #orgchart .org-node-html .actions button,
+                #orgchart .org-node-html .actions form button {
+                    font-size: 0.8rem;
+                    padding: 0.5rem 1rem;
+                    border-radius: 0.75rem;
+                    font-weight: 600;
+                    border: none;
+                    transition: all 0.3s ease;
+                    cursor: pointer;
                 }
+
+                #orgchart .org-node-html .actions .btn-warning {
+                    background: var(--warning-gradient);
+                    color: white;
+                    box-shadow: 0 4px 10px rgba(246, 211, 101, 0.3);
+                }
+
+                    #orgchart .org-node-html .actions .btn-warning:hover {
+                        transform: translateY(-2px);
+                        box-shadow: 0 6px 15px rgba(246, 211, 101, 0.4);
+                    }
+
+                #orgchart .org-node-html .actions .btn-danger {
+                    background: var(--danger-gradient);
+                    color: white;
+                    box-shadow: 0 4px 10px rgba(250, 112, 154, 0.3);
+                }
+
+                    #orgchart .org-node-html .actions .btn-danger:hover {
+                        transform: translateY(-2px);
+                        box-shadow: 0 6px 15px rgba(250, 112, 154, 0.4);
+                    }
 
         .merge-checkbox {
             display: block;
-            margin: 5px auto;
+            margin: 0.75rem auto 0;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #667eea;
         }
 
         #orgchart .highlighted {
-            border: 2px solid rgba(13,110,253,0.6) !important;
-            background: #fff3ff !important;
+            border: 3px solid #667eea !important;
+            background: linear-gradient(145deg, #fff, #f0f4ff) !important;
+            box-shadow: 0 0 30px rgba(102, 126, 234, 0.4) !important;
         }
 
         #orgchart .faded {
-            opacity: 0.2;
-            filter: grayscale(80%);
+            opacity: 0.25;
+            filter: grayscale(100%);
         }
+
+        /* Modal Styles */
+        .modal-content {
+            border-radius: 1.5rem;
+            border: none;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .modal-header-custom {
+            padding: 1.5rem 2rem;
+            border: none;
+            color: white;
+        }
+
+        .modal-header-primary {
+            background: var(--primary-gradient);
+        }
+
+        .modal-header-warning {
+            background: var(--warning-gradient);
+        }
+
+        .modal-header-info {
+            background: var(--info-gradient);
+        }
+
+        .modal-header-custom .modal-title {
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+
+        .modal-header-custom .btn-close {
+            filter: brightness(0) invert(1);
+        }
+
+        .modal-body {
+            padding: 2rem;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .form-control, .form-select {
+            border: 2px solid #e2e8f0;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+        }
+
+            .form-control:focus, .form-select:focus {
+                border-color: #667eea;
+                box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            }
+
+        .modal-footer {
+            padding: 1.5rem 2rem;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .btn-modal {
+            padding: 0.75rem 2rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            border: none;
+            transition: all 0.3s ease;
+        }
+
+        .btn-modal-primary {
+            background: var(--primary-gradient);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+            .btn-modal-primary:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+                color: white;
+            }
+
+        .btn-modal-warning {
+            background: var(--warning-gradient);
+            color: white;
+            box-shadow: 0 4px 15px rgba(246, 211, 101, 0.3);
+        }
+
+            .btn-modal-warning:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 20px rgba(246, 211, 101, 0.4);
+                color: white;
+            }
+
+        .btn-modal-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+
+            .btn-modal-secondary:hover {
+                background: #cbd5e0;
+                color: #2d3748;
+            }
+
+        @@media (max-width: 768px) {
+            .card-header-custom
+
+        {
+            padding: 1.5rem;
+        }
+
+        .card-header-custom h4 {
+            font-size: 1.5rem;
+        }
+
+        .header-actions {
+            width: 100%;
+            flex-direction: column;
+        }
+
+        .search-box {
+            width: 100%;
+        }
+
+        .btn-header {
+            width: 100%;
+            text-align: center;
+        }
+
+        .orgchart-container {
+            padding: 1rem;
+        }
+
+        }
+
+        /* Zoom controls */
+        .zoom-controls {
+            position: absolute;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            background: white;
+            border-radius: 1rem;
+            padding: 0.5rem;
+            box-shadow: var(--node-shadow);
+            display: flex;
+            gap: 0.5rem;
+            z-index: 10;
+        }
+
+        .zoom-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: var(--primary-gradient);
+            color: white;
+            border-radius: 0.75rem;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .zoom-btn:hover {
+                transform: scale(1.1);
+                box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            }
     </style>
 }
 

@@ -16,7 +16,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
 
         public string Position { get; set; }
 
-        
+        public int? remainingLeaveDays { get; set; }
 
         public DateOnly Dob { get; set; }
         public DateOnly HireDate { get; set; }
