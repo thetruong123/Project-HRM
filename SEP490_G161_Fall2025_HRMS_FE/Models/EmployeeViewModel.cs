@@ -2,14 +2,16 @@
 {
     public class EmployeeViewModel
     {
-        public Guid EmpID { get; set; }
+        public Guid empId { get; set; }
         public string FirstName { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
         public DateTime Dob { get; set; }
         public string Gender { get; set; } = string.Empty;
+        public string? PhoneNumber { get; set; }
         public int? DeptId { get; set; }
         public DateTime HireDate { get; set; }
 
+        public string? PhotoUrl { get; set; }
         public string FullName => $"{LastName} {FirstName}";
     }
 

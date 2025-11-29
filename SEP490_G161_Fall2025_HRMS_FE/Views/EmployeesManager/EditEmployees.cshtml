@@ -85,12 +85,6 @@
 <div class="form-container">
     <h2>Edit Employee</h2>
 
-    @if (TempData["Message"] != null)
-    {
-        <div class="message" style="color:@(TempData["Success"] != null ? "green" : "red")">
-            @TempData["Message"]
-        </div>
-    }
 
     <form asp-action="EditEmployees" asp-controller="EmployeesManager" method="post">
         <input type="hidden" asp-for="Id" />
@@ -121,6 +115,15 @@
                 <option value="">-- Select Gender --</option>
             </select>
         </div>
+        <div class="form-group">
+            <label asp-for="PhoneNumber"></label>
+            <input asp-for="PhoneNumber" class="form-control" placeholder="Enter phone number" />
+        </div>
+        <div class="form-group">
+            <label asp-for="Address"></label>
+            <input asp-for="Address" class="form-control" placeholder="Enter Address" />
+        </div>
+
 
         <button type="submit" class="btn-submit">Update Employee</button>
     </form>

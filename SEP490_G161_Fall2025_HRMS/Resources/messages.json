@@ -174,7 +174,7 @@
     },
     {
       "Code": "MSG43",
-      "Content": "[{0}] Đã check-out vào [{1}] !"
+      "Content": "[{0}] Đã check-out vào [{1}] , Tổng số giờ làm : [{2}] !"
     },
     {
 
@@ -420,8 +420,127 @@
     {
       "Code": "MSG103",
       "Content": "Không tìm thấy ảnh khuôn mặt của nhân viên trong hệ thống!"
+    },
+    {
+      "Code": "MSG104",
+      "Content": "Không tìm thấy yêu cầu tăng ca nào cho nhân viên này."
+    },
+    {
+      "Code": "MSG105",
+      "Content": "Yêu cầu đã được duyệt không thể sửa "
+    },
+    {
+      "Code": "MSG106",
+      "Content": "Bạn đã gửi yêu cầu tăng ca cho ngày này rồi! "
+    },
+    {
+      "Code": "MSG107",
+      "Content": "Bạn không có quyền xem hồ sơ này. "
+    },
+    {
+      "Code": "MSG108",
+      "Content": "Không tìm thấy file holidays.json. "
+    },
+    {
+      "Code": "MSG109",
+      "Content": "Ngày này đã có trong danh sách nghỉ lễ."
+    },
+    {
+      "Code": "MSG110",
+      "Content": "Ngày lễ đã tồn tại"
+    },
+    {
+      "Code": "MSG111",
+      "Content": "Bạn đã gửi yêu cầu cập nhật hồ sơ trước đó và vẫn đang chờ xử lý."
+    },
+    {
+      "Code": "MSG112",
+      "Content": "Bản yêu cầu duyệt hồ sơ ko tồn tại"
+    },
+    {
+      "Code": "MSG113",
+      "Content": "Không tìm thấy dữ liệu "
+    },
+    {
+      "Code": "MSG114",
+      "Content": "Yêu cầu cập nhật hồ sơ đã được duyệt thành công."
+    },
+    {
+      "Code": "MSG115",
+      "Content": "Thao tác thành công"
+    },
+    {
+      "Code": "MSG116",
+      "Content": "Thao tác thất bại"
+    },
+    {
+      "Code": "MSG117",
+      "Content": "Chỉ có thể chỉnh sửa yêu cầu đang chờ duyệt"
+    },
+    {
+      "Code": "MSG118",
+      "Content": "Dữ liệu ko hợp lệ "
+    },
+    {
+      "Code": "MSG119",
+      "Content": "Chứng chỉ không tồn tại."
+    },
+    {
+      "Code": "MSG120",
+      "Content": "Nhân viên với Id [{0}] không tồn tại."
+    },
+    {
+      "Code": "MSG121",
+      "Content": "Chưa chọn file chứng chỉ."
+    },
+    {
+      "Code": "MSG123",
+      "Content": "Upload lên Cloudinary thất bại."
+    },
+    {
+      "Code": "MSG124",
+      "Content": "Upload PDF thất bại: {0}"
+    },
+    {
+      "Code": "MSG125",
+      "Content": "Thêm chứng chỉ thành công!"
+    },
+    {
+      "Code": "MSG126",
+      "Content": "Yêu cầu xóa đã được gửi!"
+    },
+    {
+      "Code": "MSG127",
+      "Content": "Không tìm thấy chứng chỉ [{0}]!"
+    },
+    {
+      "Code": "MSG128",
+      "Content": "Đã duyệt thành công yêu cầu chứng chỉ."
+    },
+    {
+      "Code": "MSG129",
+      "Content": "Không thể thực hiện thao tác trên yêu cầu đã duyệt."
+    },
+    {
+      "Code": "MSG130",
+      "Content": "Chưa chọn chứng chỉ "
+    },
+    {
+      "Code": "MSG131",
+      "Context": "Thêm chứng thành công"
+    },
+    {
+      "Code": "MSG132",
+      "Context": "Chứng chỉ không tồn tại"
+    },
+    {
+      "Code": "MSG133",
+      "Context": "Upload file thất bại"
+    },
+    {
+      "Code": "MSG134",
+      "Context": "Xoá thành công"
     }
-
 
   ]
 }

@@ -1,0 +1,491 @@
+﻿@{
+    ViewData["Title"] = "Bảng chấm công";
+    Layout = "_Layout_Employee";
+}
+
+<style>
+    /* Tùy chỉnh riêng cho trang này để hỗ trợ Dark Mode */
+    .attendance-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        background-color: var(--card-bg); /* Biến từ Layout */
+        transition: background-color 0.3s;
+    }
+
+    /* Input số công */
+    .work-units-input {
+        width: 80px;
+        text-align: center;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 4px;
+        transition: all 0.2s;
+    }
+
+        .work-units-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.15);
+            outline: none;
+        }
+
+    /* Badges */
+    .time-badge {
+        background-color: #e0f2fe;
+        color: #0369a1;
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    /* Dark Mode Overrides */
+    .dark .attendance-card {
+        background-color: #1e293b;
+        color: #f8fafc;
+    }
+
+    .dark .table {
+        color: #f8fafc;
+        border-color: #334155;
+    }
+
+        .dark .table thead th {
+            background-color: #0f172a;
+            color: #94a3b8;
+            border-color: #334155;
+        }
+
+        .dark .table td {
+            border-color: #334155;
+        }
+
+    .dark .work-units-input {
+        background-color: #0f172a;
+        border-color: #334155;
+        color: #fff;
+    }
+
+    .dark .time-badge {
+        background-color: rgba(3, 105, 161, 0.2);
+        color: #7dd3fc;
+    }
+
+    .dark .form-select, .dark .form-control {
+        background-color: #0f172a;
+        border-color: #334155;
+        color: #fff;
+    }
+</style>
+
+<div class="container-fluid py-2">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold mb-1">📋 Bảng chấm công</h4>
+            <p class="text-muted small mb-0">Xem và quản lý giờ làm việc, công nhật hàng ngày.</p>
+        </div>
+    </div>
+
+    <div class="attendance-card p-4 mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label fw-bold small text-muted">Ngày</label>
+                <select id="daySelect" class="form-select"></select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-bold small text-muted">Tháng</label>
+                <select id="monthSelect" class="form-select">
+                    @for (int i = 1; i <= 12; i++)
+                    {
+                        <option value="@i">Tháng @i</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-bold small text-muted">Năm</label>
+                <select id="yearSelect" class="form-select"></select>
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-primary w-100 fw-bold" onclick="loadDailyAttendances()">
+                    <i class="bi bi-search me-2"></i> Xem dữ liệu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="attendance-card p-0 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="timesheetTable">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4">Mã NV</th>
+                        <th>Họ tên</th>
+                        <th class="text-center">Check-In</th>
+                        <th class="text-center">Check-Out</th>
+                        <th class="text-center">Ngày</th>
+                        <th class="text-center">Giờ làm</th>
+                        <th class="text-center" width="120px">Công (0-1)</th>
+                        <th>Người duyệt</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr>
+                        <td colspan="9" class="text-center py-5 text-muted">
+                            <i class="bi bi-calendar4-week fs-1 mb-3 d-block opacity-50"></i>
+                            Vui lòng chọn thời gian và nhấn "Xem dữ liệu"
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot class="border-top">
+                    <tr>
+                        <td colspan="6" class="text-end fw-bold pe-3">Tổng công tháng:</td>
+                        <td colspan="3" class="fw-bold text-primary fs-5" id="totalWU">0.000</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <div id="loadingIndicator" class="position-absolute top-50 start-50 translate-middle bg-white p-3 rounded shadow text-center" style="display: none; z-index: 10;">
+            <div class="spinner-border text-primary mb-2" role="status"></div>
+            <div class="small fw-bold">Đang tải...</div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="reasonModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square me-2"></i>Cập nhật công</h5>
+                <button type="button" class="btn-close btn-close-white" onclick="closeReasonModal()"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-muted small mb-3">Bạn đang thay đổi số công. Vui lòng nhập lý do để hệ thống ghi nhận.</p>
+                <textarea id="reasonInput" class="form-control" rows="4" placeholder="Ví dụ: Quên chấm công, đi công tác..."></textarea>
+            </div>
+            <div class="modal-footer bg-light border-0">
+                <button type="button" class="btn btn-secondary" onclick="closeReasonModal()">Hủy bỏ</button>
+                <button type="button" id="saveReasonButton" class="btn btn-primary px-4">Xác nhận Lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // --- 1. BIẾN TOÀN CỤC & UTILS ---
+        let bsReasonModal; // Instance của Bootstrap Modal
+        let currentUpdatingInput = null;
+        let originalWorkUnitsValue = null;
+        let newWorkUnitsValue = null;
+        let currentAttId = null;
+
+        function debounce(func, delay) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(this, args), delay);
+            };
+        }
+
+        // --- 2. KHỞI TẠO PAGE ---
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeSelectors();
+            bsReasonModal = new bootstrap.Modal(document.getElementById('reasonModal'));
+        });
+
+        function initializeSelectors() {
+            const now = new Date();
+            const currentDay = now.getDate();
+            const currentMonth = now.getMonth() + 1;
+            const currentYear = now.getFullYear();
+
+            document.getElementById('monthSelect').value = currentMonth;
+
+            const yearSelect = document.getElementById('yearSelect');
+            yearSelect.innerHTML = '';
+            for (let year = currentYear - 2; year <= currentYear + 1; year++) {
+                const option = document.createElement('option');
+                option.value = year;
+                option.textContent = year;
+                if (year === currentYear) option.selected = true;
+                yearSelect.appendChild(option);
+            }
+
+            populateDays(currentYear, currentMonth, currentDay);
+
+            // Event listeners update days
+            document.getElementById('monthSelect').addEventListener('change', updateDays);
+            document.getElementById('yearSelect').addEventListener('change', updateDays);
+        }
+
+        function populateDays(year, month, selectedDay) {
+            const daySelect = document.getElementById('daySelect');
+            daySelect.innerHTML = '';
+            const daysInMonth = new Date(year, month, 0).getDate();
+
+            // Thêm tùy chọn "Tất cả" nếu muốn xem cả tháng (tùy logic BE, ở đây giữ theo logic cũ chọn ngày)
+            for (let day = 1; day <= daysInMonth; day++) {
+                const option = document.createElement('option');
+                option.value = day;
+                option.textContent = day;
+                if (day === selectedDay) option.selected = true;
+                daySelect.appendChild(option);
+            }
+        }
+
+        function updateDays() {
+            const month = parseInt(document.getElementById('monthSelect').value);
+            const year = parseInt(document.getElementById('yearSelect').value);
+            const currentDay = parseInt(document.getElementById('daySelect').value);
+            // Giữ ngày hiện tại nếu hợp lệ, nếu không chọn ngày 1
+            const daysInNewMonth = new Date(year, month, 0).getDate();
+            const dayToSelect = currentDay > daysInNewMonth ? 1 : currentDay;
+            populateDays(year, month, dayToSelect);
+        }
+
+        // --- 3. LOAD DATA ---
+        async function loadDailyAttendances() {
+            const day = document.getElementById('daySelect').value;
+            const month = document.getElementById('monthSelect').value;
+            const year = document.getElementById('yearSelect').value;
+            const btn = document.querySelector('button[onclick="loadDailyAttendances()"]');
+            const loading = document.getElementById('loadingIndicator');
+            const tbody = document.getElementById('tableBody');
+
+            // UI State Loading
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang tải...';
+            loading.style.display = 'block';
+            tbody.style.opacity = '0.3'; // Làm mờ bảng cũ
+
+            try {
+                // Thay URL Action cho đúng với Controller của bạn
+                const response = await fetch(`@Url.Action("GetDailyAttendances", "Attendance")?day=${day}&month=${month}&year=${year}`, {
+                    method: "GET",
+                    headers: { 'Accept': 'application/json' }
+                });
+
+                if (!response.ok) throw new Error("API Error");
+
+                const data = await response.json();
+                tbody.innerHTML = ''; // Clear cũ
+
+                if (data && data.length > 0) {
+                    data.forEach(item => {
+                        tbody.appendChild(createTableRow(item));
+                    });
+                } else {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="9" class="text-center py-5 text-muted">
+                                <i class="bi bi-folder-x fs-1 mb-2 d-block"></i>
+                                Không tìm thấy dữ liệu chấm công ngày ${day}/${month}/${year}
+                            </td>
+                        </tr>`;
+                }
+                calculateTotal();
+
+            } catch (error) {
+                alert('Lỗi tải dữ liệu: ' + error.message);
+                tbody.innerHTML = `<tr><td colspan="9" class="text-center text-danger py-4">Lỗi kết nối máy chủ!</td></tr>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-search me-2"></i> Xem dữ liệu';
+                loading.style.display = 'none';
+                tbody.style.opacity = '1';
+            }
+        }
+
+        function createTableRow(item) {
+            const row = document.createElement('tr');
+            row.setAttribute('data-att-id', item.id);
+            const hasWorkUnit = item.workUnits !== null && item.workUnits !== undefined;
+
+            row.innerHTML = `
+                <td class="ps-4 fw-bold text-secondary">${item.empNo}</td>
+                <td>${item.empFullName}</td>
+                <td class="text-center"><span class="time-badge">${item.checkInTime || '--:--'}</span></td>
+                <td class="text-center"><span class="time-badge">${item.checkOutTime || '--:--'}</span></td>
+                <td class="text-center text-muted small">${item.attendanceDate || ''}</td>
+                <td class="text-center">${item.totalWorkingHour || '0'}</td>
+                <td class="text-center">
+                    <input type="number" class="work-units-input form-control-sm mx-auto"
+                           ${hasWorkUnit ? `value="${item.workUnits}"` : 'placeholder="-"'}
+                           min="0" max="1" step="0.5"
+                           data-att-id="${item.id}"
+                           data-original-value="${item.workUnits || ''}"
+                           onchange="handleWorkUnitChange(this)">
+                </td>
+                <td class="small text-muted checked-by-user">${item.checkedByUserName || '-'}</td>
+                <td class="small text-muted reason-cell text-truncate" style="max-width: 150px;" title="${item.reason || ''}">
+                    ${item.reason || '-'}
+                </td>
+            `;
+            return row;
+        }
+
+        function calculateTotal() {
+            const inputs = document.querySelectorAll('.work-units-input');
+            let total = 0;
+            inputs.forEach(inp => {
+                const val = parseFloat(inp.value);
+                if (!isNaN(val)) total += val;
+            });
+            document.getElementById('totalWU').innerText = total.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 3 });
+        }
+
+        // --- 4. LOGIC CẬP NHẬT CÔNG ---
+
+        function handleWorkUnitChange(input) {
+            const attId = parseInt(input.dataset.attId);
+            const originalVal = input.dataset.originalValue ? parseFloat(input.dataset.originalValue) : null;
+            const newVal = parseFloat(input.value);
+
+            // Validate
+            if (isNaN(newVal) || newVal < 0 || newVal > 1) {
+                alert('Vui lòng nhập công từ 0 đến 1');
+                input.value = originalVal !== null ? originalVal : '';
+                return;
+            }
+
+            if (newVal === originalVal) return;
+
+            // Lưu trạng thái tạm
+            currentUpdatingInput = input;
+            originalWorkUnitsValue = originalVal;
+            newWorkUnitsValue = newVal;
+            currentAttId = attId;
+
+            // Mở modal
+            openReasonModal(originalVal === null); // Nếu null là thêm mới, ngược lại là sửa
+        }
+
+        function openReasonModal(isAdd) {
+            const reasonInput = document.getElementById('reasonInput');
+            reasonInput.value = '';
+            reasonInput.placeholder = isAdd
+                ? "Nhập lý do thêm công (không bắt buộc)..."
+                : "Bắt buộc nhập lý do thay đổi...";
+
+            bsReasonModal.show();
+            // Focus vào input sau khi modal hiện
+            setTimeout(() => reasonInput.focus(), 500);
+        }
+
+        function closeReasonModal() {
+            bsReasonModal.hide();
+            // Nếu đóng mà chưa lưu -> revert giá trị ô input
+            if (currentUpdatingInput && currentUpdatingInput.value != originalWorkUnitsValue) {
+                 // Logic revert có thể xử lý ở đây nếu muốn chặt chẽ,
+                 // nhưng hiện tại để input giữ nguyên chờ user bấm Lưu hoặc sửa lại.
+                 // Tốt nhất là revert nếu hủy:
+                 currentUpdatingInput.value = originalWorkUnitsValue !== null ? originalWorkUnitsValue : '';
+            }
+            resetGlobalUpdateVariables();
+        }
+
+        function resetGlobalUpdateVariables() {
+            currentUpdatingInput = null;
+            originalWorkUnitsValue = null;
+            newWorkUnitsValue = null;
+            currentAttId = null;
+        }
+
+        // Nút LƯU trong Modal
+        document.getElementById('saveReasonButton').addEventListener('click', async () => {
+            const reason = document.getElementById('reasonInput').value.trim();
+            const isAdd = originalWorkUnitsValue === null || originalWorkUnitsValue === '' || isNaN(originalWorkUnitsValue);
+
+            // Validate lý do nếu là Sửa (Update)
+            if (!isAdd && !reason) {
+                alert('Vui lòng nhập lý do thay đổi!');
+                document.getElementById('reasonInput').focus();
+                return;
+            }
+
+            // Đóng modal để UI mượt, sau đó gọi API
+            bsReasonModal.hide();
+
+            // Gọi API tương ứng
+            if (isAdd) {
+                await performAddWorkUnit(currentAttId, newWorkUnitsValue, reason);
+            } else {
+                await performUpdateWorkUnit(currentAttId, newWorkUnitsValue, reason);
+            }
+        });
+
+        // API Add
+        async function performAddWorkUnit(attId, workUnits, reason) {
+            try {
+                const response = await fetch('@Url.Action("AddWorkUnit", "Attendance")', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ AttId: attId, WorkUnits: workUnits, Reason: reason })
+                });
+                const res = await response.json();
+
+                if (res.success) {
+                    updateUIAfterSuccess(workUnits, reason);
+                } else {
+                    revertUI();
+                    alert('Lỗi: ' + res.message);
+                }
+            } catch (e) {
+                revertUI();
+                alert('Lỗi hệ thống khi thêm công.');
+            }
+        }
+
+        // API Update
+        async function performUpdateWorkUnit(attId, workUnits, reason) {
+            try {
+                const response = await fetch('@Url.Action("UpdateWorkUnit", "Attendance")', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ AttId: attId, WorkUnits: workUnits, Reason: reason })
+                });
+                const res = await response.json();
+
+                if (res.success) {
+                    updateUIAfterSuccess(workUnits, reason);
+                } else {
+                    revertUI();
+                    alert('Lỗi: ' + res.message);
+                }
+            } catch (e) {
+                revertUI();
+                alert('Lỗi hệ thống khi cập nhật công.');
+            }
+        }
+
+        function updateUIAfterSuccess(newVal, newReason) {
+            if (currentUpdatingInput) {
+                currentUpdatingInput.dataset.originalValue = newVal;
+                currentUpdatingInput.value = newVal; // Đảm bảo hiển thị đúng
+
+                // Cập nhật text lý do & người sửa trên dòng đó
+                const row = currentUpdatingInput.closest('tr');
+                if (row) {
+                    const reasonCell = row.querySelector('.reason-cell');
+                    if (reasonCell) reasonCell.innerText = newReason || '-';
+
+                    const userCell = row.querySelector('.checked-by-user');
+                    if (userCell) userCell.innerText = 'Bạn'; // Hoặc lấy tên user từ session nếu cần
+                }
+            }
+            calculateTotal();
+            resetGlobalUpdateVariables();
+        }
+
+        function revertUI() {
+            if (currentUpdatingInput) {
+                currentUpdatingInput.value = originalWorkUnitsValue !== null ? originalWorkUnitsValue : '';
+            }
+            resetGlobalUpdateVariables();
+        }
+
+    </script>
+}

@@ -15,9 +15,15 @@ public partial class Attendance
 
     public TimeOnly? CheckOut { get; set; }
 
+    public float? TotalWorkingHours { get; set; }   // Tổng số giờ làm thực tế  
+
+    public float? WorkDayEquivalent { get; set; }   //Số công được tính
+    public Guid? CheckedById { get; set; }
+
     public string? Status { get; set; }
 
     public string? Note { get; set; }
 
     public virtual Employee? Emp { get; set; }
+    public virtual Employee? CheckedBy { get; set; }
 }

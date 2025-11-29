@@ -1,0 +1,263 @@
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeProfileRawResponseDto
+
+@{
+    ViewData["Title"] = "Duyệt hồ sơ nhân viên";
+    Layout = "_Layout_Admin";
+    var reviewerId = User.FindFirst("EmpId")?.Value;
+}
+
+<style>
+    .avatar-placeholder {
+        width: 80px;
+        height: 80px;
+        background-color: #e9ecef;
+        color: #6c757d;
+        font-size: 2rem;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        margin: 0 auto 15px;
+    }
+
+    .info-label {
+        font-weight: 600;
+        color: #6c757d;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+    }
+
+    .info-value {
+        font-weight: 500;
+        color: #212529;
+        font-size: 1rem;
+    }
+
+    .card-sticky {
+        position: sticky;
+        top: 20px;
+    }
+
+    .section-title {
+        border-left: 4px solid #0d6efd;
+        padding-left: 10px;
+        margin-bottom: 20px;
+        font-weight: 700;
+        color: #343a40;
+    }
+</style>
+
+<div class="container py-4">
+    <input type="hidden" id="reviewerId" value="@reviewerId" />
+    <input type="hidden" id="reqId" value="@Model.Id" />
+
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="/ProfileRaw/Index" class="text-decoration-none">Danh sách yêu cầu</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Chi tiết</li>
+                </ol>
+            </nav>
+            <h3 class="fw-bold mb-0">📄 Duyệt yêu cầu thay đổi hồ sơ</h3>
+        </div>
+        <div>
+            <span class="badge bg-warning text-dark px-3 py-2 rounded-pill">
+                <i class="bi bi-hourglass-split"></i> Pending Review
+            </span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow-sm border-0 rounded-3 card-sticky">
+                <div class="card-body text-center py-4">
+                    @{
+                        var initial = !string.IsNullOrEmpty(Model.LastName) ? Model.LastName.Substring(0, 1) : "U";
+                    }
+                    <div class="avatar-placeholder">@initial</div>
+                    <h5 class="fw-bold mb-1">@Model.LastName @Model.FirstName</h5>
+                    <p class="text-muted mb-3">@Model.EmployeeNo</p>
+
+                    <hr class="my-3 mx-4" />
+
+                    <div class="text-start px-3">
+                        <div class="mb-3">
+                            <div class="text-muted small"><i class="bi bi-envelope me-2"></i>Email hiện tại</div>
+                            <div class="fw-medium">@Model.Email</div>
+                        </div>
+                        <div class="mb-2">
+                            <div class="text-muted small"><i class="bi bi-telephone me-2"></i>Số điện thoại</div>
+                            <div class="fw-medium">@Model.PhoneNumber</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-light p-3">
+                    <div class="d-grid gap-2">
+                        <button id="btnApprove" class="btn btn-success fw-bold py-2">
+                            <i class="bi bi-check-circle me-2"></i>Chấp thuận
+                        </button>
+                        <button class="btn btn-outline-danger fw-bold py-2" data-bs-toggle="modal" data-bs-target="#rejectModal">
+                            <i class="bi bi-x-circle me-2"></i>Từ chối
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-body p-4">
+
+                    <h5 class="section-title">Thông tin cá nhân (Đề xuất mới)</h5>
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-6">
+                            <div class="info-label">Họ đệm</div>
+                            <div class="info-value">@Model.LastName</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-label">Tên</div>
+                            <div class="info-value">@Model.FirstName</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-label">Ngày sinh</div>
+                            <div class="info-value">@(Model.Dob?.ToString("dd/MM/yyyy") ?? "--/--/----")</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-label">Giới tính</div>
+                            <div class="info-value">@Model.Gender</div>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="info-label">Số CCCD/CMND</div>
+                            <div class="info-value">
+                                <span class="bg-light px-2 py-1 rounded border">@Model.CitizenIdNumber</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h5 class="section-title">Thông tin liên lạc</h5>
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="info-label">Số điện thoại mới</div>
+                            <div class="info-value">@Model.PhoneNumber</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-label">Email liên hệ</div>
+                            <div class="info-value">@Model.Email</div>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="info-label">Địa chỉ thường trú</div>
+                            <div class="info-value">@Model.Address</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill me-2"></i>Xác nhận từ chối</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Vui lòng nhập lý do từ chối yêu cầu này để nhân viên được biết:</p>
+                <textarea id="rejectReason" class="form-control" rows="3" placeholder="Ví dụ: Thông tin CCCD không khớp với ảnh chụp..."></textarea>
+                <div id="rejectError" class="text-danger small mt-2 d-none">Vui lòng nhập lý do từ chối.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy bỏ</button>
+                <button type="button" id="btnConfirmReject" class="btn btn-danger">Xác nhận từ chối</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const id = document.getElementById("reqId").value;
+        const reviewerId = document.getElementById("reviewerId").value;
+
+        // Helper: Hiển thị loading button
+        function toggleLoading(btn, isLoading) {
+            if (isLoading) {
+                btn.disabled = true;
+                btn.dataset.originalText = btn.innerHTML;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = btn.dataset.originalText;
+            }
+        }
+
+        // Helper: Gọi API
+        async function sendReview(status, comment = null, btnElement) {
+            toggleLoading(btnElement, true);
+
+            const payload = {
+                ReviewerId: reviewerId,
+                Status: status,
+                Comment: comment
+            };
+
+            try {
+                const res = await fetch(`https://localhost:7193/api/EmployeesProfileRaw/review/${id}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    // Show success alert (dùng alert thường hoặc thay bằng SweetAlert2 nếu có)
+                    alert(`Thành công! Đã ${status === "Approved" ? "duyệt" : "từ chối"} yêu cầu.`);
+                    window.location.href = "/ProfileRaw/Index";
+                } else {
+                    const errorText = await res.text();
+                    alert(`Lỗi: ${errorText || "Không thể xử lý yêu cầu."}`);
+                    toggleLoading(btnElement, false);
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Đã xảy ra lỗi kết nối đến máy chủ.");
+                toggleLoading(btnElement, false);
+            }
+        }
+
+        // 1. Xử lý nút Duyệt
+        document.getElementById("btnApprove").addEventListener("click", function () {
+            if (confirm("Bạn có chắc chắn muốn duyệt thông tin này và cập nhật vào hồ sơ chính thức?")) {
+                sendReview("Approved", null, this);
+            }
+        });
+
+        // 2. Xử lý nút Từ chối trong Modal
+        document.getElementById("btnConfirmReject").addEventListener("click", function () {
+            const reason = document.getElementById("rejectReason").value.trim();
+            const errorMsg = document.getElementById("rejectError");
+
+            if (!reason) {
+                errorMsg.classList.remove("d-none");
+                document.getElementById("rejectReason").focus();
+                return;
+            }
+
+            errorMsg.classList.add("d-none");
+
+            // Ẩn modal trước khi gọi API
+            const modalEl = document.getElementById('rejectModal');
+            const modal = bootstrap.Modal.getInstance(modalEl);
+            modal.hide();
+
+            // Gọi API (truyền button này vào để hiện loading nếu muốn, hoặc dùng loading toàn trang)
+            // Ở đây ta dùng loading trên nút "Từ chối" ở modal thì không hợp lý vì modal đóng rồi.
+            // Ta có thể hiện loading overlay hoặc đơn giản là gọi hàm.
+            sendReview("Rejected", reason, document.querySelector('button[data-bs-target="#rejectModal"]'));
+        });
+    });
+</script>

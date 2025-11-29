@@ -1,0 +1,382 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.MyProfileRawDto>
+
+@{
+    ViewBag.Title = "Lịch sử cập nhật hồ sơ";
+    Layout = "_Layout_Employee";
+}
+
+<style>
+    /* Global Styles */
+    :root {
+        --primary-color: #4361ee;
+        --bg-light: #f8f9fa;
+        --card-radius: 12px;
+    }
+
+    body {
+        background-color: var(--bg-light);
+    }
+
+    .page-header {
+        background: linear-gradient(45deg, #4361ee, #3f37c9);
+        color: white;
+        padding: 40px 0 30px;
+        margin-bottom: -30px; /* Đẩy nội dung lên đè lên header */
+        border-radius: 0 0 20px 20px;
+    }
+
+    .main-card {
+        border: none;
+        border-radius: var(--card-radius);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        overflow: hidden;
+    }
+
+    /* Filter Styles */
+    .filter-bar {
+        background: white;
+        padding: 20px;
+        border-radius: var(--card-radius);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        margin-bottom: 20px;
+    }
+
+    .form-control, .form-select {
+        border-radius: 8px;
+        border: 1px solid #e0e0e0;
+        padding: 10px 15px;
+    }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.15);
+        }
+
+    /* Table Styles */
+    .table thead th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+        color: #6c757d;
+        border-bottom: 2px solid #eee;
+        padding: 15px;
+    }
+
+    .table tbody td {
+        vertical-align: middle;
+        padding: 15px;
+        border-bottom: 1px solid #f2f2f2;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: #fcfcfc;
+    }
+
+    /* Status Badges */
+    .badge-soft {
+        padding: 8px 12px;
+        border-radius: 30px;
+        font-weight: 600;
+        font-size: 0.8rem;
+    }
+
+    .badge-soft-warning {
+        background-color: #fff8dd;
+        color: #ffc107;
+    }
+
+    .badge-soft-success {
+        background-color: #d1e7dd;
+        color: #198754;
+    }
+
+    .badge-soft-danger {
+        background-color: #f8d7da;
+        color: #dc3545;
+    }
+
+    .badge-soft-secondary {
+        background-color: #e2e3e5;
+        color: #6c757d;
+    }
+
+    /* Comment text truncation */
+    .text-truncate-2 {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        max-width: 250px;
+        color: #6c757d;
+        font-style: italic;
+    }
+
+    /* Empty State */
+    .empty-state-icon {
+        font-size: 4rem;
+        color: #dee2e6;
+        margin-bottom: 15px;
+    }
+
+    /* Mobile Responsive Card View */
+    @@media (max-width: 768px) {
+        .table thead
+
+    {
+        display: none;
+    }
+
+    .table, .table tbody, .table tr, .table td {
+        display: block;
+        width: 100%;
+    }
+
+        .table tr {
+            margin-bottom: 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            padding: 15px;
+            border: 1px solid #eee;
+        }
+
+        .table td {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            text-align: right;
+            border-bottom: 1px dashed #eee;
+        }
+
+            .table td:last-child {
+                border-bottom: none;
+            }
+
+            .table td::before {
+                content: attr(data-label);
+                font-weight: 600;
+                color: #6c757d;
+                text-align: left;
+                margin-right: 15px;
+            }
+
+    .text-truncate-2 {
+        max-width: 100%;
+        text-align: right;
+    }
+
+    /* Ẩn header trang trí trên mobile để tiết kiệm diện tích */
+    .page-header {
+        padding: 20px 0;
+        margin-bottom: 0;
+        border-radius: 0;
+    }
+
+    }
+</style>
+
+<div class="page-header">
+    <div class="container text-center">
+        <h2 class="fw-bold mb-2">📋 Lịch sử hồ sơ</h2>
+        <p class="mb-0 opacity-75">Theo dõi trạng thái các yêu cầu cập nhật thông tin cá nhân của bạn</p>
+    </div>
+</div>
+
+<section class="py-4 container" style="margin-top: -20px;">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success shadow-sm border-0 rounded-3 mb-4 d-flex align-items-center">
+            <i class="bi bi-check-circle-fill fs-4 me-3"></i>
+            <div>@TempData["Success"]</div>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger shadow-sm border-0 rounded-3 mb-4 d-flex align-items-center">
+            <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+            <div>@TempData["Error"]</div>
+        </div>
+    }
+
+    <div class="filter-bar">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label text-muted small fw-bold">Trạng thái</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-funnel text-primary"></i></span>
+                    <select id="statusFilter" class="form-select border-start-0 ps-0">
+                        <option value="All">Tất cả</option>
+                        <option value="Pending">Đang chờ (Pending)</option>
+                        <option value="Approved">Đã duyệt (Approved)</option>
+                        <option value="Rejected">Từ chối (Rejected)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label text-muted small fw-bold">Từ ngày</label>
+                <input type="date" id="fromDate" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label text-muted small fw-bold">Đến ngày</label>
+                <input type="date" id="toDate" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-primary w-100 fw-bold py-2" id="filterBtn">
+                    <i class="bi bi-search me-1"></i> Tìm kiếm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-card bg-white">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="requestTable">
+                <thead>
+                    <tr>
+                        <th width="15%">Mã NV</th>
+                        <th width="15%">Ngày gửi</th>
+                        <th width="15%">Trạng thái</th>
+                        <th width="35%">Nhận xét từ HR</th>
+                        <th width="20%" class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr class="no-data-row">
+                            <td colspan="5" class="text-center py-5">
+                                <i class="bi bi-inbox empty-state-icon"></i>
+                                <p class="text-muted fw-bold">Bạn chưa gửi yêu cầu cập nhật nào.</p>
+                                <a href="/Profile/ProfileRequest" class="btn btn-outline-primary btn-sm mt-2">
+                                    <i class="bi bi-plus-lg"></i> Tạo yêu cầu mới
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var req in Model.OrderByDescending(x => x.CreatedAt))
+                        {
+                            <tr data-status="@req.Status" data-date="@req.CreatedAt.ToString("yyyy-MM-dd")">
+                                <td data-label="Mã nhân viên">
+                                    <span class="fw-bold text-dark">#@req.EmployeeNo</span>
+                                </td>
+
+                                <td data-label="Ngày gửi">
+                                    <div class="d-flex align-items-center justify-content-end justify-content-md-start">
+                                        <i class="bi bi-calendar3 me-2 text-muted d-none d-md-inline"></i>
+                                        @req.CreatedAt.ToString("dd/MM/yyyy")
+                                    </div>
+                                </td>
+
+                                <td data-label="Trạng thái">
+                                    @if (req.Status == "Pending")
+                                    {
+                                        <span class="badge-soft badge-soft-warning"><i class="bi bi-hourglass-split me-1"></i> Chờ duyệt</span>
+                                    }
+                                    else if (req.Status == "Approved")
+                                    {
+                                        <span class="badge-soft badge-soft-success"><i class="bi bi-check-circle-fill me-1"></i> Đã duyệt</span>
+                                    }
+                                    else if (req.Status == "Rejected")
+                                    {
+                                        <span class="badge-soft badge-soft-danger"><i class="bi bi-x-circle-fill me-1"></i> Từ chối</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge-soft badge-soft-secondary">@req.Status</span>
+                                    }
+                                </td>
+
+                                <td data-label="Nhận xét">
+                                    @if (!string.IsNullOrEmpty(req.ReviewComment))
+                                    {
+                                        <div class="text-truncate-2" title="@req.ReviewComment">
+                                            @req.ReviewComment
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small fst-italic">— Không có —</span>
+                                    }
+                                </td>
+
+                                <td data-label="Thao tác" class="text-md-end">
+                                    <a class="btn btn-sm btn-light text-primary border fw-bold"
+                                       href="/Profile/MyRequestDetail/@req.Id">
+                                        Xem chi tiết <i class="bi bi-arrow-right ms-1"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div id="noResultPlaceholder" class="text-center py-5 d-none">
+            <i class="bi bi-search empty-state-icon" style="font-size: 3rem;"></i>
+            <p class="text-muted">Không tìm thấy yêu cầu nào phù hợp với bộ lọc.</p>
+            <button class="btn btn-link text-decoration-none" id="resetFilterLink">Xóa bộ lọc</button>
+        </div>
+    </div>
+</section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const filterBtn = document.getElementById('filterBtn');
+        const resetLink = document.getElementById('resetFilterLink');
+
+        function applyFilter() {
+            const statusFilter = document.getElementById('statusFilter').value;
+            const fromDate = document.getElementById('fromDate').value;
+            const toDate = document.getElementById('toDate').value;
+
+            const rows = document.querySelectorAll('#requestTable tbody tr[data-status]');
+            const noDataRow = document.querySelector('.no-data-row'); // Row gốc nếu DB rỗng
+            const placeholder = document.getElementById('noResultPlaceholder'); // Placeholder cho JS filter
+
+            let visibleCount = 0;
+
+            if (noDataRow) return; // Nếu DB rỗng sẵn thì không làm gì
+
+            rows.forEach(row => {
+                const rowStatus = row.getAttribute('data-status');
+                const rowDate = row.getAttribute('data-date');
+                let show = true;
+
+                if (statusFilter !== 'All' && rowStatus !== statusFilter) show = false;
+                if (fromDate && rowDate < fromDate) show = false;
+                if (toDate && rowDate > toDate) show = false;
+
+                row.style.display = show ? '' : 'none';
+                if (show) visibleCount++;
+            });
+
+            // Hiển thị thông báo nếu không có kết quả lọc
+            if (visibleCount === 0) {
+                placeholder.classList.remove('d-none');
+                document.getElementById('requestTable').classList.add('d-none');
+            } else {
+                placeholder.classList.add('d-none');
+                document.getElementById('requestTable').classList.remove('d-none');
+            }
+        }
+
+        // Sự kiện click nút Lọc
+        filterBtn.addEventListener('click', applyFilter);
+
+        // Sự kiện click nút Reset (khi không tìm thấy)
+        if(resetLink){
+            resetLink.addEventListener('click', function(){
+                document.getElementById('statusFilter').value = 'All';
+                document.getElementById('fromDate').value = '';
+                document.getElementById('toDate').value = '';
+                applyFilter();
+            });
+        }
+    });
+</script>

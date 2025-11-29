@@ -1,0 +1,261 @@
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Dtos.MyProfileRawDto
+
+@{
+    ViewData["Title"] = "Chi tiết yêu cầu thay đổi thông tin";
+    Layout = "_Layout_Employee";
+}
+
+<style>
+    :root {
+        --primary-brand: #4361ee;
+        --secondary-brand: #3f37c9;
+        --bg-light: #f5f7fb;
+        --card-radius: 16px;
+    }
+
+    body {
+        background-color: var(--bg-light);
+    }
+
+    /* Card Styles */
+    .card-custom {
+        border: none;
+        border-radius: var(--card-radius);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        transition: transform 0.2s;
+        background: white;
+        overflow: hidden;
+    }
+
+    .card-header-custom {
+        background: white;
+        border-bottom: 1px solid #eee;
+        padding: 20px 25px;
+    }
+
+    /* Status Section */
+    .status-card {
+        background: white;
+        border-left: 5px solid #ccc; /* Default */
+    }
+
+    .status-pending {
+        border-left-color: #ffc107;
+    }
+
+    .status-approved {
+        border-left-color: #198754;
+    }
+
+    .status-rejected {
+        border-left-color: #dc3545;
+    }
+
+    /* Comparison Styles */
+    .compare-section {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0;
+    }
+
+    .col-current {
+        background-color: #f8f9fa; /* Gray background for old data */
+        border-right: 1px solid #eee;
+        padding: 25px;
+    }
+
+    .col-request {
+        background-color: #fff; /* White/Bright for new data */
+        padding: 25px;
+        position: relative;
+    }
+
+        .col-request::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 4px;
+            background: var(--primary-brand);
+            opacity: 0.1;
+        }
+
+    /* Typography */
+    .label-text {
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #8898aa;
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+
+    .value-text {
+        font-size: 1rem;
+        color: #32325d;
+        font-weight: 500;
+        min-height: 24px;
+    }
+
+    .value-highlight {
+        color: var(--primary-brand);
+        font-weight: 600;
+    }
+
+    /* Actions */
+    .action-bar {
+        background: white;
+        padding: 15px 20px;
+        border-radius: var(--card-radius);
+        box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+        margin-bottom: 20px;
+    }
+</style>
+
+<div class="container py-4">
+
+    <div class="action-bar d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h4 class="mb-0 fw-bold text-dark">
+                <i class="bi bi-file-earmark-diff text-primary me-2"></i>Chi Tiết Yêu Cầu #@Model.Id
+            </h4>
+            <small class="text-muted">Gửi lúc: @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary border-0 bg-light" href="/Profile/MyProfileRequest">
+                <i class="bi bi-arrow-left me-1"></i> Quay lại
+            </a>
+            @if (Model.Status == "Pending")
+            {
+                <a class="btn btn-warning text-white shadow-sm" href="/Profile/EditProfileRequest/@Model.Id">
+                    <i class="bi bi-pencil-square me-1"></i> Chỉnh sửa
+                </a>
+            }
+            <a class="btn btn-primary shadow-sm" href="/Profile/ProfileRequest">
+                <i class="bi bi-plus-lg me-1"></i> Yêu cầu mới
+            </a>
+        </div>
+    </div>
+
+    @{
+        var statusClass = Model.Status switch
+        {
+            "Approved" => "status-approved",
+            "Rejected" => "status-rejected",
+            _ => "status-pending"
+        };
+        var statusTextClass = Model.Status switch
+        {
+            "Approved" => "text-success",
+            "Rejected" => "text-danger",
+            _ => "text-warning"
+        };
+        var statusIcon = Model.Status switch
+        {
+            "Approved" => "bi-check-circle-fill",
+            "Rejected" => "bi-x-circle-fill",
+            _ => "bi-hourglass-split"
+        };
+        var statusLabel = Model.Status switch
+        {
+            "Approved" => "Đã được duyệt",
+            "Rejected" => "Bị từ chối",
+            _ => "Đang chờ duyệt"
+        };
+    }
+
+    <div class="card-custom status-card @statusClass mb-4 p-4">
+        <div class="row align-items-center">
+            <div class="col-md-4 mb-3 mb-md-0">
+                <p class="label-text mb-1">Trạng thái hiện tại</p>
+                <div class="d-flex align-items-center">
+                    <i class="bi @statusIcon fs-3 @statusTextClass me-3"></i>
+                    <div>
+                        <h5 class="fw-bold mb-0 @statusTextClass">@statusLabel</h5>
+                        @if (Model.UpdatedAt != null)
+                        {
+                            <small class="text-muted">Cập nhật: @Model.UpdatedAt?.ToString("dd/MM/yyyy")</small>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3 mb-md-0 border-start border-light ps-md-4">
+                <p class="label-text mb-1">Người phụ trách</p>
+                <div class="d-flex align-items-center">
+                    <div class="rounded-circle bg-light d-flex align-items-center justify-content-center text-primary fw-bold me-2" style="width: 40px; height: 40px;">
+                        @(string.IsNullOrEmpty(Model.ReviewerName) ? "?" : Model.ReviewerName.Substring(0, 1))
+                    </div>
+                    <div>
+                        <span class="fw-bold d-block">@(Model.ReviewerName ?? "Chưa phân công")</span>
+                        <small class="text-muted">Reviewer</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 ps-md-4 border-start border-light">
+                <p class="label-text mb-1">Nhận xét / Phản hồi</p>
+                @if (!string.IsNullOrEmpty(Model.ReviewComment))
+                {
+                    <div class="bg-light p-2 rounded fst-italic text-secondary small">
+                        "@Model.ReviewComment"
+                    </div>
+                }
+                else
+                {
+                    <span class="text-muted small fst-italic">Chưa có phản hồi.</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="card-custom mb-4">
+        <div class="card-header-custom d-flex align-items-center">
+            <h5 class="fw-bold mb-0"><i class="bi bi-sliders me-2 text-primary"></i>Thông tin chi tiết</h5>
+        </div>
+
+        <div class="compare-section row g-0">
+           
+
+            <div class="col-request">
+                <div class="mb-4 text-center">
+                    <span class="badge bg-primary">Dữ liệu yêu cầu thay đổi (Mới)</span>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-12">
+                        <div class="label-text">Họ và Tên</div>
+                        <div class="value-text value-highlight fs-5">@Model.FullName</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="label-text">Ngày sinh</div>
+                        <div class="value-text value-highlight">@Model.Dob?.ToString("dd/MM/yyyy")</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="label-text">Giới tính</div>
+                        <div class="value-text">@Model.Gender</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="label-text">CMND/CCCD</div>
+                        <div class="value-text">@Model.CitizenIdNumber</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="label-text">Số điện thoại</div>
+                        <div class="value-text value-highlight">@Model.PhoneNumber</div>
+                    </div>
+                    <div class="col-12">
+                        <div class="label-text">Email cá nhân</div>
+                        <div class="value-text value-highlight">@Model.Email</div>
+                    </div>
+                    <div class="col-12">
+                        <div class="label-text">Địa chỉ thường trú</div>
+                        <div class="value-text value-highlight">@Model.Address</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="text-center text-muted small mt-3">
+        Mã nhân viên: <strong>@Model.EmployeeNo</strong> &bull; Yêu cầu được tạo bởi bạn trên hệ thống HRMS
+    </div>
+</div>

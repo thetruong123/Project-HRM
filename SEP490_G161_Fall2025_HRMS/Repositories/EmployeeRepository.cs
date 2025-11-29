@@ -1,4 +1,4 @@
-﻿using CloudinaryDotNet;
+using CloudinaryDotNet;
 using CloudinaryDotNet.Actions;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
@@ -18,13 +18,13 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
     {
         private readonly HrmContext _context;
         private readonly IFaceEmbeddingService _faceService;
-        private readonly GoogleDriveService _driveService;
+
         private readonly Cloudinary _cloudinary;
-        public EmployeeRepository(HrmContext context, IFaceEmbeddingService faceService, GoogleDriveService driveService, IOptions<CloudinarySettings> config)
+        public EmployeeRepository(HrmContext context, IFaceEmbeddingService faceService, IOptions<CloudinarySettings> config)
         {
             _context = context;
             _faceService = faceService;
-            _driveService = driveService;
+
             var acc = new Account(
                 config.Value.Name,
                 config.Value.API_Key,
@@ -32,18 +32,77 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             );
             _cloudinary = new Cloudinary(acc);
         }
-        // Add methods for CRUD operations here
-        public async Task<Employee?> GetEmployeeById(Guid EmpId)
+        public async Task<EmployeeDetailsDto?> GetEmployeeById(Guid EmpId)
         {
-            var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(EmpId));
+            var emp = await _context.Employees
+                .Include(e => e.Dept)
+                .Include(e => e.User)
+                    .ThenInclude(u => u.Roles)
+                .Include(e => e.User)
+                    .ThenInclude(u => u.Groups)
+                .Include(e => e.EmployeeCertifications) 
+              // <-- include chứng chỉ
+                .Where(e => e.EmpId == EmpId)
+                .Select(e => new EmployeeDetailsDto
+                {
+                    EmpId = e.EmpId,
+                    EmpNo = e.EmpNo,
+                    FirstName = e.FirstName,
+                    LastName = e.LastName,
+                    Dob = e.Dob,
+                    Position = e.Position,
+                    HireDate = e.HireDate,
+                    CitizenIdNumber = e.CitizenIdNumber ?? "",
+                    Gender = e.Gender,
+                    PhoneNumber = e.PhoneNumber,
+                    Address = e.Address,
+                    PhotoUrl = e.PhotoUrl,
+                    remainingLeaveDays = e.remainingLeaveDays,
+                    DeptId = e.DeptId,
+                    DepartmentName = e.Dept.Name,
+                    Email = e.User.Email,
+                    Status = e.Status,
+                    Roles = e.User.Roles.Select(r => r.Name).ToList(),
+                    Groups = e.User.Groups.Select(g => g.Name).ToList(),
+                    Certifications = e.EmployeeCertifications.Select(c => new EmployeeCertificationDtos
+                    {
+                        Id = c.Id,
+                        CertificationName = c.CertificationName,
+                        Type = c.Type,
+                        IssuingOrganization = c.IssuingOrganization,
+                        IssueDate = c.IssueDate,
+                        ExpirationDate = c.ExpirationDate,
+                        CredentialUrl = c.CredentialUrl
+                    }).ToList()
+                })
+                .FirstOrDefaultAsync();
+
             if (emp == null)
                 throw new Exception(MessageProvider.GetContent("MSG18", EmpId));
+
             return emp;
+        }
+
+
+        public async Task<Employee?> GetEmployeeByUserId(int UserId)
+        {
+            var emp = await _context.Employees.FirstOrDefaultAsync(e => e.UserId.Equals(UserId));
+            
+            return emp;
+        }
+
+        public async Task<List<Employee?>> GetEmployeeByDeptId(int depId)
+        {
+            return await _context.Employees.Where(e => e.DeptId == depId).ToListAsync();
+           
         }
         public async Task<List<Employee>> GetAllEmployees()
         {
-            return await _context.Employees.ToListAsync();
+            return await _context.Employees
+                                 .Where(e => e.Status == "Active")
+                                 .ToListAsync();
         }
+
         public async Task AddNewEmp(Employee emp)
         {
             const int maxRetries = 3;
@@ -82,14 +141,16 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     };
                     await _context.Users.AddAsync(user);
                     await _context.SaveChangesAsync();
-
                     // Gán UserId + EmpNo cho nhân viên
                     emp.UserId = user.UserId;
                     emp.EmpNo = empNo;
+                    emp.Email = email;
                     emp.Status = "Active";
+                   
 
                     await _context.Employees.AddAsync(emp);
                     await _context.SaveChangesAsync();
+                    
 
                     // Tạo bản ghi điểm danh ban đầu
                     var attendance = new Attendance
@@ -144,11 +205,22 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 existingEmp.Gender = emp.Gender;
                 hasChanges = true;
             }
+            if (emp.PhoneNumber != null && emp.PhoneNumber != existingEmp.PhoneNumber)
+            {
+                existingEmp.PhoneNumber = emp.PhoneNumber;
+                hasChanges = true;
+            }
             if (emp.HireDate != existingEmp.HireDate)
             {
                 existingEmp.HireDate = emp.HireDate;
                 hasChanges = true;
             }
+            if (emp.Address != null && emp.Address != existingEmp.Address)
+            {
+                existingEmp.Address = emp.Address;
+                hasChanges = true;
+            }
+
             if (!hasChanges) return;
             _context.Employees.Update(existingEmp);
             await _context.SaveChangesAsync();

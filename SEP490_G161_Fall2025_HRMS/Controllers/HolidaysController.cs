@@ -2,7 +2,7 @@
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Services;
 using SEP490_G161_Fall2025_HRMS.Services;
-
+using SEP490_G161_Fall2025_HRMS.Helpers;
 namespace SEP490_G161_Fall2025_HRMS.Controllers
 {
 	[ApiController]
@@ -64,8 +64,10 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 				var (imported, skipped) = await _service.ImportFromJsonFileAsync(filePath);
 				return Ok(new { imported, skipped });
 			}
-			catch (FileNotFoundException) { return NotFound("Không tìm thấy file holidays.json."); }
-			catch (Exception ex) { return BadRequest(ex.Message); }
+			catch (FileNotFoundException) {
+                return NotFound(new { message = MessageProvider.GetContent("MSG108") });
+            }
+            catch (Exception ex) { return BadRequest(ex.Message); }
 		}
 	}
 }

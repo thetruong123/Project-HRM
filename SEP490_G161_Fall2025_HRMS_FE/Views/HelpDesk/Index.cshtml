@@ -1,26 +1,40 @@
 ﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Models.HelpDeskTicketVM>
-@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+@using System.Security.Claims
+
 @{
-    // Lấy role từ session
-    var role = HttpContextAccessor.HttpContext?.Session.GetString("UserRole") ?? "";
+    // Lấy roles từ claims
+    var roles = User.Claims
+                    .Where(c => c.Type == ClaimTypes.Role)
+                    .Select(c => c.Value)
+                    .ToList();
+
     // Chọn layout theo role
-    if (role == "Employee")
+    if (roles.Contains("Employee"))
     {
         Layout = "~/Views/Shared/_Layout_Employee.cshtml";
     }
-    else if (role == "Admin")
+    else if (roles.Contains("Admin"))
     {
         Layout = "~/Views/Shared/_Layout_Admin.cshtml";
     }
-   
+    else
+    {
+        Layout = "~/Views/Shared/_Layout.cshtml"; // Fallback nếu role khác
+    }
 
     ViewData["Title"] = "Yêu cầu hỗ trợ IT";
 }
 
+
 <section class="container py-4">
-    @if (TempData["Error"] != null)
+    @* Hiển thị thông báo từ ViewBag *@
+    @if (ViewBag.Error != null)
     {
-        <div class="alert alert-danger">@TempData["Error"]</div>
+        <div class="alert alert-danger">@ViewBag.Error</div>
+    }
+    @if (ViewBag.Message != null)
+    {
+        <div class="alert alert-success">@ViewBag.Message</div>
     }
 
     <!-- Header -->
@@ -101,9 +115,9 @@
                                 <td>@t.Title</td>
                                 <td class="text-center">
                                     <span class="badge rounded-pill
-                                                @(t.Status == "Resolved" ? "bg-success" :
-                                                                                    t.Status == "Pending" ? "bg-warning text-dark" :
-                                                                                    "bg-secondary")">
+                                                        @(t.Status == "Resolved" ? "bg-success" :
+                                                                                            t.Status == "Pending" ? "bg-warning text-dark" :
+                                                                                            "bg-secondary")">
                                 @t.Status
                             </span>
                         </td>
@@ -120,5 +134,4 @@
             </div>
         </div>
     }
-
 </section>

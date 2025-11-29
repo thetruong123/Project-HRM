@@ -1,11 +1,23 @@
-﻿@{
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDto
+
+@{
     ViewData["Title"] = "Employee Dashboard";
+    var emp = Model;
     Layout = "_Layout_Employee";
 }
 
 <div class="container-fluid">
+
+    <!-- Header chào mừng -->
+    <div class="row mb-4">
+        <div class="col-md-12 d-flex align-items-center">
+            <img src="@(emp?.PhotoUrl ?? "/images/default.png")" alt="Avatar" class="rounded-circle me-3" style="width:60px; height:60px; object-fit:cover; border:2px solid #ddd;">
+            <h4 class="fw-bold">Xin chào, @(emp?.FullName ?? "Nhân viên")</h4>
+        </div>
+    </div>
+
     <!-- Hàng thống kê -->
-    <div class="row g-3">
+    <div class="row g-3 mb-4">
         <div class="col-md-3">
             <div class="card shadow-sm border-0">
                 <div class="card-body text-center">
@@ -29,7 +41,7 @@
                 <div class="card-body text-center">
                     <i class="bi bi-calendar2-check text-warning fs-3"></i>
                     <h6 class="mt-2">Ngày nghỉ còn lại</h6>
-                    <h3>5 ngày</h3>
+                    <h3>@(emp?.remainingLeaveDays ?? 0)</h3>
                 </div>
             </div>
         </div>
@@ -44,55 +56,114 @@
         </div>
     </div>
 
-    <!-- Biểu đồ hiệu suất -->
-    <div class="row mt-4">
-        <div class="col-md-8">
+    <!-- Feed thông báo công ty -->
+    <div class="row">
+        <div class="col-md-12">
             <div class="card shadow-sm border-0">
                 <div class="card-header bg-white">
-                    <strong>Hiệu suất làm việc</strong>
+                    <strong>Thông báo công ty</strong>
                 </div>
-                <div class="card-body">
-                    <canvas id="performanceChart"></canvas>
+                <div class="card-body p-0" style="max-height:600px; overflow-y:auto;">
+                    <div id="companyFeed" class="list-group list-group-flush">
+                        <div class="text-center p-3 text-muted">Đang tải thông báo...</div>
+                    </div>
                 </div>
-            </div>
-        </div>
-
-        <!-- Thông báo mới -->
-        <div class="col-md-4">
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-white">
-                    <strong>Thông báo gần đây</strong>
-                </div>
-                <ul class="list-group list-group-flush">
-                    <li class="list-group-item">🎉 Thưởng quý III đã được cập nhật.</li>
-                    <li class="list-group-item">📅 Công ty tổ chức teambuilding ngày 20/10.</li>
-                    <li class="list-group-item">🧾 Vui lòng hoàn thiện thông tin thuế TNCN.</li>
-                </ul>
             </div>
         </div>
     </div>
 </div>
 
+<style>
+    .feed-item {
+        display: flex;
+        flex-direction: column;
+        padding: 12px 16px;
+        border-bottom: 1px solid #eee;
+        transition: background 0.2s;
+    }
+
+        .feed-item:hover {
+            background-color: rgba(13, 110, 253, 0.05);
+        }
+
+    .feed-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+        margin-right: 8px;
+    }
+
+    .feed-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 4px;
+        font-weight: 600;
+        font-size: 0.95rem;
+        color: #0d6efd;
+    }
+
+    .feed-content {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .feed-text {
+        font-size: 0.9rem;
+        color: #334155;
+        line-height: 1.4;
+    }
+
+    .feed-time {
+        font-size: 0.75rem;
+        color: #94a3b8;
+    }
+</style>
+
 @section Scripts {
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        const ctx = document.getElementById('performanceChart');
-        new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: ['Th1', 'Th2', 'Th3', 'Th4', 'Th5', 'Th6'],
-                datasets: [{
-                    label: 'Hiệu suất (%)',
-                    data: [75, 80, 78, 85, 90, 88],
-                    borderWidth: 2,
-                    tension: 0.3
-                }]
-            },
-            options: {
-                scales: {
-                    y: { beginAtZero: true, max: 100 }
-                }
+        $(document).ready(function() {
+            function loadCompanyFeed() {
+                $.ajax({
+                    url: 'https://localhost:7193/api/Notifications/UnreadCompany',
+                    type: 'GET',
+                    success: function(data) {
+                        const feed = $('#companyFeed');
+                        feed.empty();
+
+                        if (!data || data.length === 0) {
+                            feed.append('<div class="text-center p-3 text-muted">Không có thông báo mới</div>');
+                            return;
+                        }
+
+                        data.forEach(item => {
+                            const createdAt = item.createAt ? new Date(item.createAt).toLocaleString('vi-VN') : '';
+                            const html = `
+                                <div class="feed-item">
+                                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                                        <img src="https://ui-avatars.com/api/?name=Cty&background=0d6efd&color=fff" class="feed-avatar" />
+                                        <span style="font-weight:600; color:#0d6efd;">Công ty</span>
+                                        <span class="feed-time">${createdAt}</span>
+                                    </div>
+                                    <div class="feed-text">
+                                        <strong>${item.content ?? ''}</strong><br>
+                                        ${item.description ?? ''}
+                                    </div>
+                                </div>
+                            `;
+                            feed.append(html);
+                        });
+                    },
+                    error: function(err) {
+                        console.error('Error loading company notifications', err);
+                        $('#companyFeed').html('<div class="text-center p-3 text-danger">Không thể tải thông báo</div>');
+                    }
+                });
             }
+
+            loadCompanyFeed();
+            setInterval(loadCompanyFeed, 30000);
         });
     </script>
 }

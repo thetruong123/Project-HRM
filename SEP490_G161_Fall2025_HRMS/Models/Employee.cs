@@ -19,6 +19,9 @@ public partial class Employee
 
     public DateOnly? Dob { get; set; }
     public string? CitizenIdNumber { get; set; } // CCCD
+    public string? Address { get; set; }
+    public string? PhoneNumber { get; set; }
+    public string? Email { get; set; } // email liên hệ,k phải mail công ty
 
     public string? Gender { get; set; }
     public string? PhotoUrl { get; set; }
@@ -29,6 +32,7 @@ public partial class Employee
     public string? Position { get; set; }
 
     public Guid? ManagerId { get; set; }
+    public int? remainingLeaveDays { get; set; }
 
     public DateOnly? HireDate { get; set; }
 
@@ -72,5 +76,12 @@ public partial class Employee
     public virtual ICollection<Advance> ReceivedAdvances { get; set; }
     public virtual Salary? Salary { get; set; }
     public virtual Allowance? Allowance { get; set; }
+    public virtual ICollection<EmployeeSummaryWorkUnit> EmployeeSummaryWorkUnits { get; set;} = new List<EmployeeSummaryWorkUnit>();
+    public virtual ICollection<EmployeeCertification> EmployeeCertifications { get; set; } = new List<EmployeeCertification>();
+    public virtual ICollection<EmployeeProfileRaw> ProfileRawRequests { get; set; } = new List<EmployeeProfileRaw>();
+    public virtual ICollection<EmployeeCertificationRaw> CertificationRawRequests { get; set; } = new List<EmployeeCertificationRaw>();
+
+    public virtual ICollection<NotificationReceiver> NotificationReceivers { get; set; } = new List<NotificationReceiver>();
+
 
 }

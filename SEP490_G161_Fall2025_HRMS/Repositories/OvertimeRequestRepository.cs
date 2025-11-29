@@ -53,6 +53,13 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     throw new Exception(MessageProvider.GetContent("MSG50")); // Bạn phải Check-In trước khi đăng ký tăng ca!
             }
 
+            // ❌ Kiểm tra xem nhân viên đã gửi yêu cầu OT cho ngày này chưa
+            var existingRequest = await _context.OvertimeRequests
+                .AnyAsync(o => o.EmpId == dto.EmpId && o.Otdate == dto.OtDate);
+
+            if (existingRequest)
+                throw new Exception(MessageProvider.GetContent("MSG106"));
+
             // ✅ Tạo yêu cầu tăng ca
             var entity = new OvertimeRequest
             {
@@ -67,35 +74,35 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             await _context.SaveChangesAsync();
         }
 
-        public async Task ApproveAsync(OvertimeRequestApproveDto dto)
-        {
-            var request = await _context.OvertimeRequests.FindAsync(dto.RequestId);
-            if (request == null)
-                throw new Exception(MessageProvider.GetContent("MSG48"));
 
-            var attendance = await _context.Attendances
-                .FirstOrDefaultAsync(a => a.EmpId == request.EmpId && a.AttDate == request.Otdate);
+		public async Task ApproveAsync(OvertimeRequestApproveDto dto)
+		{
+			var request = await _context.OvertimeRequests.FirstOrDefaultAsync(x => x.Otid == dto.RequestId);
 
-            // ⚠️ Nếu chưa check-in thì tự động từ chối thay vì throw
-            if (attendance == null || attendance.CheckIn == null)
-            {
-                request.Status = "Rejected";
-                request.ApprovedAt = DateTime.Now;
-                request.ApproverId = dto.ApproverId;
-                request.RejectReason = MessageProvider.GetContent("MSG51"); // Không thể duyệt do chưa check-in
-            }
-            else
-            {
-                request.Status = "Approved";
-                request.ApprovedAt = DateTime.Now;
-                request.ApproverId = dto.ApproverId;
-            }
+			if (request == null)
+			{
+				throw new Exception("Không tìm thấy yêu cầu tăng ca.");
+			}
 
-            await _context.SaveChangesAsync();
-        }
+			if (request.Status == "Approved")
+			{
+				throw new Exception("Yêu cầu này đã được duyệt trước đó.");
+			}
+
+			// Cập nhật trạng thái Request
+			request.Status = "Approved";
+			request.ApproverId = dto.ApproverId;
+			request.ApprovedAt = DateTime.Now;
+
+			// Nếu có ghi chú reject thì xóa đi vì đã approve
+			request.RejectReason = null;
+
+			_context.OvertimeRequests.Update(request);
+			await _context.SaveChangesAsync();
+		}
 
 
-        public async Task RejectAsync(OvertimeRequestRejectDto dto)
+		public async Task RejectAsync(OvertimeRequestRejectDto dto)
         {
             var request = await _context.OvertimeRequests.FindAsync(dto.RequestId);
             if (request == null)
@@ -120,7 +127,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
             // ❌ Chỉ được chỉnh sửa khi yêu cầu còn ở trạng thái Pending
             if (request.Status != "Pending")
-                throw new Exception(MessageProvider.GetContent("MSG53")); // Không thể chỉnh sửa khi yêu cầu đã được duyệt hoặc từ chối
+                throw new Exception(MessageProvider.GetContent("MSG105")); // Không thể chỉnh sửa khi yêu cầu đã được duyệt hoặc từ chối
 
             var now = DateTime.Now;
             var today = DateOnly.FromDateTime(now);
@@ -165,6 +172,37 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             _context.OvertimeRequests.Remove(request);
             await _context.SaveChangesAsync();
         }
+        public async Task<IEnumerable<OvertimeRequestResponseDto>> GetByEmployeeIdAsync(Guid empId)
+        {
+            return await _context.OvertimeRequests
+                .Include(o => o.Emp)
+                .Include(o => o.Approver) // nếu có navigation cho người duyệt
+                .Where(o => o.EmpId == empId)
+                .OrderByDescending(o => o.RequestDate)
+                .Select(o => new OvertimeRequestResponseDto
+                {
+                    Otid = o.Otid,
+
+                    // Nhân viên tạo yêu cầu
+                    EmployeeName = o.Emp != null
+                        ? $"{o.Emp.LastName} {o.Emp.FirstName}"
+                        : null,
+
+                    // Người duyệt
+                    ApproverName = o.Approver != null
+                        ? $"{o.Approver.LastName} {o.Approver.FirstName}"
+                        : null,
+
+                    Otdate = o.Otdate, // đã là DateOnly
+                    Reason = o.Reason,
+                    Status = o.Status,
+                    RequestDate = o.RequestDate,
+                    ApprovedAt = o.ApprovedAt,
+                    RejectReason = o.RejectReason
+                })
+                .ToListAsync();
+        }
+
 
 
     }

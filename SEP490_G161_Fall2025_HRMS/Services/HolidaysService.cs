@@ -1,4 +1,5 @@
 ﻿using SEP490_G161_Fall2025_HRMS.Dtos;
+using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Services;
 using SEP490_G161_Fall2025_HRMS.Models;
@@ -28,31 +29,31 @@ namespace SEP490_G161_Fall2025_HRMS.Services
 			return item == null ? null : MapToDto(item);
 		}
 
-		public async Task<HolidaysDto> CreateAsync(HolidaysCreateDto dto)
-		{
-			if (await _repo.ExistsByDateAsync(dto.Date))
-				throw new InvalidOperationException("Ngày này đã có trong danh sách nghỉ lễ.");
+        public async Task<HolidaysDto> CreateAsync(HolidaysCreateDto dto)
+        {
+            if (await _repo.ExistsByDateAsync(dto.Date))
+                throw new InvalidOperationException(MessageProvider.GetContent("MSG109")); // thay cho hardcode
 
-			var entity = new Holidays
-			{
-				Name = dto.Name,
-				Date = dto.Date,
-				Description = dto.Description
-			};
-			var result = await _repo.AddAsync(entity);
-			return MapToDto(result);
-		}
+            var entity = new Holidays
+            {
+                Name = dto.Name,
+                Date = dto.Date,
+                Description = dto.Description
+            };
+            var result = await _repo.AddAsync(entity);
+            return MapToDto(result);
+        }
 
-		public async Task<bool> UpdateAsync(int id, HolidaysUpdateDto dto)
+        public async Task<bool> UpdateAsync(int id, HolidaysUpdateDto dto)
 		{
 			var existing = await _repo.GetByIdAsync(id);
 			if (existing == null) return false;
 
 			var duplicate = await _repo.GetByDateAsync(dto.Date);
 			if (duplicate != null && duplicate.HolidaysId != id)
-				throw new InvalidOperationException("Ngày lễ đã tồn tại.");
+                throw new InvalidOperationException(MessageProvider.GetContent("MSG110"));
 
-			existing.Name = dto.Name;
+            existing.Name = dto.Name;
 			existing.Date = dto.Date;
 			existing.Description = dto.Description;
 
@@ -71,7 +72,7 @@ namespace SEP490_G161_Fall2025_HRMS.Services
 		public async Task<(int imported, int skipped)> ImportFromJsonFileAsync(string filePath)
 		{
 			if (!File.Exists(filePath))
-				throw new FileNotFoundException("Không tìm thấy file holidays.json", filePath);
+				throw new FileNotFoundException(MessageProvider.GetContent("MSG108"), filePath);
 
 			var json = await File.ReadAllTextAsync(filePath);
 			var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };

@@ -1,27 +1,41 @@
 ﻿@model SEP490_G161_Fall2025_HRMS_FE.Models.HelpDeskTicketVM
+@using System.Security.Claims
+
 @{
-    // Lấy role từ session
-    var role = Context.Session.GetString("RoleName") ?? "";
+    // Lấy roles từ claims
+    var roles = User.Claims
+                    .Where(c => c.Type == ClaimTypes.Role)
+                    .Select(c => c.Value)
+                    .ToList();
 
     // Chọn layout theo role
-    if (role == "Employee")
+    if (roles.Contains("Employee"))
     {
         Layout = "~/Views/Shared/_Layout_Employee.cshtml";
     }
-    else if (role == "Admin")
+    else if (roles.Contains("Admin"))
     {
         Layout = "~/Views/Shared/_Layout_Admin.cshtml";
     }
     else
     {
-        Layout = "~/Views/Shared/_Layout.cshtml"; // default
+        Layout = "~/Views/Shared/_Layout.cshtml"; // Fallback nếu role khác
     }
 
-    ViewData["Title"] = "Gửi yêu cầu hỗ trợ mới";
+    ViewData["Title"] = "Yêu cầu hỗ trợ IT";
 }
 
-
 <section class="container py-4">
+
+    <!-- Hiển thị thông báo từ ViewBag -->
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger">@ViewBag.Error</div>
+    }
+    @if (ViewBag.Message != null)
+    {
+        <div class="alert alert-success">@ViewBag.Message</div>
+    }
 
     <!-- Header -->
     <div class="mb-4">
@@ -61,6 +75,5 @@
 </section>
 
 @section Scripts {
-    <!-- ✅ Validation Scripts -->
     <partial name="_ValidationScriptsPartial" />
 }

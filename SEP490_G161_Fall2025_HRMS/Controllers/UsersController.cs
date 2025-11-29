@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
@@ -13,11 +13,13 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
     {
         private readonly IUserRepository _service;
         private readonly IConfiguration _config;
+        private readonly IEmployeeRepository _employeeRepo;
 
-        public UsersController(IUserRepository service, IConfiguration config)
+        public UsersController(IUserRepository service, IConfiguration config, IEmployeeRepository employeeRepository)
         {
             _service = service;
             _config = config;
+            _employeeRepo = employeeRepository;
         }
 
         [HttpPost("login")]
@@ -30,6 +32,9 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             if (user == null)
                 return Unauthorized(MessageProvider.GetContent("MSG02"));
 
+            // Lấy thông tin employee (nếu có)
+            var emp = await _employeeRepo.GetEmployeeByUserId(user.UserId);
+
             // 🔹 Tạo danh sách claim cho JWT
             var claims = new List<Claim>
     {
@@ -38,7 +43,16 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         new Claim(ClaimTypes.Email, user.Email ?? "")
     };
 
-            // 🔹 Lấy tất cả permissions từ DB theo user
+            // 🔹 Thêm claim EmpId nếu employee tồn tại
+            if (emp != null)
+                claims.Add(new Claim("EmpId", emp.EmpId.ToString()));
+
+            // 🔹 Thêm role claim, loại bỏ trùng lặp
+            var roles = user.Roles?.Select(r => r.Name).Distinct().ToList() ?? new List<string>();
+            foreach (var role in roles)
+                claims.Add(new Claim(ClaimTypes.Role, role));
+
+            // 🔹 Thêm permission claim, loại bỏ trùng lặp
             var permissions = user.Roles?
                 .SelectMany(r => r.Permissions)
                 .Select(p => $"Perm-{p.Resource.ResourceName}-{p.Action}")
@@ -46,24 +60,20 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 .ToList() ?? new List<string>();
 
             foreach (var perm in permissions)
-            {
                 claims.Add(new Claim("Permission", perm));
-            }
 
-            // Sinh JWT token kèm claims
+            // 🔹 Sinh JWT token kèm claims
             var token = JwtTokenHelper.GenerateJwtToken(user, _config, claims);
 
-            // DTO trả về FE
             var userDto = new UserDto
             {
                 UserId = user.UserId,
                 Username = user.Username,
                 Email = user.Email,
-                RoleName = user.Roles != null && user.Roles.Any()
-                    ? string.Join(",", user.Roles.Select(r => r.Name))
-                    : "Employee",
+                RoleName = roles.Any() ? string.Join(",", roles) : "Employees",
                 CreatedAt = user.CreatedAt,
-                Status = user.Status
+                Status = user.Status,
+                EmpId = emp?.EmpId
             };
 
             return Ok(new
@@ -72,6 +82,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 User = userDto
             });
         }
+
+
 
 
         [HttpPost("logout")]

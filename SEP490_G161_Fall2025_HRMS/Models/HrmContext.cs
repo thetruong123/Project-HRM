@@ -58,6 +58,15 @@ public partial class HrmContext : DbContext
     public virtual DbSet<Advance> Advances { get; set; } = null!;
     public virtual DbSet<Salary> Salaries { get; set; } = null!;
     public virtual DbSet<Allowance> Allowances { get; set; } = null!;
+    public DbSet<EmployeeSummaryWorkUnit> EmployeeSummaryWorkUnits { get; set; }
+    public DbSet<DepartmentSummaryWorkUnit> DepartmentSummaryWorkUnits { get; set; }
+    public DbSet<EmployeeCertification> EmployeeCertifications { get; set; }
+    public DbSet<EmployeeCertificationRaw> EmployeeCertificationRaws{ get; set; }
+    public DbSet<EmployeeProfileRaw> EmployeeProfileRaws { get; set; }
+
+    public virtual DbSet<NotificationReceiver> NotificationReceivers { get; set; } = null!;
+
+
 
 
 
@@ -71,12 +80,19 @@ public partial class HrmContext : DbContext
 
             entity.Property(e => e.AttId).HasColumnName("AttID");
             entity.Property(e => e.EmpId).HasColumnName("EmpID");
+            entity.Property(e => e.CheckedById).HasColumnName("CheckedBy");
             entity.Property(e => e.Note).HasMaxLength(255);
             entity.Property(e => e.Status).HasMaxLength(50);
+            entity.Property(e => e.TotalWorkingHours);
+            entity.Property(e => e.WorkDayEquivalent);
 
             entity.HasOne(d => d.Emp).WithMany(p => p.Attendances)
                 .HasForeignKey(d => d.EmpId)
                 .HasConstraintName("FK__Attendanc__EmpID__3F466844");
+            entity.HasOne(d => d.CheckedBy)
+                .WithMany()
+                .HasForeignKey(d => d.CheckedById)
+                .HasConstraintName("FK__Attendance__CheckedBy");
         });
         modelBuilder.Entity<Notifications>(entity =>
         {
@@ -177,6 +193,34 @@ public partial class HrmContext : DbContext
             entity.HasOne(d => d.User).WithMany(p => p.Employees)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("FK__Employees__UserI__398D8EEE");
+        });
+        modelBuilder.Entity<EmployeeProfileRaw>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.HasOne(e => e.Emp)
+                  .WithMany(emp => emp.ProfileRawRequests)
+                  .HasForeignKey(e => e.EmpId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Reviewer)
+                  .WithMany()
+                  .HasForeignKey(e => e.ReviewerId)
+                  .OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<EmployeeCertificationRaw>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.HasOne(e => e.Emp)
+                  .WithMany(emp => emp.CertificationRawRequests)
+                  .HasForeignKey(e => e.EmpId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Reviewer)
+                  .WithMany()
+                  .HasForeignKey(e => e.ReviewerId)
+                  .OnDelete(DeleteBehavior.Restrict);
         });
 
 
@@ -479,6 +523,77 @@ public partial class HrmContext : DbContext
             entity.Property(e => e.Date).HasColumnType("date");
             entity.Property(e => e.Description).HasMaxLength(500);
         });
+        // EmployeeSummaryWorkUnit
+        modelBuilder.Entity<EmployeeSummaryWorkUnit>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+
+            entity.HasOne(x => x.Emp)
+                  .WithMany(e => e.EmployeeSummaryWorkUnits)
+                  .HasForeignKey(x => x.EmpId)
+                  .IsRequired()
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(x => x.CheckedBy)
+                  .WithMany()
+                  .HasForeignKey(x => x.CheckedById)
+                  .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.Dept)
+                  .WithMany(d => d.EmployeeSummaryWorkUnits)
+                  .HasForeignKey(x => x.DeptId)
+                  .IsRequired(false) // nullable nếu muốn optional
+                  .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // DepartmentSummaryWorkUnit
+        modelBuilder.Entity<DepartmentSummaryWorkUnit>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+
+            entity.HasOne(x => x.Dept)
+                  .WithMany(d => d.DepartmentSummaryWorkUnits)
+                  .HasForeignKey(x => x.DeptId)
+                  .IsRequired() // non-nullable
+                  .OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<EmployeeCertification>(entity =>
+        {
+            entity.ToTable("EmployeeCertification");
+
+            entity.HasKey(e => e.Id)
+                  .HasName("PK_EmployeeCertification");
+
+            entity.Property(e => e.CertificationName).HasMaxLength(200);
+            entity.Property(e => e.Type).HasMaxLength(50);
+            entity.Property(e => e.IssuingOrganization).HasMaxLength(200);
+
+            entity.HasOne(e => e.Emp)
+                  .WithMany(e => e.EmployeeCertifications)
+                  .HasForeignKey(e => e.EmpId)
+                  .OnDelete(DeleteBehavior.Cascade)
+                  .HasConstraintName("FK_EmployeeCertification_Employee");
+        });
+
+        modelBuilder.Entity<NotificationReceiver>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.IsRead).HasDefaultValue(false);
+            entity.Property(e => e.ReadAt).IsRequired(false);
+
+            entity.HasOne(nr => nr.Notification)
+                .WithMany(n => n.NotificationReceivers) // cần thêm ICollection trong Notifications
+                .HasForeignKey(nr => nr.NotiId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(nr => nr.Receiver)
+                .WithMany() // hoặc thêm ICollection<NotificationReceiver> trong Employee nếu muốn
+                .HasForeignKey(nr => nr.ReceiverId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
         OnModelCreatingPartial(modelBuilder);
     }
 

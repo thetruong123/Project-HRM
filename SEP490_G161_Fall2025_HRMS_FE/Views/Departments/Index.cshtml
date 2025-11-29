@@ -1,91 +1,73 @@
-﻿@{
+﻿@using System.Text.Json
+@{
     ViewData["Title"] = "Quản lý phòng ban";
     Layout = "_Layout_Admin";
+
+    // Chuẩn hoá dữ liệu Model để chuyển sang JSON client-side dễ dùng
+    var orgData = ((IEnumerable<dynamic>)Model).Select(d => new
+    {
+        deptID = d.DeptID,
+        name = d.Name,
+        abbreviation = d.Abbreviation ?? "",
+        parentID = d.ParentID == null ? null : d.ParentID,
+        headEmpID = d.HeadEmpID == null ? null : d.HeadEmpID,
+        headName = (d.HeadEmpID != null)
+                ? (((IEnumerable<dynamic>)ViewBag.Employees)
+                    .FirstOrDefault(e => e.empId == d.HeadEmpID)?.FullName ?? "")
+                : "",
+        headPhotoUrl = (d.HeadEmpID != null)
+                ? (((IEnumerable<dynamic>)ViewBag.Employees)
+                    .FirstOrDefault(e => e.empId == d.HeadEmpID)?.PhotoUrl ?? "")
+                : ""
+    }).ToList();
+
+    var orgJson = JsonSerializer.Serialize(orgData);
 }
 
 <div class="container mt-5">
     <div class="card shadow-lg rounded-4">
         <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
             <h4 class="mb-0"><i class="bi bi-diagram-3-fill me-2"></i>Quản lý phòng ban</h4>
-            <div class="d-flex mb-2">
-                <input type="text" id="searchName" class="form-control form-control-sm me-2" placeholder="Tìm theo tên..." />
-                <input type="text" id="searchAbbr" class="form-control form-control-sm me-2" placeholder="Tìm theo viết tắt..." />
-                <input type="text" id="searchHead" class="form-control form-control-sm me-2" placeholder="Tìm theo trưởng phòng..." />
+            <div class="d-flex align-items-center" style="gap:.5rem;">
+                <input type="text" id="searchInput" class="form-control form-control-sm" style="min-width:220px;" placeholder="Tìm phòng ban / trưởng phòng..." />
+                <button class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#addModal">
+                    <i class="bi bi-plus-lg"></i> Thêm phòng ban
+                </button>
+                <button id="mergeSelectedBtn" class="btn btn-info btn-sm">
+                    <i class="bi bi-arrow-left-right"></i> Gộp phòng ban
+                </button>
             </div>
-            <button class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#addModal">
-                <i class="bi bi-plus-lg"></i> Thêm phòng ban
-            </button>
         </div>
 
         <div class="card-body">
-            <table class="table table-hover align-middle" id="departmentsTable">
-                <thead class="table-light">
-                    <tr>
-                        <th class ="d-none">Mã</th>
-                        <th>Tên phòng ban</th>
-                        <th>Viết tắt</th>
-                        <th>Phòng ban tổng</th>
-                        <th class="text-center">Trưởng phòng</th>
-                        <th class="text-center">Hành động</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var dept in Model)
-                    {
-                        var headEmp = ((IEnumerable<dynamic>)ViewBag.Employees)
-                        .FirstOrDefault(e => e.EmpID == dept.HeadEmpID);
-                        <tr>
-                            <td class ="d-none">@dept.DeptID</td>
-                            <td class="dept-name">@dept.Name</td>
-                            <td class="dept-abbr">@dept.Abbreviation</td>
-                            <td>@(string.IsNullOrEmpty(dept.ParentName) ? "Không có" : dept.ParentName)</td>
-                            <td class="dept-head text-center align-middle">
-                                <span class="text-muted fst-italic">
-                                    @(headEmp != null ? headEmp.FullName : "Không có")
-                                </span>
-                            </td>
-                            <td class="text-center">
-                                <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editModal"
-                                        data-id="@dept.DeptID"
-                                        data-name="@dept.Name"
-                                        data-abbr="@dept.Abbreviation"
-                                        data-parent="@dept.ParentID"
-                                        data-head="@dept.HeadEmpID?.ToString()">
-                                    <i class="bi bi-pencil-square"></i>
-                                </button>
-                                <form asp-action="Delete" asp-route-id="@dept.DeptID" method="post" class="d-inline">
-                                    <button class="btn btn-sm btn-danger" type="submit"
-                                            onclick="return confirm('Xóa phòng ban này?')">
-                                        <i class="bi bi-trash3"></i>
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+            <div class="mb-2 text-muted small">Nhấp vào node để chỉnh sửa phòng ban. Chọn checkbox để gộp phòng ban. Tìm kiếm sẽ làm mờ node không liên quan.</div>
+
+            <div id="orgchart"
+                 style="
+                     width:100%;
+                     min-height:600px;
+                     overflow:auto;
+                     padding:20px;
+                     background:#f8f9fa;
+                     border-radius:8px;
+                     margin-top:40px;">
+            </div>
         </div>
     </div>
 </div>
 
 <!-- Modal Thêm -->
-<div class="modal fade" id="addModal" tabindex="-1" aria-labelledby="addModalLabel" aria-hidden="true">
+<div class="modal fade" id="addModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content rounded-4">
             <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title" id="addModalLabel">Thêm phòng ban</h5>
+                <h5 class="modal-title">Thêm phòng ban</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form asp-action="Add" method="post">
                 <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">Tên phòng ban</label>
-                        <input type="text" name="Name" class="form-control" required />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Tên viết tắt</label>
-                        <input type="text" name="Abbreviation" class="form-control" required />
-                    </div>
+                    <div class="mb-3"><label class="form-label">Tên phòng ban</label><input type="text" name="Name" class="form-control" required /></div>
+                    <div class="mb-3"><label class="form-label">Tên viết tắt</label><input type="text" name="Abbreviation" class="form-control" /></div>
                     <div class="mb-3">
                         <label class="form-label">Phòng ban cha</label>
                         <select name="ParentID" class="form-select">
@@ -96,7 +78,16 @@
                             }
                         </select>
                     </div>
-                 
+                    <div class="mb-3">
+                        <label class="form-label">Trưởng phòng</label>
+                        <select name="HeadEmpID" class="form-select">
+                            <option value="">— Không có —</option>
+                            @foreach (var e in ViewBag.Employees)
+                            {
+                                <option value="@e.empId">@e.FullName</option>
+                            }
+                        </select>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
@@ -108,24 +99,18 @@
 </div>
 
 <!-- Modal Sửa -->
-<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content rounded-4">
             <div class="modal-header bg-warning">
-                <h5 class="modal-title" id="editModalLabel">Chỉnh sửa phòng ban</h5>
+                <h5 class="modal-title">Chỉnh sửa phòng ban</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form asp-action="Edit" method="post">
                 <input type="hidden" name="deptId" id="editDeptID" />
                 <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">Tên phòng ban</label>
-                        <input type="text" name="name" id="editName" class="form-control" required />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Viết tắt</label>
-                        <input type="text" name="abbreviation" id="editAbbr" class="form-control" />
-                    </div>
+                    <div class="mb-3"><label class="form-label">Tên phòng ban</label><input type="text" name="name" id="editName" class="form-control" required /></div>
+                    <div class="mb-3"><label class="form-label">Viết tắt</label><input type="text" name="abbreviation" id="editAbbr" class="form-control" /></div>
                     <div class="mb-3">
                         <label class="form-label">Phòng ban cha</label>
                         <select name="parentId" id="editParent" class="form-select">
@@ -138,11 +123,11 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Trưởng phòng</label>
-                        <select name="heapEmpId" id="editHeadEmp" class="form-select">
+                        <select name="headEmpId" id="editHeadEmp" class="form-select">
                             <option value="">— Không có —</option>
                             @foreach (var e in ViewBag.Employees)
                             {
-                                <option value="@e.EmpID.ToString()">@e.FullName</option>
+                                <option value="@e.empId">@e.FullName</option>
                             }
                         </select>
                     </div>
@@ -156,44 +141,601 @@
     </div>
 </div>
 
-@section Scripts {
-    <script>
-        // Search kết hợp Tên, Viết tắt, Trưởng phòng
-        const searchNameInput = document.getElementById('searchName');
-        const searchAbbrInput = document.getElementById('searchAbbr');
-        const searchHeadInput = document.getElementById('searchHead');
-        const table = document.getElementById('departmentsTable');
-        const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+<!-- Modal Gộp nhiều phòng ban -->
+<div class="modal fade" id="mergeMultipleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title">Gộp các phòng ban</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="mergeMultipleForm">
+                <div class="modal-body">
+                    <div class="mb-3"><label>Tên phòng ban mới</label><input type="text" id="newDeptName" class="form-control" required /></div>
+                    <div class="mb-3"><label>Viết tắt</label><input type="text" id="newDeptAbbr" class="form-control" /></div>
+                    <div class="mb-3">
+                        <label>Phòng cha (tùy chọn)</label>
+                        <select id="newDeptParent" class="form-select">
+                            <option value="">— Không có —</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Gộp</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
-        function filterTable() {
-            const nameValue = searchNameInput.value.toLowerCase();
-            const abbrValue = searchAbbrInput.value.toLowerCase();
-            const headValue = searchHeadInput.value.toLowerCase();
-
-            for (let row of rows) {
-                const nameText = row.querySelector('.dept-name').textContent.toLowerCase();
-                const abbrText = row.querySelector('.dept-abbr').textContent.toLowerCase();
-                const headText = row.querySelector('.dept-head').textContent.toLowerCase();
-
-                row.style.display = (nameText.includes(nameValue)
-                                     && abbrText.includes(abbrValue)
-                                     && headText.includes(headValue)) ? '' : 'none';
-            }
+@section Styles {
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --success-gradient: linear-gradient(135deg, #43cea2 0%, #185a9d 100%);
+            --warning-gradient: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+            --danger-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            --info-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+            --card-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            --node-shadow: 0 8px 25px rgba(0,0,0,0.12);
         }
 
-        searchNameInput.addEventListener('keyup', filterTable);
-        searchAbbrInput.addEventListener('keyup', filterTable);
-        searchHeadInput.addEventListener('keyup', filterTable);
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
 
-        // Modal chỉnh sửa
-        const editModal = document.getElementById('editModal');
-        editModal.addEventListener('show.bs.modal', event => {
-            const button = event.relatedTarget;
-            document.getElementById('editDeptID').value = button.getAttribute('data-id');
-            document.getElementById('editName').value = button.getAttribute('data-name');
-            document.getElementById('editAbbr').value = button.getAttribute('data-abbr');
-            document.getElementById('editParent').value = button.getAttribute('data-parent') || "";
-            document.getElementById('editHeadEmp').value = button.getAttribute('data-head') || "";
-        });
-    </script>
+        .page-container {
+            padding: 2rem 0;
+        }
+
+        .main-card {
+            background: white;
+            border-radius: 2rem;
+            box-shadow: var(--card-shadow);
+            border: none;
+            overflow: hidden;
+        }
+
+        .card-header-custom {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 2rem;
+            border: none;
+        }
+
+            .card-header-custom h4 {
+                font-weight: 700;
+                font-size: 1.75rem;
+                margin: 0;
+            }
+
+        .header-actions {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            position: relative;
+            min-width: 280px;
+        }
+
+            .search-box input {
+                padding: 0.75rem 1rem 0.75rem 3rem;
+                border: 2px solid rgba(255,255,255,0.3);
+                border-radius: 1rem;
+                background: rgba(255,255,255,0.95);
+                transition: all 0.3s ease;
+                width: 100%;
+            }
+
+                .search-box input:focus {
+                    border-color: white;
+                    background: white;
+                    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+                    outline: none;
+                }
+
+            .search-box i {
+                position: absolute;
+                left: 1rem;
+                top: 50%;
+                transform: translateY(-50%);
+                color: #667eea;
+                font-size: 1.2rem;
+            }
+
+        .btn-header {
+            padding: 0.75rem 1.5rem;
+            border-radius: 1rem;
+            font-weight: 600;
+            border: 2px solid white;
+            transition: all 0.3s ease;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            backdrop-filter: blur(10px);
+        }
+
+            .btn-header:hover {
+                background: white;
+                color: #667eea;
+                transform: translateY(-2px);
+                box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+            }
+
+            .btn-header i {
+                margin-right: 0.5rem;
+            }
+
+        .card-body-custom {
+            padding: 2rem;
+        }
+
+        .info-banner {
+            background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+            border-left: 4px solid #667eea;
+            padding: 1rem 1.5rem;
+            border-radius: 1rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+            .info-banner i {
+                font-size: 1.5rem;
+                color: #667eea;
+            }
+
+        .info-banner-text {
+            color: #4a5568;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        .orgchart-container {
+            width: 100%;
+            min-height: 600px;
+            overflow: auto;
+            padding: 2rem;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 1.5rem;
+            position: relative;
+            border: 2px solid #e2e8f0;
+        }
+
+        #orgchart .org-node-html {
+            padding: 1.25rem;
+            border-radius: 1.25rem;
+            background: linear-gradient(145deg, #ffffff, #f0f4ff);
+            box-shadow: var(--node-shadow);
+            border: 2px solid rgba(102, 126, 234, 0.15);
+            font-weight: 600;
+            min-width: 220px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+            #orgchart .org-node-html::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 4px;
+                background: var(--primary-gradient);
+            }
+
+            #orgchart .org-node-html:hover {
+                transform: translateY(-6px) scale(1.02);
+                box-shadow: 0 15px 35px rgba(102, 126, 234, 0.25);
+                border-color: rgba(102, 126, 234, 0.4);
+            }
+
+            #orgchart .org-node-html .name {
+                font-size: 1.1rem;
+                background: var(--primary-gradient);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                background-clip: text;
+                font-weight: 800;
+                text-align: center;
+                margin-bottom: 0.5rem;
+                letter-spacing: 0.3px;
+            }
+
+                #orgchart .org-node-html .name a {
+                    text-decoration: none;
+                    background: var(--primary-gradient);
+                    -webkit-background-clip: text;
+                    -webkit-text-fill-color: transparent;
+                    background-clip: text;
+                }
+
+            #orgchart .org-node-html .abbr {
+                font-size: 0.85rem;
+                color: white;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                padding: 0.35rem 1rem;
+                border-radius: 2rem;
+                display: inline-block;
+                font-weight: 600;
+                text-align: center;
+                margin: 0 auto 0.75rem;
+                letter-spacing: 0.5px;
+            }
+
+            #orgchart .org-node-html .head {
+                font-size: 0.95rem;
+                color: #4a5568;
+                margin-top: 0.75rem;
+                font-weight: 500;
+                text-align: center;
+                padding: 0.5rem;
+                background: rgba(102, 126, 234, 0.05);
+                border-radius: 0.75rem;
+            }
+
+            #orgchart .org-node-html img {
+                display: block;
+                margin: 0.75rem auto 0;
+                width: 50px;
+                height: 50px;
+                object-fit: cover;
+                border-radius: 50%;
+                border: 3px solid #e2e8f0;
+                box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+                transition: all 0.3s ease;
+            }
+
+            #orgchart .org-node-html:hover img {
+                transform: scale(1.1);
+                border-color: #667eea;
+            }
+
+            #orgchart .org-node-html .actions {
+                margin-top: 1rem;
+                text-align: center;
+                display: flex;
+                gap: 0.5rem;
+                justify-content: center;
+            }
+
+                #orgchart .org-node-html .actions button,
+                #orgchart .org-node-html .actions form button {
+                    font-size: 0.8rem;
+                    padding: 0.5rem 1rem;
+                    border-radius: 0.75rem;
+                    font-weight: 600;
+                    border: none;
+                    transition: all 0.3s ease;
+                    cursor: pointer;
+                }
+
+                #orgchart .org-node-html .actions .btn-warning {
+                    background: var(--warning-gradient);
+                    color: white;
+                    box-shadow: 0 4px 10px rgba(246, 211, 101, 0.3);
+                }
+
+                    #orgchart .org-node-html .actions .btn-warning:hover {
+                        transform: translateY(-2px);
+                        box-shadow: 0 6px 15px rgba(246, 211, 101, 0.4);
+                    }
+
+                #orgchart .org-node-html .actions .btn-danger {
+                    background: var(--danger-gradient);
+                    color: white;
+                    box-shadow: 0 4px 10px rgba(250, 112, 154, 0.3);
+                }
+
+                    #orgchart .org-node-html .actions .btn-danger:hover {
+                        transform: translateY(-2px);
+                        box-shadow: 0 6px 15px rgba(250, 112, 154, 0.4);
+                    }
+
+        .merge-checkbox {
+            display: block;
+            margin: 0.75rem auto 0;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        #orgchart .highlighted {
+            border: 3px solid #667eea !important;
+            background: linear-gradient(145deg, #fff, #f0f4ff) !important;
+            box-shadow: 0 0 30px rgba(102, 126, 234, 0.4) !important;
+        }
+
+        #orgchart .faded {
+            opacity: 0.25;
+            filter: grayscale(100%);
+        }
+
+        /* Modal Styles */
+        .modal-content {
+            border-radius: 1.5rem;
+            border: none;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .modal-header-custom {
+            padding: 1.5rem 2rem;
+            border: none;
+            color: white;
+        }
+
+        .modal-header-primary {
+            background: var(--primary-gradient);
+        }
+
+        .modal-header-warning {
+            background: var(--warning-gradient);
+        }
+
+        .modal-header-info {
+            background: var(--info-gradient);
+        }
+
+        .modal-header-custom .modal-title {
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+
+        .modal-header-custom .btn-close {
+            filter: brightness(0) invert(1);
+        }
+
+        .modal-body {
+            padding: 2rem;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .form-control, .form-select {
+            border: 2px solid #e2e8f0;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+        }
+
+            .form-control:focus, .form-select:focus {
+                border-color: #667eea;
+                box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            }
+
+        .modal-footer {
+            padding: 1.5rem 2rem;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .btn-modal {
+            padding: 0.75rem 2rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            border: none;
+            transition: all 0.3s ease;
+        }
+
+        .btn-modal-primary {
+            background: var(--primary-gradient);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+            .btn-modal-primary:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+                color: white;
+            }
+
+        .btn-modal-warning {
+            background: var(--warning-gradient);
+            color: white;
+            box-shadow: 0 4px 15px rgba(246, 211, 101, 0.3);
+        }
+
+            .btn-modal-warning:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 20px rgba(246, 211, 101, 0.4);
+                color: white;
+            }
+
+        .btn-modal-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+
+            .btn-modal-secondary:hover {
+                background: #cbd5e0;
+                color: #2d3748;
+            }
+
+        @@media (max-width: 768px) {
+            .card-header-custom
+
+        {
+            padding: 1.5rem;
+        }
+
+        .card-header-custom h4 {
+            font-size: 1.5rem;
+        }
+
+        .header-actions {
+            width: 100%;
+            flex-direction: column;
+        }
+
+        .search-box {
+            width: 100%;
+        }
+
+        .btn-header {
+            width: 100%;
+            text-align: center;
+        }
+
+        .orgchart-container {
+            padding: 1rem;
+        }
+
+        }
+
+        /* Zoom controls */
+        .zoom-controls {
+            position: absolute;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            background: white;
+            border-radius: 1rem;
+            padding: 0.5rem;
+            box-shadow: var(--node-shadow);
+            display: flex;
+            gap: 0.5rem;
+            z-index: 10;
+        }
+
+        .zoom-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: var(--primary-gradient);
+            color: white;
+            border-radius: 0.75rem;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .zoom-btn:hover {
+                transform: scale(1.1);
+                box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            }
+    </style>
 }
+
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+<script>
+    const departments = @Html.Raw(orgJson);
+    google.charts.load('current', { packages: ["orgchart"] });
+    google.charts.setOnLoadCallback(drawChart);
+
+    let chart, dataTable, zoom = 1;
+
+    function buildNodeHtml(d){
+        const headHtml = d.headName ? `<div class="head">👤 ${escapeHtml(d.headName)}${d.headPhotoUrl ? `<br/><img src="${d.headPhotoUrl}" alt="avatar">` : ''}</div>`
+                                     : `<div class="head text-muted">— Chưa có trưởng phòng —</div>`;
+        const abbr = d.abbreviation ? `<div class="abbr">${escapeHtml(d.abbreviation)}</div>` : '';
+        const btnEdit = `<button type="button" class="btn btn-sm btn-warning" onclick="openEditModal('${d.deptID}')"><i class="bi bi-pencil-fill"></i> sửa</button>`;
+        const btnDelete = `<form style="display:inline" method="post" action="/Departments/Delete/${d.deptID}" onsubmit="return confirm('Xóa phòng ban này?')"><button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash3-fill"></i> xoá</button></form>`;
+        const nameHtml = `<a href="/Departments/Detail/${d.deptID}" class="text-decoration-none">${escapeHtml(d.name)}</a>`;
+        const checkbox = `<input type="checkbox" class="merge-checkbox" value="${d.deptID}"/>`;
+        return `<div class="org-node-html" id="node-${d.deptID}"><div class="name">${nameHtml}</div>${abbr}${headHtml}<div class="actions">${btnEdit} ${btnDelete}</div>${checkbox}</div>`;
+    }
+
+    function drawChart(filteredDeps){
+        dataTable = new google.visualization.DataTable();
+        dataTable.addColumn('string','Name'); dataTable.addColumn('string','Manager'); dataTable.addColumn('string','ToolTip');
+        (filteredDeps || departments).forEach(d => {
+            const key = String(d.deptID); const parent = d.parentID ? String(d.parentID) : null;
+            let html = buildNodeHtml(d);
+            if(d.highlight) html = `<div style="border:2px solid rgba(13,110,253,0.5)">${html}</div>`;
+            else if(d.highlight!==undefined) html = `<div style="opacity:0.18">${html}</div>`;
+            dataTable.addRow([{v:key,f:html}, parent, d.name]);
+        });
+        chart = new google.visualization.OrgChart(document.getElementById('orgchart'));
+        chart.draw(dataTable, {allowHtml:true,nodeClass:'org-node-html',allowCollapse:true});
+        setTimeout(autoScaleChart,100);
+    }
+
+    function autoScaleChart(){
+        const container = document.getElementById("orgchart");
+        const chartTable = container.querySelector("table"); if(!chartTable) return;
+        const scaleX = container.clientWidth/chartTable.offsetWidth;
+        const scaleY = container.clientHeight/chartTable.offsetHeight;
+        zoom = Math.min(scaleX,scaleY,0.8);
+        chartTable.style.transform = `scale(${zoom})`; chartTable.style.transformOrigin = "top center";
+        const scaledWidth = chartTable.offsetWidth*zoom; container.scrollLeft=(scaledWidth-container.clientWidth)/2;
+    }
+
+    function openEditModal(deptId){
+        const dept = departments.find(d=>String(d.deptID)===String(deptId)); if(!dept) return;
+        document.getElementById('editDeptID').value=dept.deptID;
+        document.getElementById('editName').value=dept.name;
+        document.getElementById('editAbbr').value=dept.abbreviation??"";
+        document.getElementById('editParent').value=dept.parentID??"";
+        document.getElementById('editHeadEmp').value=dept.headEmpID??"";
+        new bootstrap.Modal(document.getElementById('editModal')).show();
+    }
+
+    document.getElementById('searchInput').addEventListener('input', function(){
+        const q=this.value.trim().toLowerCase(); if(!q){drawChart();return;}
+        const filtered = departments.map(d=>({...d, highlight:d.name.toLowerCase().includes(q)||(d.headName?.toLowerCase().includes(q))}));
+        drawChart(filtered);
+    });
+
+    function escapeHtml(unsafe){return (unsafe+'').replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
+
+    window.addEventListener('resize',()=>{ clearTimeout(this.resizeTimer); this.resizeTimer=setTimeout(()=>{ chart.draw(dataTable,{allowHtml:true,nodeClass:'org-node-html',allowCollapse:true}); setTimeout(autoScaleChart,100); },220); });
+
+    document.getElementById("orgchart").addEventListener('wheel',e=>{ if(e.ctrlKey){ e.preventDefault(); const chartTable=document.querySelector("#orgchart table"); if(!chartTable)return; zoom+=e.deltaY*-0.001; zoom=Math.min(Math.max(0.4,zoom),1); chartTable.style.transform=`scale(${zoom})`; chartTable.style.transformOrigin="top center"; }});
+
+    // Merge multiple
+    document.getElementById('mergeSelectedBtn').addEventListener('click',()=>{
+        const selected = Array.from(document.querySelectorAll('.merge-checkbox:checked')).map(cb=>parseInt(cb.value));
+        if(selected.length<2){alert('Chọn ít nhất 2 phòng ban để gộp'); return;}
+        window.selectedDeptsToMerge=selected;
+        const parentSelect = document.getElementById('newDeptParent');
+        parentSelect.innerHTML='<option value="">— Không có —</option>';
+        departments.forEach(d=>{if(!selected.includes(d.deptID)){ const opt=document.createElement('option'); opt.value=d.deptID; opt.textContent=d.name; parentSelect.appendChild(opt); }});
+        new bootstrap.Modal(document.getElementById('mergeMultipleModal')).show();
+    });
+
+    document.getElementById('mergeMultipleForm').addEventListener('submit',async e=>{
+        e.preventDefault();
+        const newName=document.getElementById('newDeptName').value;
+        const newAbbr=document.getElementById('newDeptAbbr').value;
+        const parentId=document.getElementById('newDeptParent').value||null;
+        try{
+                   const res = await fetch('https://localhost:7193/api/Departments/merge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            SourceDeptIds: window.selectedDeptsToMerge,
+            NewDeptName: newName,
+            NewDeptAbbreviation: newAbbr,
+            ParentDeptId: parentId ? parseInt(parentId) : null
+        })
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+        alert(data); // hoặc data.message nếu server gửi
+        return;
+    }
+
+    alert(data.message);
+    window.location.reload();
+
+        }catch(err){alert('Có lỗi xảy ra!');}
+    });
+
+</script>
