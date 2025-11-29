@@ -1,6 +1,17 @@
 ﻿@{
     ViewData["Title"] = "Bảng chấm công";
-    Layout = "_Layout_Employee";
+    var roles = User.Claims
+               .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
+               .Select(c => c.Value)
+               .Distinct();
+    if (roles.Contains("Admin"))
+    {
+        Layout = "_Layout_Admin";
+    }
+    else
+    {
+        Layout = "_Layout_Employee";
+    }
 }
 
 <style>

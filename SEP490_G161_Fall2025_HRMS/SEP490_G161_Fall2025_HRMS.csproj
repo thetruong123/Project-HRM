@@ -37,9 +37,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Update="Resources\messages.json">
+    <!-- Ensure messages.json is copied to the output directory so AppContext.BaseDirectory\Resources\messages.json exists at runtime -->
+    <None Update="Resources\messages.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
+    </None>
   </ItemGroup>
 
 </Project>
