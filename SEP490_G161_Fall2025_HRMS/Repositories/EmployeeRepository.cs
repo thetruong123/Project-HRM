@@ -40,8 +40,8 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     .ThenInclude(u => u.Roles)
                 .Include(e => e.User)
                     .ThenInclude(u => u.Groups)
-                .Include(e => e.EmployeeCertifications) 
-              // <-- include chứng chỉ
+                .Include(e => e.EmployeeCertifications)
+                // <-- include chứng chỉ
                 .Where(e => e.EmpId == EmpId)
                 .Select(e => new EmployeeDetailsDto
                 {
@@ -87,14 +87,14 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         public async Task<Employee?> GetEmployeeByUserId(int UserId)
         {
             var emp = await _context.Employees.FirstOrDefaultAsync(e => e.UserId.Equals(UserId));
-            
+
             return emp;
         }
 
         public async Task<List<Employee?>> GetEmployeeByDeptId(int depId)
         {
             return await _context.Employees.Where(e => e.DeptId == depId).ToListAsync();
-           
+
         }
         public async Task<List<Employee>> GetAllEmployees()
         {
@@ -146,11 +146,15 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     emp.EmpNo = empNo;
                     emp.Email = email;
                     emp.Status = "Active";
-                   
+                    emp.User = user;
 
+                    var role = await _context.Roles.FirstOrDefaultAsync(r => r.Name == "Employee");
+                    if (role == null)
+                        throw new Exception(MessageProvider.GetContent("MSG99", "Employee"));
+                    emp.User.Roles = new List<Models.Role> { role };
                     await _context.Employees.AddAsync(emp);
                     await _context.SaveChangesAsync();
-                    
+
 
                     // Tạo bản ghi điểm danh ban đầu
                     var attendance = new Attendance
@@ -176,6 +180,61 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     await tx.RollbackAsync();
                     throw new Exception($"Lỗi khi thêm nhân viên: {ex.Message}");
                 }
+            }
+        }
+        public async Task<EmployeeRaw?> AddNewEmployeeRaw(Employee emp)
+        {
+            EmployeeRaw empRaw = new EmployeeRaw
+            {
+                FirstName = emp.FirstName,
+                LastName = emp.LastName,
+                Dob = emp.Dob,
+                CitizenIdNumber = emp.CitizenIdNumber,
+                Address = emp.Address,
+                PhoneNumber = emp.PhoneNumber,
+                Email = emp.Email,
+                DeptId = emp.DeptId,  
+                Gender=emp.Gender
+            };
+            await _context.EmployeeRaws.AddAsync(empRaw);
+            await _context.SaveChangesAsync();
+            return empRaw;
+        }
+        public async Task<EmployeeRaw?> GetEmployeeRawById(int id)
+        {
+            var empRaw = await _context.EmployeeRaws.FirstOrDefaultAsync(e => e.Id == id);
+            return empRaw;
+        }
+        public async Task<OperationResult> UpdateEmpRaw(EmployeeRaw emp)
+        {
+            try
+            {
+                _context.EmployeeRaws.Update(emp);
+                await _context.SaveChangesAsync();
+                return new OperationResult()
+                {
+                    Success = true,
+                    Message = ""
+                };
+            }
+            catch (Exception ex)
+            {
+                return new OperationResult()
+                {
+                    Success = false,
+                    Message = ex.Message
+                };
+            }
+
+
+        }
+        public async Task DeleteEmpRaw(int id)
+        {
+            var empRaw = await _context.EmployeeRaws.FirstOrDefaultAsync(e => e.Id == id);
+            if (empRaw != null)
+            {
+                _context.EmployeeRaws.Remove(empRaw);
+                await _context.SaveChangesAsync();
             }
         }
 

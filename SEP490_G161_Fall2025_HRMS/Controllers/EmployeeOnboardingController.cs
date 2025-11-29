@@ -32,9 +32,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
             var file = input.File;
             var deptId = input.DeptId;
-            if (file == null || file.Length == 0) 
+            if (file == null || file.Length == 0)
             {
-                _logger.LogWarning("Không có file được tải lên.");
                 return BadRequest("Vui lòng tải lên một file sơ yếu lý lịch.");
             }
 
@@ -43,7 +42,6 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var fileExtension = Path.GetExtension(file.FileName).ToLowerInvariant();
             if (!allowedExtensions.Contains(fileExtension))
             {
-                _logger.LogWarning($"Định dạng file không hợp lệ: {fileExtension}");
                 return BadRequest("Chỉ chấp nhận file PDF, JPG, JPEG, PNG.");
             }
 
@@ -56,19 +54,13 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     await file.CopyToAsync(memoryStream);
                     fileBytes = memoryStream.ToArray();
                 }
-
-                _logger.LogInformation($"Processing resume file: {file.FileName} for DeptId: {deptId}");
-
                 // Gửi file đến Gemini để trích xuất thông tin
                 var geminiResult = await _geminiDocumentService.ProcessResumeAsync(fileBytes, file.FileName);
 
                 if (geminiResult == null)
                 {
-                    _logger.LogError("Gemini Document Service không trả về kết quả.");
                     return StatusCode(StatusCodes.Status500InternalServerError, "Không thể trích xuất thông tin từ sơ yếu lý lịch.");
                 }
-
-                _logger.LogInformation($"Gemini extracted data: {JsonSerializer.Serialize(geminiResult)}");
 
                 // Ánh xạ dữ liệu từ GeminiEmployeeResult sang EmployeeDto
                 var employeeDto = MapGeminiResultToEmployeeDto(geminiResult, deptId);
@@ -76,11 +68,11 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 // Mapping từ EmployeeDto sang Employee entity (để gọi Repository)
                 var employeeEntity = MapEmployeeDtoToEmployeeEntity(employeeDto);
 
-                // Gọi Repository để thêm nhân viên vào database
-                await _employeeRepository.AddNewEmp(employeeEntity);
-
-                _logger.LogInformation($"Successfully added new employee with EmpNo: {employeeEntity.EmpNo}");
-                return Ok(employeeDto); // Trả về DTO của nhân viên đã được thêm (hoặc một DTO phản hồi khác)
+                //// Gọi Repository để thêm nhân viên vào database
+                //await _employeeRepository.AddNewEmp(employeeEntity);
+                var data = await _employeeRepository.AddNewEmployeeRaw(employeeEntity);
+                /*return Ok(employeeDto);*/ // Trả về DTO của nhân viên đã được thêm (hoặc một DTO phản hồi khác)
+                return Ok(data);
             }
             catch (ApplicationException ex)
             {
@@ -92,6 +84,56 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 _logger.LogError(ex, "An unexpected error occurred while adding employee from resume.");
                 return StatusCode(StatusCodes.Status500InternalServerError, "Đã xảy ra lỗi không mong muốn.");
             }
+        }
+        [HttpGet("get-emp-raw/{id}")]
+        public async Task<IActionResult> GetEmpRawById(int id)
+        {
+            var result = await _employeeRepository.GetEmployeeRawById(id);
+            return Ok(result);
+        }
+        [HttpPost("add-emp-from-raw")]
+        public async Task<IActionResult> AddEmpFromRaw(int empRawId)
+        {
+            var empRaw = await _employeeRepository.GetEmployeeRawById(empRawId);
+            if (empRaw == null)
+            {
+                return NotFound($"EmployeeRaw with ID {empRawId} not found.");
+            }
+            var employeeEntity = new Employee
+            {
+                FirstName = empRaw.FirstName,
+                LastName = empRaw.LastName,
+                CitizenIdNumber = empRaw.CitizenIdNumber,
+                Dob = empRaw.Dob,
+                Address = empRaw.Address,
+                Gender = empRaw.Gender,
+                Email = empRaw.Email,
+                PhoneNumber = empRaw.PhoneNumber,
+                DeptId = empRaw.DeptId,
+            };
+            try
+            {
+                await _employeeRepository.AddNewEmp(employeeEntity);
+                await _employeeRepository.DeleteEmpRaw(empRawId);
+                return Ok(employeeEntity);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+        [HttpPut("update-emp-raw")]
+        public async Task<IActionResult> UpdateEmpRaw([FromBody] EmployeeRaw emp)
+        {
+            var result = await _employeeRepository.UpdateEmpRaw(emp);
+            if (result.Success) return Ok(result);
+            return BadRequest(result);
+        }
+        [HttpDelete("reject-emp-raw/{id}")]
+        public async Task<IActionResult> RejectEmpRaw(int id)
+        {
+            await _employeeRepository.DeleteEmpRaw(id);
+            return Ok();
         }
         private EmployeeDto MapGeminiResultToEmployeeDto(GeminiEmployeeResult geminiResult, int deptId)
         {
