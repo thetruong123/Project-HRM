@@ -527,20 +527,23 @@
     },
     {
       "Code": "MSG131",
-      "Context": "Thêm chứng thành công"
+      "Content": "Thêm chứng thành công"
     },
     {
       "Code": "MSG132",
-      "Context": "Chứng chỉ không tồn tại"
+      "Content": "Chứng chỉ không tồn tại"
     },
     {
       "Code": "MSG133",
-      "Context": "Upload file thất bại"
+      "Content": "Upload file thất bại"
     },
     {
       "Code": "MSG134",
-      "Context": "Xoá thành công"
+      "Content": "Xoá thành công"
+    },
+    {
+      "Code": "MSG135",
+      "Content": "Ngày bắt đầu không thể sau ngày kết thúc"
     }
-
   ]
 }

@@ -640,16 +640,27 @@
 
     let chart, dataTable, zoom = 1;
 
-    function buildNodeHtml(d){
-        const headHtml = d.headName ? `<div class="head">👤 ${escapeHtml(d.headName)}${d.headPhotoUrl ? `<br/><img src="${d.headPhotoUrl}" alt="avatar">` : ''}</div>`
-                                     : `<div class="head text-muted">— Chưa có trưởng phòng —</div>`;
+        function buildNodeHtml(d){
+        const headHtml = d.headName
+            ? `<div class="head">👤 ${escapeHtml(d.headName)}${d.headPhotoUrl ? `<br/><img src="${d.headPhotoUrl}" alt="avatar">` : ''}</div>`
+            : `<div class="head text-muted">— Chưa có trưởng phòng —</div>`;
+
         const abbr = d.abbreviation ? `<div class="abbr">${escapeHtml(d.abbreviation)}</div>` : '';
         const btnEdit = `<button type="button" class="btn btn-sm btn-warning" onclick="openEditModal('${d.deptID}')"><i class="bi bi-pencil-fill"></i> sửa</button>`;
-        const btnDelete = `<form style="display:inline" method="post" action="/Departments/Delete/${d.deptID}" onsubmit="return confirm('Xóa phòng ban này?')"><button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash3-fill"></i> xoá</button></form>`;
+        const btnDelete = `<button type="button" class="btn btn-sm btn-danger" onclick="deleteDept(${d.deptID})"><i class="bi bi-trash3-fill"></i> xoá</button>`;
+
         const nameHtml = `<a href="/Departments/Detail/${d.deptID}" class="text-decoration-none">${escapeHtml(d.name)}</a>`;
         const checkbox = `<input type="checkbox" class="merge-checkbox" value="${d.deptID}"/>`;
-        return `<div class="org-node-html" id="node-${d.deptID}"><div class="name">${nameHtml}</div>${abbr}${headHtml}<div class="actions">${btnEdit} ${btnDelete}</div>${checkbox}</div>`;
+
+        return `<div class="org-node-html" id="node-${d.deptID}">
+                    <div class="name">${nameHtml}</div>
+                    ${abbr}
+                    ${headHtml}
+                    <div class="actions">${btnEdit} ${btnDelete}</div>
+                    ${checkbox}
+                </div>`;
     }
+
 
     function drawChart(filteredDeps){
         dataTable = new google.visualization.DataTable();
@@ -737,5 +748,29 @@
 
         }catch(err){alert('Có lỗi xảy ra!');}
     });
+
+          async function deleteDept(deptId){
+        if(!confirm('Xóa phòng ban này?')) return;
+
+        // Tạo form ẩn
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `/Departments/Delete/${deptId}`;
+
+        // Token chống CSRF nếu cần
+        const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+        if(token){
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = '__RequestVerificationToken';
+            input.value = token;
+            form.appendChild(input);
+        }
+
+        document.body.appendChild(form);
+        form.submit(); // submit form, sẽ đi vào action Delete MVC
+    }
+
+
 
 </script>

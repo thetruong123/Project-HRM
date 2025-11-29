@@ -243,16 +243,6 @@
             <div class="collapse navbar-collapse" id="navbarContent">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
 
-        
-        
-        
-        
-        
-        
-       
-       
-       
-        
 
                     <li class="nav-item">
                         <a class="nav-link @IsActive("EmployeeDashboard")" asp-controller="EmployeeDashboard" asp-action="Index">
@@ -277,11 +267,11 @@
                             <i class="bi bi-briefcase"></i> Công việc
                         </a>
                         <ul class="dropdown-menu">
-                            <li><a asp-controller="Attendance" asp-action="MyAttendance"><i class="bi bi-person"></i> Điểm danh của tôi</a></li>
+                            <li><a class="dropdown-item @IsActive("Attendance")" asp-controller="Attendance" asp-action="MyAttendance"><i class="bi bi-calendar-check me-2 text-muted"></i> Điểm danh của tôi</a></li>
                             <li>
                                 @if (roles.Contains("Manager") || roles.Contains("Admin") || roles.Contains("Checker"))
                                 {
-                                    <a asp-controller="Attendance" asp-action="Index"><i class="bi bi-person"></i> Điểm danh</a>
+                                    <a class="dropdown-item @IsActive("Attendance")" asp-controller="Attendance" asp-action="Index"><i class="bi bi-person"></i> Bảng chấm công</a>
                                 }
                             </li>
                             <li><a class="dropdown-item @IsActive("Overtimes")" asp-controller="Overtimes" asp-action="OvertimesRequest"><i class="bi bi-clock-history me-2 text-muted"></i>Đăng ký tăng ca (OT)</a></li>
@@ -304,11 +294,11 @@
                             <ul class="dropdown-menu">
                                 @if (roles.Contains("Manager") || roles.Contains("Admin"))
                                 {
-                                    <a asp-controller="Attendance" asp-action="Summary"><i class="bi bi-journal-text"></i> Báo cáo Công</a>
+                                    <a class="dropdown-item @IsActive("Attendance")"  asp-controller="Attendance" asp-action="Summary"><i class="bi bi-journal-text"></i> Báo cáo Công</a>
                                 }
                                 @if (roles.Contains("Director") || roles.Contains("Admin"))
                                 {
-                                    <a asp-controller="Attendance" asp-action="DeptSummary"><i class="bi bi-journal-text"></i> Tổng hợp Công</a>
+                                    <a class="dropdown-item @IsActive("Attendance")"  asp-controller="Attendance" asp-action="DeptSummary"><i class="bi bi-journal-text"></i> Tổng hợp Công</a>
                                 }
                             </ul>
                         </li>
@@ -327,7 +317,7 @@
                         <i class="bi bi-moon-fill"></i>
                     </button>
 
-                    <a href="#" class="nav-link position-relative px-2 text-dark" id="notificationIcon">
+                    <a href="/MyNotification/Index" class="nav-link position-relative px-2 text-dark" id="notificationIcon">
                         <i class="bi bi-bell fs-5" style="color: var(--text-main);"></i>
                         <span id="unreadCountBadge" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" style="display:none;">
                             <span class="visually-hidden">New alerts</span>
@@ -439,6 +429,22 @@
         const popup = $('#notificationPopup');
         const list = $('#notificationList');
 
+        // --- Fetch số lượng unread ---
+        function fetchUnreadCount() {
+            if(!empId) return;
+            $.ajax({
+                url: 'https://localhost:7193/api/Notifications/Unread/' + empId,
+                type: 'GET',
+                success: function(count) {
+                    updateBadge(count);
+                },
+                error: function(err) {
+                    console.error('Error fetching unread count', err);
+                }
+            });
+        }
+
+        // --- Fetch toàn bộ notifications ---
         function fetchNotifications() {
             if(!empId) return;
             $.ajax({
@@ -459,26 +465,36 @@
                             </li>
                         `);
 
-                        // Khi click vào thông báo, có thể redirect hoặc đánh dấu là đã đọc
-                        li.click(function() {
-                            // ví dụ: đánh dấu read + redirect
-                            $.ajax({
-                                url: '/api/Notifications/MarkRead/' + nr.notiId + '?empId=' + empId,
-                                type: 'POST',
-                                success: function() {
-                                    li.removeClass('fw-bold');
-                                    unreadCount--;
-                                    updateBadge();
-                                }
-                            });
-                            // Redirect đến chi tiết thông báo nếu muốn
-                            // window.location.href = '/EmployeeNotification/Detail/' + nr.notiId;
+                        // Khi click vào notification
+                        li.click(function(e) {
+                            e.preventDefault();
+                            e.stopPropagation(); // ngăn popup bị đóng
+
+                            if(!isRead){
+                                // Đánh dấu read
+                                $.ajax({
+                                    url: 'https://localhost:7193/api/Notifications/MarkRead/' + nr.notiId + '?empId=' + empId,
+                                    type: 'POST',
+                                    success: function() {
+                                        li.removeClass('fw-bold');
+                                        unreadCount--;
+                                        updateBadge(unreadCount);
+                                    },
+                                    error: function(err){
+                                        console.error('Mark read failed', err);
+                                    }
+                                });
+                            }
+
+                            // Navigate tới chi tiết notification
+                                // Chỉ navigate tới FE (Razor view)
+                            window.location.href = '/MyNotification/Index/' + encodeURIComponent(nr.notiId);
+
                         });
 
                         list.append(li);
                     });
 
-                    // Cập nhật badge
                     updateBadge(unreadCount);
                 },
                 error: function(err) {
@@ -487,8 +503,9 @@
             });
         }
 
+        // --- Cập nhật badge ---
         function updateBadge(count) {
-            if(count > 0) {
+            if(count > 0){
                 badge.text(count);
                 badge.show();
             } else {
@@ -496,20 +513,26 @@
             }
         }
 
-        // Hiển thị/ẩn popup khi click icon
-        icon.click(function(e) {
+        // --- Toggle popup ---
+        icon.click(function(e){
             e.preventDefault();
+            e.stopPropagation();
             popup.toggle();
         });
 
-        // Ẩn popup khi click ngoài
-        $(document).click(function(e) {
-            if(!$(e.target).closest('#notificationIcon, #notificationPopup').length) {
+        // --- Ẩn popup khi click ngoài ---
+        $(document).click(function(e){
+            if(!$(e.target).closest('#notificationIcon, #notificationPopup').length){
                 popup.hide();
             }
         });
 
+        // --- Load lần đầu ---
+        fetchUnreadCount();
         fetchNotifications();
-        setInterval(fetchNotifications, 30000); // refresh mỗi 30s
+
+        // --- Refresh mỗi 30s ---
+        setInterval(fetchUnreadCount, 30000);
+        setInterval(fetchNotifications, 30000);
     });
 </script>

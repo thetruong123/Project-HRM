@@ -241,16 +241,26 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             var department = await _context.Departments.FindAsync(deptId);
             if (department == null)
                 throw new Exception(MessageProvider.GetContent("MSG13", deptId));
+
+            // Kiểm tra nhân viên
             var employees = await _context.Employees.Where(e => e.DeptId == deptId).ToListAsync();
             if (employees.Any())
                 throw new Exception(MessageProvider.GetContent("MSG21", deptId));
-            var childDepartments = await _context.Departments.Where(d => d.ParentId == deptId).ToListAsync();
-            if (childDepartments.Any())
+
+            // Kiểm tra các phòng con còn active
+            var activeChildDepartments = await _context.Departments
+                .Where(d => d.ParentId == deptId && d.Status == "Active")
+                .ToListAsync();
+
+            if (activeChildDepartments.Any())
                 throw new Exception(MessageProvider.GetContent("MSG22", deptId));
+
+            // Disable department
             department.Status = "Inactive";
             _context.Departments.Update(department);
             await _context.SaveChangesAsync();
         }
+
         public async Task EnableDepartment(int deptId)
         {
             var department = await _context.Departments.FindAsync(deptId);

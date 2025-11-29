@@ -26,55 +26,37 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<IActionResult> GetById(int id)
+        public async Task<IActionResult> GetById(Guid? empId, int id)
         {
-            var noti = await _repo.GetByIdAsync(id);
+            // Try to get current user's EmpId from claims (if the caller is authenticated)
+       
+
+            var noti = await _repo.GetDetailViewAsync(id, empId);
             if (noti == null) return NotFound();
             return Ok(noti);
         }
 
         [HttpPost("add")]
-        public async Task<IActionResult> Add([FromBody] AddNotificationDto notificationDto)
+        public async Task<IActionResult> Add([FromBody] AddNotificationDto dto)
         {
-            if (!ModelState.IsValid) return BadRequest(ModelState);
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
 
-            // Map DTO to entity
-            var notification = new Notifications
+            try
             {
-                SenderId = notificationDto.SenderId,
-                ReceiverId = notificationDto.ReceiverId,
-                DeptId = notificationDto.DeptId,
-                Content = notificationDto.Content,
-                Description = notificationDto.Description,
-                StartDate = notificationDto.StartDate,
-                EndDate = notificationDto.EndDate,
-                Prority = notificationDto.Prority,
-                CreateAt = DateTime.UtcNow
-            };
-
-            var created = await _repo.AddAsync(notification);
-
-            // Optionally map entity back to DTO if AddAsync returns the entity
-            var resultDto = new AddNotificationDto
+                var result = await _repo.AddAsync(dto);
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
             {
-                SenderId = created.SenderId,
-                ReceiverId = created.ReceiverId,
-                DeptId = created.DeptId,
-                Content = created.Content,
-                Description = created.Description,
-                StartDate = created.StartDate,
-                EndDate = created.EndDate,
-                Prority = created.Prority,
-                CreateAt = created.CreateAt,
-                UpdateAt = created.UpdateAt
-            };
-
-            return Ok(resultDto);
+                return BadRequest(ex.Message);
+            }
         }
 
 
+
         [HttpPut("update/{id}")]
-        public async Task<IActionResult> Update(int id, [FromBody] Notifications notification)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateNotificationDto notification)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
             var updated = await _repo.UpdateAsync(id, notification);
@@ -88,12 +70,13 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             return Ok(unreadNotifications);
         }
 
-        [HttpDelete("delete/{id}")]
+        [HttpPut("delete/{id}")]
         public async Task<IActionResult> Delete(int id)
         {
             var result = await _repo.DeleteAsync(id);
             if (!result) return NotFound();
-            return Ok(new { message = "Notification deleted successfully" });
+           
+            return NoContent();
         }
         [HttpGet("Unread/{empId}")]
         public async Task<IActionResult> GetUnreadCount(Guid empId)

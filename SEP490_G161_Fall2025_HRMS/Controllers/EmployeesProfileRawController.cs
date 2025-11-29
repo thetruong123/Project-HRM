@@ -117,7 +117,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers.Api
         // 8. Xoá hồ sơ
         // ============================
         [HttpDelete("{id}")]
-        [Authorize(Policy = "Perm-Profile-Review")]
+        //[Authorize(Policy = "Perm-Profile-Review")]
         public async Task<IActionResult> Delete(int id)
         {
             await _repo.DeleteAsync(id);
