@@ -22,6 +22,7 @@ public partial class HrmContext : DbContext
     public virtual DbSet<Department> Departments { get; set; }
 
     public virtual DbSet<Employee> Employees { get; set; }
+    public virtual DbSet<EmployeeRaw> EmployeeRaws { get; set; }
 
 
     public virtual DbSet<HelpDeskLog> HelpDeskLogs { get; set; }
@@ -592,7 +593,24 @@ public partial class HrmContext : DbContext
                 .HasForeignKey(nr => nr.ReceiverId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+        modelBuilder.Entity<EmployeeRaw>(entity =>
+        {
+            entity.ToTable("EmployeeRaw");
 
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Id)
+                  .ValueGeneratedOnAdd(); // tự tăng Identity
+
+            entity.Property(e => e.EmpNo).HasMaxLength(50);
+            entity.Property(e => e.FirstName).HasMaxLength(100);
+            entity.Property(e => e.LastName).HasMaxLength(100);
+            entity.Property(e => e.Gender).HasMaxLength(10);
+            entity.Property(e => e.CitizenIdNumber).HasMaxLength(20);
+            entity.Property(e => e.Address).HasMaxLength(255);
+            entity.Property(e => e.PhoneNumber).HasMaxLength(20);
+            entity.Property(e => e.Email).HasMaxLength(255);
+        });
 
         OnModelCreatingPartial(modelBuilder);
     }
