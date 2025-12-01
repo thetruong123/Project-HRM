@@ -173,6 +173,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("EmpID");
 
+                    b.Property<int>("LeaveType")
+                        .HasColumnType("int");
+
                     b.Property<string>("Note")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
@@ -180,6 +183,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<string>("Status")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Symbol")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<float?>("TotalWorkingHours")
                         .HasColumnType("real");
@@ -297,6 +303,11 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.Property<int>("Month")
                         .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<float>("TotalWorkUnits")
                         .HasColumnType("real");

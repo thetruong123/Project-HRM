@@ -15,4 +15,12 @@
         public string Reason { get; set; }
         public string? Status { get; set; }
     }
+    public class SaveAttendanceRequest
+    {
+        public Guid TargetEmpId { get; set; }
+        public string Date { get; set; } // Nhận string "yyyy-MM-dd" cho dễ
+        public float WorkUnit { get; set; }
+        public string Symbol { get; set; }
+        public string? Reason { get; set; }
+    }
 }

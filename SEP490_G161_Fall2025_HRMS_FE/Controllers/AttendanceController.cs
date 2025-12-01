@@ -71,30 +71,35 @@ public class AttendanceController : Controller
 
         return Json(dailyAttendances);
     }
-
-    [HttpPost]
-    public async Task<IActionResult> AddWorkUnit([FromBody] AddWorkUnitRequestDto dto)
+    [HttpGet]
+    public async Task<IActionResult> GetMonthlySummary(int month, int year)
     {
-        var relativePath = "api/Attendances/add-work-unit";
+        // Gọi sang: api/Attendances/monthly-summary
+        var relativePath = $"api/Attendances/monthly-summary?month={month}&year={year}";
+
+        // Lưu ý: Đổi kiểu trả về thành List<MonthlySummaryDto> giống bên API
+        // Hoặc dùng dynamic/object nếu lười tạo class DTO ở MVC
+        var result = await GetApiDataAsync<object>(relativePath);
+
+        if (result == null)
+            return StatusCode((int)HttpStatusCode.InternalServerError, "Failed to retrieve monthly summary.");
+
+        return Json(result);
+    }
+    [HttpPost]
+    public async Task<IActionResult> SaveAttendance([FromBody] SaveAttendanceRequest dto)
+    {
+        // Gọi sang: api/Attendances/save-attendance
+        var relativePath = "api/Attendances/save-attendance";
         var result = await PostJsonApiDataAsync<OperationResultClientDto>(relativePath, dto);
 
-        if (result == null || !result.Success)
-            return StatusCode((int)HttpStatusCode.InternalServerError, new { success = false, message = result?.Message ?? "Failed to add work unit." });
+        if (result == null)
+            return Json(new { success = false, message = "Lỗi kết nối Server." });
 
-        return Json(new { success = true, message = result.Message });
+        // API trả về OperationResult (Success, Message)
+        return Json(new { success = result.Success, message = result.Message });
     }
 
-    [HttpPut]
-    public async Task<IActionResult> UpdateWorkUnit([FromBody] UpdateWorkUnitRequestDto dto)
-    {
-        var relativePath = "api/Attendances/update-work-unit";
-        var result = await PutJsonApiDataAsync<OperationResultClientDto>(relativePath, dto);
-
-        if (result == null || !result.Success)
-            return StatusCode((int)HttpStatusCode.InternalServerError, new { success = false, message = result?.Message ?? "Failed to update work unit." });
-
-        return Json(new { success = true, message = result.Message });
-    }
 
     [HttpPost]
     public async Task<IActionResult> CreateSummary(int month, int? year)
