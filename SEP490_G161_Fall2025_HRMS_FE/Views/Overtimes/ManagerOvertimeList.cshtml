@@ -1,0 +1,171 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.OvertimeRequestResponseDto>
+
+@{
+    ViewData["Title"] = "Quản lý Duyệt Tăng Ca";
+    Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-primary"><i class="bi bi-check-circle-fill"></i> Quản lý Yêu Cầu Tăng Ca</h2>
+
+        <button class="btn btn-success" onclick="openManualCreateModal()">
+            <i class="bi bi-plus-lg"></i> Tạo công thủ công
+        </button>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Nhân viên</th>
+                        <th>Ngày đăng ký</th>
+                        <th>Ngày tăng ca</th>
+                        <th>Lý do</th>
+                        <th>Trạng thái</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="fw-bold">@item.EmployeeName</td>
+                            <td>@item.RequestDate.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td><span class="badge bg-info text-dark">@item.OtDate.ToString("dd/MM/yyyy")</span></td>
+                            <td>@item.Reason</td>
+                            <td>
+                                @if (item.Status == "Pending")
+                                {
+                                    <span class="badge bg-warning">Chờ duyệt</span>
+                                }
+                                else if (item.Status == "Approved")
+                                {
+                                    <span class="badge bg-success">Đã duyệt</span>
+                                    <div class="small text-muted">bởi @item.ApproverName</div>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Từ chối</span>
+                                    <div class="small text-danger">Lý do: @item.RejectReason</div>
+                                }
+                            </td>
+                            <td>
+                                @if (item.Status == "Pending")
+                                {
+                                    <button class="btn btn-sm btn-primary me-2" onclick="approveRequest(@item.OtId)">
+                                        <i class="bi bi-check-lg"></i> Duyệt
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="rejectRequest(@item.OtId)">
+                                        <i class="bi bi-x-lg"></i> Hủy
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="text-muted"><i class="bi bi-lock-fill"></i> Đã khóa</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    // 1. Hàm Xử lý Duyệt (Popup nhập giờ thực tế & Rate)
+    function approveRequest(id) {
+        Swal.fire({
+            title: 'Duyệt yêu cầu',
+            html:
+                '<label>Số giờ duyệt:</label>' +
+                '<input id="swal-hours" type="number" step="0.5" class="swal2-input" placeholder="Nhập số giờ">' +
+                '<label>Hệ số lương (Rate):</label>' +
+                '<input id="swal-rate" type="number" step="0.1" class="swal2-input" value="1.5" placeholder="Ví dụ: 1.5">',
+            showCancelButton: true,
+            confirmButtonText: 'Xác nhận Duyệt',
+            preConfirm: () => {
+                const hours = document.getElementById('swal-hours').value;
+                const rate = document.getElementById('swal-rate').value;
+                if (!hours || !rate) {
+                    Swal.showValidationMessage('Vui lòng nhập đủ thông tin')
+                }
+                return { hours: hours, rate: rate }
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Gọi Ajax về Controller
+                $.post('/Overtimes/ApproveRequest', {
+                    requestId: id,
+                    hours: result.value.hours,
+                    rate: result.value.rate
+                }, function(res) {
+                    if(res.success) {
+                        Swal.fire('Thành công', res.message, 'success').then(() => location.reload());
+                    } else {
+                        Swal.fire('Lỗi', res.message, 'error');
+                    }
+                });
+            }
+        })
+    }
+
+    // 2. Hàm Từ chối
+    function rejectRequest(id) {
+        Swal.fire({
+            title: 'Lý do từ chối?',
+            input: 'text',
+            showCancelButton: true,
+            confirmButtonText: 'Gửi',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                 $.post('/Overtimes/RejectRequest', {
+                    requestId: id,
+                    reason: result.value
+                }, function(res) {
+                    if(res.success) {
+                        Swal.fire('Đã từ chối', res.message, 'success').then(() => location.reload());
+                    } else {
+                        Swal.fire('Lỗi', res.message, 'error');
+                    }
+                });
+            }
+        })
+    }
+
+    // 3. Hàm tạo thủ công (Manual Create)
+    function openManualCreateModal() {
+        Swal.fire({
+            title: 'Tạo công thủ công (Manual)',
+            html:
+                '<input id="m-empid" class="swal2-input" placeholder="Nhập ID Nhân viên (Guid)">' +
+                '<input id="m-date" type="date" class="swal2-input">' +
+                '<input id="m-hours" type="number" class="swal2-input" placeholder="Số giờ">' +
+                '<input id="m-rate" type="number" class="swal2-input" value="1.5" placeholder="Rate">',
+            showCancelButton: true,
+            confirmButtonText: 'Tạo ngay',
+            preConfirm: () => {
+                return {
+                    empId: document.getElementById('m-empid').value,
+                    otDate: document.getElementById('m-date').value,
+                    hours: document.getElementById('m-hours').value,
+                    rate: document.getElementById('m-rate').value
+                }
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                 $.post('/Overtimes/CreateManualRecord', result.value, function(res) {
+                    if(res.success) {
+                        Swal.fire('Thành công', res.message, 'success');
+                    } else {
+                        Swal.fire('Lỗi', res.message, 'error');
+                    }
+                });
+            }
+        })
+    }
+</script>

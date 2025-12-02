@@ -102,6 +102,13 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     Address = emp.Address,
                     PhoneNumber = emp.PhoneNumber,
                     HireDate = emp.HireDate,
+                    NativePlace =emp.NativePlace,
+                    Ethnicity= emp.Ethnicity,
+                    EducationLevel= emp.EducationLevel,
+                    HealthStatus= emp.HealthStatus,
+                    Religion= emp.Religion,
+                    Major= emp.Major,
+                    TrainingType= emp.TrainingType,
                     Position = "Employee"
                 };
                 await _service.AddNewEmp(newEmp);
@@ -137,7 +144,15 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     PhoneNumber = emp.PhoneNumber,
                     Address = emp.Address,
                     Gender = emp.Gender,
-                    HireDate = emp.HireDate
+                    HireDate = emp.HireDate,
+                    NativePlace = emp.NativePlace,
+                    Ethnicity = emp.Ethnicity,
+                    EducationLevel = emp.EducationLevel,
+                    HealthStatus = emp.HealthStatus,
+                    Religion = emp.Religion,
+                    Major = emp.Major,
+                    TrainingType = emp.TrainingType
+
                 };
                 await _service.UpdateEmp(id, updateEmp);
                 return Ok(MessageProvider.GetContent("MSG32", id));

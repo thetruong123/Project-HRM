@@ -32,4 +32,26 @@
         public DateOnly OtDate { get; set; }
         public string Reason { get; set; } = "";
     }
+
+	public class OvertimeRequestApproveDto
+	{
+		public int RequestId { get; set; }
+		public Guid ApproverId { get; set; } // Backend sẽ tự lấy từ token, nhưng cứ để đây nếu cần
+		public decimal Hours { get; set; }   // Số giờ duyệt thực tế
+		public decimal Rate { get; set; }    // Hệ số lương (1.5, 2.0...)
+	}
+
+	public class OvertimeRequestRejectDto
+	{
+		public int RequestId { get; set; }
+		public string RejectReason { get; set; } = string.Empty;
+	}
+
+	public class OvertimeRecordManualCreateDto
+	{
+		public Guid EmpId { get; set; }
+		public DateOnly OtDate { get; set; }
+		public decimal Hours { get; set; }
+		public decimal Rate { get; set; }
+	}
 }

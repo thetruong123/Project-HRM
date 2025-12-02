@@ -25,6 +25,17 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
         public string FullName => $"{LastName} {FirstName}";
         public string? DepartmentName { get; set; }
         public string? PhotoUrl { get; set; }
+
+        public string? CitizenIdNumber { get; set; }
+        public string? NativePlace { get; set; }        // Nguyên quán
+        public string? Ethnicity { get; set; }          // Dân tộc
+        public string? EducationLevel { get; set; }     // Trình độ học vấn
+        public string? HealthStatus { get; set; }       // Tình trạng sức khỏe
+        public string? Religion { get; set; }           // Tôn giáo
+        public string? Major { get; set; }              // Chuyên môn
+        public string? TrainingType { get; set; }
+
+        public string? Email { get; set; }
         public List<EmployeeCertificationDtos> Certifications { get; set; } = new();
     }
     public class EmployeeCreateDto
@@ -39,6 +50,13 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
         public DateOnly HireDate { get; set; }
         public string? CitizenIdNumber { get; set; }
 
+        public string? NativePlace { get; set; }        // Nguyên quán
+        public string? Ethnicity { get; set; }          // Dân tộc
+        public string? EducationLevel { get; set; }     // Trình độ học vấn
+        public string? HealthStatus { get; set; }       // Tình trạng sức khỏe
+        public string? Religion { get; set; }           // Tôn giáo
+        public string? Major { get; set; }              // Chuyên môn
+        public string? TrainingType { get; set; }
 
 
     }
@@ -64,6 +82,14 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
         public string DepartmentName { get; set; }
         public string PhotoUrl { get; set; }
         public string Email { get; set; }
+
+        public string? NativePlace { get; set; }        // Nguyên quán
+        public string? Ethnicity { get; set; }          // Dân tộc
+        public string? EducationLevel { get; set; }     // Trình độ học vấn
+        public string? HealthStatus { get; set; }       // Tình trạng sức khỏe
+        public string? Religion { get; set; }           // Tôn giáo
+        public string? Major { get; set; }              // Chuyên môn
+        public string? TrainingType { get; set; }
         public List<string> Roles { get; set; } = new();
         public List<string> Groups { get; set; } = new();
 
@@ -94,6 +120,13 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
             public string? PhoneNumber { get; set; }
             public string? Address { get; set; }
 
+        public string? NativePlace { get; set; }        // Nguyên quán
+        public string? Ethnicity { get; set; }          // Dân tộc
+        public string? EducationLevel { get; set; }     // Trình độ học vấn
+        public string? HealthStatus { get; set; }       // Tình trạng sức khỏe
+        public string? Religion { get; set; }           // Tôn giáo
+        public string? Major { get; set; }              // Chuyên môn
+        public string? TrainingType { get; set; }
 
         // Optional: nếu muốn edit luôn phòng ban
         public int? DeptId { get; set; }
@@ -120,7 +153,16 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
 
         public string? Deptname { get; set; }
 
+        public string? Email { get; set; }
         public string? Position { get; set; }
+
+        public string? NativePlace { get; set; }        // Nguyên quán
+        public string? Ethnicity { get; set; }          // Dân tộc
+        public string? EducationLevel { get; set; }     // Trình độ học vấn
+        public string? HealthStatus { get; set; }       // Tình trạng sức khỏe
+        public string? Religion { get; set; }           // Tôn giáo
+        public string? Major { get; set; }              // Chuyên môn
+        public string? TrainingType { get; set; }
 
         public List<EmployeeCertificationDtos> Certifications { get; set; } = new();
 

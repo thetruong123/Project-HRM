@@ -150,7 +150,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                         message = msg.GetString();
 
                     TempData["Success"] = message;
-                    return RedirectToAction("MyProfile");
+                    return RedirectToAction("MyProfileRequest");
                 }
                 else
                 {
@@ -224,13 +224,9 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             try
             {
                 var client = GetAuthorizedClient();
-                var response = await client.GetAsync($"api/EmployeesProfileRaw/{id}");
 
-                if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-                {
-                    TempData["Error"] = "Phiên đăng nhập đã hết hạn.";
-                    return RedirectToAction("Login", "Auth");
-                }
+                // 🔹 1. Gọi API lấy request detail
+                var response = await client.GetAsync($"api/EmployeesProfileRaw/{id}");
 
                 if (!response.IsSuccessStatusCode)
                 {
@@ -238,16 +234,44 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                     return RedirectToAction("MyProfileRequest");
                 }
 
-                var json = await response.Content.ReadAsStringAsync();
+                var jsonRequest = await response.Content.ReadAsStringAsync();
 
-                var dto = JsonSerializer.Deserialize<MyProfileRawDto>(json,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                var dto = JsonSerializer.Deserialize<MyProfileRawDto>(
+                    jsonRequest,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                );
 
                 if (dto == null)
                 {
                     TempData["Error"] = "Không tìm thấy yêu cầu.";
                     return RedirectToAction("MyProfileRequest");
                 }
+
+                // 🔹 2. Lấy EmpId từ claim
+                var empIdStr = User.FindFirst("EmpId")?.Value;
+                if (string.IsNullOrEmpty(empIdStr))
+                {
+                    TempData["Error"] = "Phiên đăng nhập hết hạn.";
+                    return RedirectToAction("Login", "Auth");
+                }
+
+                // 🔹 3. Gọi API lấy dữ liệu employee hiện tại (thông tin cũ)
+                var responseOld = await client.GetAsync($"api/Employees/get-employee/{empIdStr}");
+
+                if (!responseOld.IsSuccessStatusCode)
+                {
+                    TempData["Error"] = "Không thể tải thông tin cũ.";
+                    return View(dto);
+                }
+
+                var jsonOld = await responseOld.Content.ReadAsStringAsync();
+                var oldEmployee = JsonSerializer.Deserialize<EmployeeDto>(
+                    jsonOld,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                );
+
+                // 🔹 4. Gửi thông tin cũ qua ViewBag
+                ViewBag.OldEmployee = oldEmployee;
 
                 return View(dto);
             }
@@ -257,6 +281,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 return RedirectToAction("MyProfileRequest");
             }
         }
+
 
         [HttpGet]
         public async Task<IActionResult> EditProfileRequest(int id)

@@ -18,40 +18,64 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             _repo = repo;
         }
         [Authorize]
-        [HttpPost("add-work-unit")]
-        public async Task<IActionResult> AddWorkUnit([FromBody]AddWorkUnitDtoDto dto)
+        [HttpPost("save-attendance")]
+        public async Task<IActionResult> SaveAttendance([FromBody] SaveAttendanceDto dto)
         {
             if (!ModelState.IsValid)
             {
+                // Logic xử lý lỗi validation giữ nguyên như cũ
                 var invalidFields = ModelState
                     .Where(x => x.Value?.Errors.Count > 0)
                     .Select(x => x.Key)
                     .ToList();
                 string fields = string.Join(", ", invalidFields);
-
                 return BadRequest(MessageProvider.GetContent("MSG30", fields));
             }
-            var checkerId = GetEmpId();
-            var result = await _repo.AddWorkUnits(checkerId, dto.AttId, dto.WorkUnits, dto.Reason);
-            return Ok(result);
+            const float MAX_ALLOWED_WORK_UNIT = 4.0f;
+
+            // Check range số
+            if (dto.WorkUnit < 0 || dto.WorkUnit > MAX_ALLOWED_WORK_UNIT)
+            {
+                return BadRequest($"Số công không hợp lệ. Phải từ 0 đến {MAX_ALLOWED_WORK_UNIT}.");
+            }
+            try
+            {
+                var checkerId = GetEmpId(); // Lấy ID người đang đăng nhập
+
+                // Gọi hàm SaveWorkUnit mới trong Repository
+                var result = await _repo.SaveWorkUnit(
+                    checkerId,
+                    dto.TargetEmpId,
+                    dto.Date,
+                    dto.WorkUnit,
+                    dto.Symbol,
+                    dto.Reason
+                );
+
+                if (result.Success)
+                    return Ok(result);
+                else
+                    return BadRequest(result.Message);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
         [Authorize]
-        [HttpPut("update-work-unit")]
-        public async Task<IActionResult> UpdateWorkUnit([FromBody] UpdateWorkUnitDtoDto dto)
+        [HttpGet("monthly-summary")]
+        public async Task<IActionResult> GetMonthlySummary([FromQuery] int month, [FromQuery] int year)
         {
-            if (!ModelState.IsValid)
+            try
             {
-                var invalidFields = ModelState
-                    .Where(x => x.Value?.Errors.Count > 0)
-                    .Select(x => x.Key)
-                    .ToList();
-                string fields = string.Join(", ", invalidFields);
-
-                return BadRequest(MessageProvider.GetContent("MSG30", fields));
+                var empId = GetEmpId();
+                var result = await _repo.GetMonthlySummary(empId, month, year);
+                return Ok(result);
             }
-            var checkerId = GetEmpId();
-            var result = await _repo.UpdateWorkUnits(checkerId, dto.AttId, dto.WorkUnits, dto.Reason);
-            return Ok(result);
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
         [Authorize]
         [HttpGet("daily-attendances")]

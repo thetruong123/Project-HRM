@@ -173,6 +173,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("EmpID");
 
+                    b.Property<int>("LeaveType")
+                        .HasColumnType("int");
+
                     b.Property<string>("Note")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
@@ -180,6 +183,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<string>("Status")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Symbol")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<float?>("TotalWorkingHours")
                         .HasColumnType("real");
@@ -298,6 +304,11 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<int>("Month")
                         .HasColumnType("int");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<float>("TotalWorkUnits")
                         .HasColumnType("real");
 
@@ -335,12 +346,18 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasColumnType("date")
                         .HasColumnName("DOB");
 
+                    b.Property<string>("EducationLevel")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Email")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("EmpNo")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Ethnicity")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<byte[]>("FaceEmbedding")
                         .HasColumnType("varbinary(max)");
@@ -353,6 +370,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
+                    b.Property<string>("HealthStatus")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateOnly?>("HireDate")
                         .HasColumnType("date");
 
@@ -360,9 +380,15 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("Major")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<Guid?>("ManagerId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("ManagerID");
+
+                    b.Property<string>("NativePlace")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("PhoneNumber")
                         .HasColumnType("nvarchar(max)");
@@ -374,12 +400,18 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("Religion")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int?>("SalaryId")
                         .HasColumnType("int");
 
                     b.Property<string>("Status")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("TrainingType")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("UserId")
                         .HasColumnType("int")
@@ -548,16 +580,25 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<DateOnly?>("Dob")
                         .HasColumnType("date");
 
+                    b.Property<string>("EducationLevel")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Email")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid>("EmpId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Ethnicity")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("FirstName")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Gender")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HealthStatus")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("IsLocked")
@@ -566,7 +607,16 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<string>("LastName")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Major")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NativePlace")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("PhoneNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Religion")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ReviewComment")
@@ -576,6 +626,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Status")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TrainingType")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("UpdatedAt")

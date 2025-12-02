@@ -11,8 +11,16 @@
         public string? PhoneNumber { get; set; }
         public string? Email { get; set; }
         public string? Gender { get; set; }
+
+        public string? NativePlace { get; set; }        // Nguyên quán
+        public string? Ethnicity { get; set; }          // Dân tộc
+        public string? EducationLevel { get; set; }     // Trình độ học vấn
+        public string? HealthStatus { get; set; }       // Tình trạng sức khỏe
+        public string? Religion { get; set; }           // Tôn giáo
+        public string? Major { get; set; }              // Chuyên môn
+        public string? TrainingType { get; set; }
     }
-    public class EmployeeProfileRawUpdateDto
+    public class  EmployeeProfileRawUpdateDto
     {
         // Raw profile fields
         public string? FirstName { get; set; }
@@ -23,6 +31,14 @@
         public string? PhoneNumber { get; set; }
         public string? Email { get; set; }
         public string? Gender { get; set; }
+
+        public string? NativePlace { get; set; }        // Nguyên quán
+        public string? Ethnicity { get; set; }          // Dân tộc
+        public string? EducationLevel { get; set; }     // Trình độ học vấn
+        public string? HealthStatus { get; set; }       // Tình trạng sức khỏe
+        public string? Religion { get; set; }           // Tôn giáo
+        public string? Major { get; set; }              // Chuyên môn
+        public string? TrainingType { get; set; }
     }
 
     public class EmployeeProfileReviewDto
@@ -51,6 +67,14 @@
         // Info fields
         public string? Status { get; set; }
         public string? ReviewComment { get; set; }
+
+        public string? NativePlace { get; set; }        // Nguyên quán
+        public string? Ethnicity { get; set; }          // Dân tộc
+        public string? EducationLevel { get; set; }     // Trình độ học vấn
+        public string? HealthStatus { get; set; }       // Tình trạng sức khỏe
+        public string? Religion { get; set; }           // Tôn giáo
+        public string? Major { get; set; }              // Chuyên môn
+        public string? TrainingType { get; set; }
 
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
@@ -91,13 +115,20 @@
         public string? Status { get; set; }
         public string? ReviewComment { get; set; }
 
+        public string? NativePlace { get; set; }        // Nguyên quán
+        public string? Ethnicity { get; set; }          // Dân tộc
+        public string? EducationLevel { get; set; }     // Trình độ học vấn
+        public string? HealthStatus { get; set; }       // Tình trạng sức khỏe
+        public string? Religion { get; set; }           // Tôn giáo
+        public string? Major { get; set; }              // Chuyên môn
+        public string? TrainingType { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public bool IsLocked { get; set; }
 
         // From Employee entity
         public string? EmployeeNo { get; set; }
-        public string? FullName => $"{FirstName} {LastName}";
+        public string? FullName => $"{LastName} {FirstName}";
     }
    
 

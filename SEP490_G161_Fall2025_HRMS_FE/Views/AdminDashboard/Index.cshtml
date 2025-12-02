@@ -152,62 +152,47 @@ Layout = "_Layout_Admin";
                 `).join("");
 
                 // 🥧 Biểu đồ phòng ban có % label
-                const deptCtx = document.getElementById('deptPie').getContext('2d');
-                if (departments?.length) {
-                    const labels = departments.map(d => d.name ?? d.departmentName ?? "Không rõ");
-                    const counts = departments.map(d => d.employeeCount ?? d.count ?? 0);
+                      // 🥧 Biểu đồ phòng ban có % label và màu riêng
+                // 🥧 Biểu đồ phòng ban có % label và màu riêng, loại bỏ phòng ban 0 nhân viên
+        const deptCtx = document.getElementById('deptPie').getContext('2d');
+        if (departments?.length) {
+            // Chỉ lấy phòng ban có employeeCount > 0
+            const filtered = departments.filter(d => (d.employeeCount ?? d.count ?? 0) > 0);
 
-                    new Chart(deptCtx, {
-                        type: 'pie',
-                        data: { labels, datasets: [{ data: counts, backgroundColor: ['#3B82F6','#10B981','#F59E0B','#EF4444','#8B5CF6','#6366F1'] }] },
-                        options: {
-                            responsive: true,
-                            plugins: {
-                                legend: { position: 'bottom' },
-                                datalabels: {
-                                    color: '#fff',
-                                    font: { weight: 'bold', size: 13 },
-                                    formatter: (value, ctx) => {
-                                        const total = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
-                                        const percent = ((value / total) * 100).toFixed(1);
-                                        return `${percent}%`;
-                                    }
-                                }
-                            }
-                        },
-                        plugins: [ChartDataLabels]
-                    });
-                }
+            const labels = filtered.map(d => d.name ?? d.departmentName ?? "Không rõ");
+            const counts = filtered.map(d => d.employeeCount ?? d.count ?? 0);
 
-                // 📈 Biểu đồ lương 12 tháng có nhãn giá trị
-                const payrollCtx = document.getElementById('payrollBar').getContext('2d');
-                new Chart(payrollCtx, {
-                    type: 'bar',
-                    data: {
-                        labels: payrolls.map(p => `${p.month}/${p.year}`),
-                        datasets: [{
-                            label: 'Chi phí (triệu VND)',
-                            data: payrolls.map(p => p.total),
-                            backgroundColor: 'rgba(59,130,246,0.3)',
-                            borderColor: '#3B82F6',
-                            borderWidth: 1
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        plugins: {
-                            legend: { display: false },
-                            datalabels: {
-                                anchor: 'end',
-                                align: 'top',
-                                color: '#333',
-                                formatter: val => val.toLocaleString('vi-VN')
+            // Sinh màu riêng cho từng phòng ban
+            const colors = labels.map((_, i) => `hsl(${Math.floor(i * 360 / labels.length)}, 70%, 50%)`);
+
+            new Chart(deptCtx, {
+                type: 'pie',
+                data: {
+                    labels,
+                    datasets: [{
+                        data: counts,
+                        backgroundColor: colors
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        datalabels: {
+                            color: '#fff',
+                            font: { weight: 'bold', size: 13 },
+                            formatter: (value, ctx) => {
+                                if (value === 0) return ''; // 0% không hiện, mặc dù đã lọc thì vẫn an toàn
+                                const total = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                                const percent = ((value / total) * 100).toFixed(1);
+                                return `${percent}%`;
                             }
-                        },
-                        scales: { y: { beginAtZero: true } }
-                    },
-                    plugins: [ChartDataLabels]
-                });
+                        }
+                    }
+                },
+                plugins: [ChartDataLabels]
+            });
+        }
 
             } catch (err) {
                 console.error("❌ Lỗi tải dashboard:", err);

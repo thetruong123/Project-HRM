@@ -75,35 +75,34 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         }
 
 
-        public async Task ApproveAsync(OvertimeRequestApproveDto dto)
-        {
-            var request = await _context.OvertimeRequests.FindAsync(dto.RequestId);
-            if (request == null)
-                throw new Exception(MessageProvider.GetContent("MSG48"));
+		public async Task ApproveAsync(OvertimeRequestApproveDto dto)
+		{
+			var request = await _context.OvertimeRequests.FirstOrDefaultAsync(x => x.Otid == dto.RequestId);
 
-            var attendance = await _context.Attendances
-                .FirstOrDefaultAsync(a => a.EmpId == request.EmpId && a.AttDate == request.Otdate);
+			if (request == null)
+			{
+				throw new Exception("Không tìm thấy yêu cầu tăng ca.");
+			}
 
-            // ⚠️ Nếu chưa check-in thì tự động từ chối thay vì throw
-            if (attendance == null || attendance.CheckIn == null)
-            {
-                request.Status = "Rejected";
-                request.ApprovedAt = DateTime.Now;
-                request.ApproverId = dto.ApproverId;
-                request.RejectReason = MessageProvider.GetContent("MSG51"); // Không thể duyệt do chưa check-in
-            }
-            else
-            {
-                request.Status = "Approved";
-                request.ApprovedAt = DateTime.Now;
-                request.ApproverId = dto.ApproverId;
-            }
+			if (request.Status == "Approved")
+			{
+				throw new Exception("Yêu cầu này đã được duyệt trước đó.");
+			}
 
-            await _context.SaveChangesAsync();
-        }
+			// Cập nhật trạng thái Request
+			request.Status = "Approved";
+			request.ApproverId = dto.ApproverId;
+			request.ApprovedAt = DateTime.Now;
+
+			// Nếu có ghi chú reject thì xóa đi vì đã approve
+			request.RejectReason = null;
+
+			_context.OvertimeRequests.Update(request);
+			await _context.SaveChangesAsync();
+		}
 
 
-        public async Task RejectAsync(OvertimeRequestRejectDto dto)
+		public async Task RejectAsync(OvertimeRequestRejectDto dto)
         {
             var request = await _context.OvertimeRequests.FindAsync(dto.RequestId);
             if (request == null)

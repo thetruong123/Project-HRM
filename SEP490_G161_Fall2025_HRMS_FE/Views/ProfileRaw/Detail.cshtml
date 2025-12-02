@@ -111,45 +111,145 @@
             <div class="card shadow-sm border-0 rounded-3">
                 <div class="card-body p-4">
 
-                    <h5 class="section-title">Thông tin cá nhân (Đề xuất mới)</h5>
-                    <div class="row g-4 mb-4">
-                        <div class="col-md-6">
-                            <div class="info-label">Họ đệm</div>
-                            <div class="info-value">@Model.LastName</div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="info-label">Tên</div>
-                            <div class="info-value">@Model.FirstName</div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="info-label">Ngày sinh</div>
-                            <div class="info-value">@(Model.Dob?.ToString("dd/MM/yyyy") ?? "--/--/----")</div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="info-label">Giới tính</div>
-                            <div class="info-value">@Model.Gender</div>
-                        </div>
-                        <div class="col-md-12">
-                            <div class="info-label">Số CCCD/CMND</div>
-                            <div class="info-value">
-                                <span class="bg-light px-2 py-1 rounded border">@Model.CitizenIdNumber</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <h5 class="section-title">Thông tin liên lạc</h5>
                     <div class="row g-4">
-                        <div class="col-md-6">
-                            <div class="info-label">Số điện thoại mới</div>
-                            <div class="info-value">@Model.PhoneNumber</div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="info-label">Email liên hệ</div>
-                            <div class="info-value">@Model.Email</div>
-                        </div>
-                        <div class="col-md-12">
-                            <div class="info-label">Địa chỉ thường trú</div>
-                            <div class="info-value">@Model.Address</div>
+                        <!-- Thông tin cũ -->
+                        @if (ViewBag.OldProfile != null)
+                        {
+                            var old = ViewBag.OldProfile;
+                            <div class="col-lg-6">
+                                <div class="card shadow-sm border-0 rounded-3 card-sticky mb-4">
+                                    <div class="card-body p-4">
+                                        <h5 class="section-title">Thông tin cá nhân (Hiện tại)</h5>
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <div class="info-label">Họ đệm</div>
+                                                <div class="info-value">@old.LastName</div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="info-label">Tên</div>
+                                                <div class="info-value">@old.FirstName</div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="info-label">Ngày sinh</div>
+                                                <div class="info-value">@(old.Dob?.ToString("dd/MM/yyyy") ?? "--/--/----")</div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="info-label">Giới tính</div>
+                                                <div class="info-value">@old.Gender</div>
+                                            </div>
+                                            <div class="col-md-12">
+                                                <div class="info-label">Số CCCD/CMND</div>
+                                                <div class="info-value">
+                                                    <span class="bg-light px-2 py-1 rounded border">@old.CitizenIdNumber</span>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="info-label">Tôn giáo</div>
+                                                <div class="info-value">@old.Religion</div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="info-label">Dân tộc</div>
+                                                <div class="info-value">@old.Ethnicity</div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="info-label">Tình trạng sức khoẻ</div>
+                                                <div class="info-value">@old.HealthStatus</div>
+                                            </div>
+                                        </div>
+
+                                        <h5 class="section-title mt-4">Thông tin liên lạc</h5>
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <div class="info-label">Số điện thoại</div>
+                                                <div class="info-value">@old.PhoneNumber</div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="info-label">Email</div>
+                                                <div class="info-value">@old.Email</div>
+                                            </div>
+                                            <div class="col-md-12">
+                                                <div class="info-label">Địa chỉ thường trú</div>
+                                                <div class="info-value">@old.Address</div>
+                                            </div>
+                                            <div class="col-md-12">
+                                                <div class="info-label">Nguyên quán</div>
+                                                <div class="info-value">@old.NativePlace</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-light p-3 text-center">
+                                        <span class="badge bg-secondary text-white">Thông tin hiện tại</span>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        <!-- Thông tin đề xuất mới -->
+                        <div class="col-lg-6">
+                            <div class="card shadow-sm border-0 rounded-3 card-sticky mb-4">
+                                <div class="card-body p-4">
+                                    <h5 class="section-title">Thông tin cá nhân (Đề xuất mới)</h5>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="info-label">Họ đệm</div>
+                                            <div class="info-value">@Model.LastName</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="info-label">Tên</div>
+                                            <div class="info-value">@Model.FirstName</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="info-label">Ngày sinh</div>
+                                            <div class="info-value">@(Model.Dob?.ToString("dd/MM/yyyy") ?? "--/--/----")</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="info-label">Giới tính</div>
+                                            <div class="info-value">@Model.Gender</div>
+                                        </div>
+                                        <div class="col-md-12">
+                                            <div class="info-label">Số CCCD/CMND</div>
+                                            <div class="info-value">
+                                                <span class="bg-light px-2 py-1 rounded border">@Model.CitizenIdNumber</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="info-label">Tôn giáo</div>
+                                            <div class="info-value">@Model.Religion</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="info-label">Dân tộc</div>
+                                            <div class="info-value">@Model.Ethnicity</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="info-label">Tình trạng sức khoẻ</div>
+                                            <div class="info-value">@Model.HealthStatus</div>
+                                        </div>
+                                    </div>
+
+                                    <h5 class="section-title mt-4">Thông tin liên lạc</h5>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="info-label">Số điện thoại</div>
+                                            <div class="info-value">@Model.PhoneNumber</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="info-label">Email</div>
+                                            <div class="info-value">@Model.Email</div>
+                                        </div>
+                                        <div class="col-md-12">
+                                            <div class="info-label">Địa chỉ thường trú</div>
+                                            <div class="info-value">@Model.Address</div>
+                                        </div>
+                                        <div class="col-md-12">
+                                            <div class="info-label">Nguyên quán</div>
+                                            <div class="info-value">@Model.NativePlace</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="card-footer bg-light p-3 text-center">
+                                    <span class="badge bg-warning text-dark">Đề xuất mới</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 

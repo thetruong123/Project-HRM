@@ -45,6 +45,13 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 Status = "Pending",
                 CreatedAt = DateTime.Now,
                 UpdatedAt = null,
+                NativePlace = dto.NativePlace,
+                Ethnicity = dto.Ethnicity,
+                EducationLevel = dto.EducationLevel,
+                Religion = dto.Religion,
+                Major = dto.Major,
+                TrainingType = dto.TrainingType,
+                HealthStatus = dto.HealthStatus,
                 IsLocked = false
             };
 
@@ -78,6 +85,13 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     ReviewComment = e.ReviewComment,
                     CreatedAt = e.CreatedAt,
                     UpdatedAt = e.UpdatedAt,
+                    NativePlace = e.NativePlace,
+                    Ethnicity = e.Ethnicity,
+                    EducationLevel = e.EducationLevel,
+                    Religion = e.Religion,
+                    Major = e.Major,
+                    TrainingType = e.TrainingType,
+                    HealthStatus = e.HealthStatus,
                     IsLocked = e.IsLocked,
                     EmployeeNo = e.Emp.EmpNo,
                     ReviewerName = e.Reviewer != null
@@ -120,18 +134,26 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 if (emp == null)
                     throw new Exception("Employee not found");
 
-                // CẬP NHẬT ĐÚNG TỪ RAW → EMPLOYEE
-                emp.FirstName = raw.FirstName;        // FirstName luôn là HỌ?
-                emp.LastName = raw.LastName;          // LastName là TÊN?
-                emp.Dob = raw.Dob;
-                emp.Gender = raw.Gender;
-                emp.Email = raw.Email;
-                emp.PhoneNumber = raw.PhoneNumber;
-                emp.Address = raw.Address;
-                emp.CitizenIdNumber = raw.CitizenIdNumber;
+                // CẬP NHẬT NHỮNG TRƯỜNG CÓ DỮ LIỆU
+                if (!string.IsNullOrEmpty(raw.FirstName)) emp.FirstName = raw.FirstName;
+                if (!string.IsNullOrEmpty(raw.LastName)) emp.LastName = raw.LastName;
+                if (raw.Dob.HasValue) emp.Dob = raw.Dob;
+                if (!string.IsNullOrEmpty(raw.Gender)) emp.Gender = raw.Gender;
+                if (!string.IsNullOrEmpty(raw.Email)) emp.Email = raw.Email;
+                if (!string.IsNullOrEmpty(raw.PhoneNumber)) emp.PhoneNumber = raw.PhoneNumber;
+                if (!string.IsNullOrEmpty(raw.Address)) emp.Address = raw.Address;
+                if (!string.IsNullOrEmpty(raw.CitizenIdNumber)) emp.CitizenIdNumber = raw.CitizenIdNumber;
+                if (!string.IsNullOrEmpty(raw.NativePlace)) emp.NativePlace = raw.NativePlace;
+                if (!string.IsNullOrEmpty(raw.Ethnicity)) emp.Ethnicity = raw.Ethnicity;
+                if (!string.IsNullOrEmpty(raw.EducationLevel)) emp.EducationLevel = raw.EducationLevel;
+                if (!string.IsNullOrEmpty(raw.Major)) emp.Major = raw.Major;
+                if (!string.IsNullOrEmpty(raw.Religion)) emp.Religion = raw.Religion;
+                if (!string.IsNullOrEmpty(raw.TrainingType)) emp.TrainingType = raw.TrainingType;
+                if (!string.IsNullOrEmpty(raw.HealthStatus)) emp.HealthStatus = raw.HealthStatus;
 
                 _context.Employees.Update(emp);
             }
+
             else if (status == "Rejected")
             {
                 raw.IsLocked = true;
@@ -168,6 +190,14 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 Gender = r.Gender,
 
                 EmployeeNo = r.Emp.EmpNo,   // hoặc EmpCode trong entity nếu có
+
+                NativePlace = r.NativePlace,
+                Ethnicity = r.Ethnicity,
+                EducationLevel = r.EducationLevel,
+                Major = r.Major,
+                Religion = r.Religion,
+                TrainingType = r.TrainingType,
+                HealthStatus = r.HealthStatus,
 
                 Status = r.Status,
                 ReviewComment = r.ReviewComment,
@@ -208,6 +238,14 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             raw.PhoneNumber = dto.PhoneNumber ?? raw.PhoneNumber;
             raw.Address = dto.Address ?? raw.Address;
             raw.Email = dto.Email ?? raw.Email;
+
+            raw.NativePlace = dto.NativePlace ?? raw.NativePlace;
+            raw.Ethnicity = dto.Ethnicity ?? raw.Ethnicity;
+            raw.EducationLevel = dto.EducationLevel ?? raw.EducationLevel;
+            raw.Religion = dto.Religion ?? raw.Religion;
+            raw.Major = dto.Major ?? raw.Major;
+            raw.TrainingType = dto.TrainingType ?? raw.TrainingType;
+            raw.HealthStatus = dto.HealthStatus ?? raw.HealthStatus;
 
             raw.UpdatedAt = DateTime.Now;
 

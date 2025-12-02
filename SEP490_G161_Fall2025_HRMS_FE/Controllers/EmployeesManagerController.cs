@@ -163,7 +163,14 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 Gender = apiEmp.Gender,
                 PhoneNumber = apiEmp.PhoneNumber,
                 Address = apiEmp.Address,
-                DeptId = apiEmp.DeptId
+                DeptId = apiEmp.DeptId,
+                NativePlace = apiEmp.NativePlace,
+                Ethnicity = apiEmp.Ethnicity,
+                EducationLevel = apiEmp.EducationLevel,
+                HealthStatus = apiEmp.HealthStatus,
+                Religion = apiEmp.Religion,
+                Major = apiEmp.Major,
+                TrainingType = apiEmp.TrainingType
             };
 
             return View(empForm);
@@ -186,10 +193,20 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 dob = DateOnly.FromDateTime(empDto.Dob),
                 hireDate = DateOnly.FromDateTime(empDto.HireDate),
                 gender = empDto.Gender,
-                PhoneNumber = empDto.PhoneNumber,
-                Address = empDto.Address,
-                deptId = empDto.DeptId
+                phoneNumber = empDto.PhoneNumber,
+                address = empDto.Address,
+                deptId = empDto.DeptId,
+
+                // 🔥 Thêm 7 trường mới
+                nativePlace = empDto.NativePlace,
+                ethnicity = empDto.Ethnicity,
+                religion = empDto.Religion,
+                educationLevel = empDto.EducationLevel,
+                major = empDto.Major,
+                trainingType = empDto.TrainingType,
+                healthStatus = empDto.HealthStatus
             };
+
 
             var options = new JsonSerializerOptions
             {
@@ -269,7 +286,15 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                             ? allDepartments.FirstOrDefault(d => d.DeptID == apiEmp.DeptId)?.Name ?? "Chưa có"
                             : "Chưa có",
                 Position = apiEmp.Position,
-                Certifications = apiEmp.Certifications
+                Certifications = apiEmp.Certifications,
+                NativePlace = apiEmp.NativePlace,
+                Ethnicity = apiEmp.Ethnicity,
+                EducationLevel = apiEmp.EducationLevel,
+                HealthStatus = apiEmp.HealthStatus,
+                Religion = apiEmp.Religion,
+                Major = apiEmp.Major,
+                Email = apiEmp.Email,
+                TrainingType = apiEmp.TrainingType
             };
 
             ViewBag.AllDepartments = allDepartments;

@@ -96,7 +96,6 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 var client = GetAuthorizedClient();
                 var response = await client.GetAsync($"api/EmployeesProfileRaw/{id}");
 
-                // Token hết hạn → logout
                 if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                 {
                     TempData["Error"] = "Phiên đăng nhập đã hết hạn.";
@@ -107,16 +106,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    string errorMsg = "Không tìm thấy yêu cầu!";
-                    try
-                    {
-                        var doc = JsonDocument.Parse(json);
-                        if (doc.RootElement.TryGetProperty("message", out var msg))
-                            errorMsg = msg.GetString();
-                    }
-                    catch { }
-
-                    TempData["Error"] = errorMsg;
+                    TempData["Error"] = "Không tìm thấy yêu cầu!";
                     return RedirectToAction("Index");
                 }
 
@@ -129,6 +119,21 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                     return RedirectToAction("Index");
                 }
 
+                // 🔹 Lấy thông tin nhân viên hiện tại (cũ) từ API
+                var empResponse = await client.GetAsync($"api/Employees/get-employee/{data.EmpId}");
+                if (empResponse.IsSuccessStatusCode)
+                {
+                    var empJson = await empResponse.Content.ReadAsStringAsync();
+                    var employee = JsonSerializer.Deserialize<EmployeeDto>(
+                        empJson, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+                    // Lưu thông tin cũ vào ViewBag
+                    ViewBag.OldProfile = employee;
+                }
+
+                // Reviewer Id
+                ViewBag.ReviewerId = User.FindFirst("EmpId")?.Value;
+
                 return View(data);
             }
             catch (Exception ex)
@@ -137,5 +142,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 return RedirectToAction("Index");
             }
         }
+
+
     }
 }

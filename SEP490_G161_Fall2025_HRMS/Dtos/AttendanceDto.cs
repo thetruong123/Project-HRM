@@ -15,5 +15,35 @@
         public string Reason { get; set; } // Lý do (có thể null)
         public string? Status { get; set; }
     }
+    public class DayCellDto
+    {
+        public string Symbol { get; set; } = ""; // Ký hiệu hiển thị (X, P, KP...)
+        public string Color { get; set; } = "";  // Màu sắc (nếu cần tô màu Xanh/Đỏ)
+    }
+
+    // DTO cho từng dòng (Từng nhân viên)
+    public class MonthlySummaryDto
+    {
+        public Guid EmpId { get; set; }
+        public string EmpName { get; set; }
+        public string EmpNo { get; set; }
+        public string DeptName { get; set; }
+
+        // Dữ liệu 31 ngày (Key là ngày 1, 2, 3... Value là thông tin ô)
+        public Dictionary<int, DayCellDto> DailyData { get; set; } = new Dictionary<int, DayCellDto>();
+
+        // 3 Cột tổng hợp cuối bảng
+        public float TotalSalaryPaid { get; set; } = 0; // Cột 32: Hưởng lương
+        public float TotalUnpaid { get; set; } = 0;     // Cột 33: Không lương
+        public float TotalInsurance { get; set; } = 0;  // Cột 34: BHXH
+    }
+    public class SaveAttendanceDto
+    {
+        public Guid TargetEmpId { get; set; }   // Id của nhân viên được chấm
+        public DateOnly Date { get; set; }      // Ngày chấm công (yyyy-MM-dd)
+        public float WorkUnit { get; set; }     // Số công (0, 0.5, 1...)
+        public string Symbol { get; set; } = "";// Ký hiệu (X, P, KP...)
+        public string? Reason { get; set; }     // Lý do/Ghi chú
+    }
 
 }
