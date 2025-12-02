@@ -34,7 +34,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("RolesRoleId");
 
-                    b.ToTable("GroupRole");
+                    b.ToTable("GroupRole", (string)null);
                 });
 
             modelBuilder.Entity("GroupUser", b =>
@@ -49,7 +49,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("UsersUserId");
 
-                    b.ToTable("GroupUser");
+                    b.ToTable("GroupUser", (string)null);
                 });
 
             modelBuilder.Entity("RolePermission", b =>
@@ -93,7 +93,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("SenderId");
 
-                    b.ToTable("Advances");
+                    b.ToTable("Advances", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.AdvanceRequest", b =>
@@ -124,7 +124,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("SenderId");
 
-                    b.ToTable("AdvanceRequests");
+                    b.ToTable("AdvanceRequests", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Allowance", b =>
@@ -144,7 +144,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasKey("AllowanceId");
 
-                    b.ToTable("Allowances");
+                    b.ToTable("Allowances", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Attendance", b =>
@@ -241,7 +241,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("AuditLogs");
+                    b.ToTable("AuditLogs", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Department", b =>
@@ -281,7 +281,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("ParentId");
 
-                    b.ToTable("Departments");
+                    b.ToTable("Departments", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.DepartmentSummaryWorkUnit", b =>
@@ -319,7 +319,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("DeptId");
 
-                    b.ToTable("DepartmentSummaryWorkUnits");
+                    b.ToTable("DepartmentSummaryWorkUnits", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Employee", b =>
@@ -437,7 +437,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .IsUnique()
                         .HasFilter("[EmpNo] IS NOT NULL");
 
-                    b.ToTable("Employees");
+                    b.ToTable("Employees", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.EmployeeCertification", b =>
@@ -557,7 +557,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("TargetCertificationId");
 
-                    b.ToTable("EmployeeCertificationRaws");
+                    b.ToTable("EmployeeCertificationRaws", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.EmployeeProfileRaw", b =>
@@ -640,7 +640,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("ReviewerId");
 
-                    b.ToTable("EmployeeProfileRaws");
+                    b.ToTable("EmployeeProfileRaws", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.EmployeeRaw", b =>
@@ -740,7 +740,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("EmpId");
 
-                    b.ToTable("EmployeeSummaryWorkUnits");
+                    b.ToTable("EmployeeSummaryWorkUnits", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Group", b =>
@@ -760,7 +760,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasKey("GroupId");
 
-                    b.ToTable("Group");
+                    b.ToTable("Group", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.HelpDeskLog", b =>
@@ -803,7 +803,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("TicketId");
 
-                    b.ToTable("HelpDeskLogs");
+                    b.ToTable("HelpDeskLogs", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.HelpDeskTicket", b =>
@@ -852,7 +852,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("IthandlerId");
 
-                    b.ToTable("HelpDeskTickets");
+                    b.ToTable("HelpDeskTickets", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Holidays", b =>
@@ -879,7 +879,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.HasKey("HolidaysId")
                         .HasName("PK__Holidays__5B4C5C8F3D2E2C2F");
 
-                    b.ToTable("Holidays");
+                    b.ToTable("Holidays", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Leaf", b =>
@@ -931,7 +931,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("EmpId");
 
-                    b.ToTable("Leaves");
+                    b.ToTable("Leaves", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.NotificationReceiver", b =>
@@ -967,7 +967,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("ReceiverId");
 
-                    b.ToTable("NotificationReceivers");
+                    b.ToTable("NotificationReceivers", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Notifications", b =>
@@ -1027,7 +1027,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("SenderId");
 
-                    b.ToTable("Notifications");
+                    b.ToTable("Notifications", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.OvertimeRecord", b =>
@@ -1067,7 +1067,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("PayrollId");
 
-                    b.ToTable("OvertimeRecords");
+                    b.ToTable("OvertimeRecords", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.OvertimeRequest", b =>
@@ -1119,7 +1119,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("EmpId");
 
-                    b.ToTable("OvertimeRequests");
+                    b.ToTable("OvertimeRequests", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Payroll", b =>
@@ -1169,7 +1169,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("EmpId");
 
-                    b.ToTable("Payrolls");
+                    b.ToTable("Payrolls", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Payslip", b =>
@@ -1199,7 +1199,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("PayrollId");
 
-                    b.ToTable("Payslips");
+                    b.ToTable("Payslips", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Permission", b =>
@@ -1223,7 +1223,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.HasIndex("ResourceId", "Action")
                         .IsUnique();
 
-                    b.ToTable("Permissions");
+                    b.ToTable("Permissions", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Resource", b =>
@@ -1250,7 +1250,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasKey("ResourceId");
 
-                    b.ToTable("Resources");
+                    b.ToTable("Resources", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Role", b =>
@@ -1270,7 +1270,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasKey("RoleId");
 
-                    b.ToTable("Roles");
+                    b.ToTable("Roles", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Salary", b =>
@@ -1286,7 +1286,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasKey("SalaryId");
 
-                    b.ToTable("Salaries");
+                    b.ToTable("Salaries", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Training", b =>
@@ -1319,7 +1319,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.HasKey("TrainingId")
                         .HasName("PK__Training__E8D71DE2CD623912");
 
-                    b.ToTable("Trainings");
+                    b.ToTable("Trainings", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.TrainingParticipant", b =>
@@ -1344,7 +1344,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasIndex("EmpId");
 
-                    b.ToTable("TrainingParticipants");
+                    b.ToTable("TrainingParticipants", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.User", b =>
@@ -1385,7 +1385,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.HasIndex(new[] { "Username" }, "UQ__Users__536C85E49571AACF")
                         .IsUnique();
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("UserRole", b =>
