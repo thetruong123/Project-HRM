@@ -38,6 +38,15 @@ public partial class Employee
 
     public string? Status { get; set; }
 
+    public string? NativePlace { get; set; }        // Nguyên quán
+    public string? Ethnicity { get; set; }          // Dân tộc
+    public string? EducationLevel { get; set; }     // Trình độ học vấn
+    public string? HealthStatus { get; set; }       // Tình trạng sức khỏe
+    public string? Religion { get; set; }           // Tôn giáo
+    public string? Major { get; set; }              // Chuyên môn
+    public string? TrainingType { get; set; }       // Loại hình đào tạo
+
+
     public virtual ICollection<Attendance> Attendances { get; set; } = new List<Attendance>();
 
     public virtual ICollection<Department> Departments { get; set; } = new List<Department>();

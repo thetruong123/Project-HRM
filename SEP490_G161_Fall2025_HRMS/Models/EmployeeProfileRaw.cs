@@ -18,7 +18,13 @@
         //=========Info fields=========
         public string? Status { get; set; } // "Pending" - "Approved" - "Rejected"
         public string? ReviewComment { get; set; }
-
+        public string? NativePlace { get; set; }        // Nguyên quán
+        public string? Ethnicity { get; set; }          // Dân tộc
+        public string? EducationLevel { get; set; }     // Trình độ học vấn
+        public string? HealthStatus { get; set; }       // Tình trạng sức khỏe
+        public string? Religion { get; set; }           // Tôn giáo
+        public string? Major { get; set; }              // Chuyên môn
+        public string? TrainingType { get; set; }       // Loại hình đào tạo
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
 

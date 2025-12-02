@@ -124,6 +124,69 @@
             <input asp-for="Address" class="form-control" placeholder="Enter Address" />
         </div>
 
+        <!-- Nguyên quán -->
+        <div class="form-group">
+            <label asp-for="NativePlace">Nguyên quán</label>
+            <input asp-for="NativePlace" class="form-control" />
+        </div>
+
+        <!-- Dân tộc -->
+        <div class="form-group">
+            <label asp-for="Ethnicity">Dân tộc</label>
+            <input asp-for="Ethnicity" class="form-control" placeholder="VD: Kinh, Tày, Nùng..." />
+        </div>
+
+        <!-- Tôn giáo -->
+        <div class="form-group">
+            <label asp-for="Religion">Tôn giáo</label>
+            <input asp-for="Religion" class="form-control" placeholder="VD: Không, Thiên Chúa giáo..." />
+        </div>
+
+        <!-- 🟦 Trình độ học vấn (ComboBox) -->
+        <div class="form-group">
+            <label asp-for="EducationLevel">Trình độ học vấn</label>
+            <select asp-for="EducationLevel" class="form-control">
+                <option value="">-- Chọn trình độ --</option>
+                <option value="9/12">9/12</option>
+                <option value="12/12">12/12</option>
+                <option value="Trung cấp">Trung cấp</option>
+                <option value="Cao đẳng">Cao đẳng</option>
+                <option value="Đại học">Đại học</option>
+                <option value="Thạc sĩ">Thạc sĩ</option>
+                <option value="Tiến sĩ">Tiến sĩ</option>
+            </select>
+        </div>
+
+        <!-- Chuyên môn -->
+        <div class="form-group">
+            <label asp-for="Major">Chuyên môn</label>
+            <input asp-for="Major" class="form-control" placeholder="VD: CNTT, Kế toán..." />
+        </div>
+
+        <!-- 🟦 Loại hình đào tạo (ComboBox) -->
+        <div class="form-group">
+            <label asp-for="TrainingType">Loại hình đào tạo</label>
+            <select asp-for="TrainingType" class="form-control">
+                <option value="">-- Chọn loại hình --</option>
+                <option value="Chính quy">Chính quy</option>
+                <option value="Tại chức">Tại chức</option>
+                <option value="Liên thông">Liên thông</option>
+                <option value="Văn bằng 2">Văn bằng 2</option>
+                <option value="Online">Online</option>
+            </select>
+        </div>
+
+        <!-- 🟦 Tình trạng sức khỏe (ComboBox) -->
+        <div class="form-group">
+            <label asp-for="HealthStatus">Tình trạng sức khỏe</label>
+            <select asp-for="HealthStatus" class="form-control">
+                <option value="">-- Chọn tình trạng --</option>
+                <option value="Tốt">Tốt</option>
+                <option value="Khá">Khá</option>
+                <option value="Trung bình">Trung bình</option>
+                <option value="Yếu">Yếu</option>
+            </select>
+        </div>
 
         <button type="submit" class="btn-submit">Update Employee</button>
     </form>
