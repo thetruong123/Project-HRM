@@ -21,27 +21,52 @@ namespace SEP490_G161_Fall2025_HRMS.AIModels
         [JsonPropertyName("PhoneNumber")]
         public string? PhoneNumber { get; set; }
 
+        //Giấy tờ tùy thân
         [JsonPropertyName("CitizenIdNumber")]
         public string? CitizenIdNumber { get; set; }
+        [JsonPropertyName("CitizenIdIssueDate")]
+        public string? CitizenIdIssueDate { get; set; } // Ngày cấp
 
-        [JsonPropertyName("Address")]
-        public string? Address { get; set; }
+        [JsonPropertyName("CitizenIdIssuePlace")]
+        public string? CitizenIdIssuePlace { get; set; } // Nơi cấp
+
+        // --- Địa chỉ ---
+        [JsonPropertyName("PermanentAddress")]
+        public string? PermanentAddress { get; set; } // Hộ khẩu thường trú (Trang 1)
+
+        [JsonPropertyName("CurrentAddress")]
+        public string? CurrentAddress { get; set; } // Nơi ở hiện nay (Trang 1)
+
+        [JsonPropertyName("NativePlace")]
+        public string? NativePlace { get; set; } // Nguyên quán (Trang 2)
+
 
         [JsonPropertyName("DesiredPosition")]
         public string? DesiredPosition { get; set; }
 
-        [JsonPropertyName("Experiences")]
-        public List<Experience>? Experiences { get; set; } = new List<Experience>();
+        // --- Thông tin nhân thân khác (Trang 2) ---
+        [JsonPropertyName("Ethnicity")]
+        public string? Ethnicity { get; set; } // Dân tộc
 
-        [JsonPropertyName("Skills")]
-        public List<string>? Skills { get; set; } = new List<string>();
-    }
-    public class Experience
-    {
-        [JsonPropertyName("CompanyName")]
-        public string? CompanyName { get; set; }
+        [JsonPropertyName("Religion")]
+        public string? Religion { get; set; } // Tôn giáo
 
-        [JsonPropertyName("Position")]
-        public string? Position { get; set; }
+        [JsonPropertyName("EducationLevel")]
+        public string? EducationLevel { get; set; } // Trình độ văn hóa (12/12...)
+
+        [JsonPropertyName("Major")]
+        public string? Major { get; set; } // Trình độ chuyên môn
+
+        [JsonPropertyName("TrainingType")]
+        public string? TrainingType { get; set; } // Loại hình đào tạo
+
+        [JsonPropertyName("HealthStatus")]
+        public string? HealthStatus { get; set; } // Tình trạng sức khỏe
+
+        [JsonPropertyName("PartyEntryDate")]
+        public string? PartyEntryDate { get; set; } // Ngày vào Đảng
+
+        [JsonPropertyName("UnionEntryDate")]
+        public string? UnionEntryDate { get; set; } // Ngày vào Đoàn
     }
 }

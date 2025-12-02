@@ -19,11 +19,19 @@ public partial class Employee
 
     public DateOnly? Dob { get; set; }
     public string? CitizenIdNumber { get; set; } // CCCD
+    public DateOnly? CitizenIdIssueDate { get; set; } // Ngày cấp
+    public string? CitizenIdIssuePlace { get; set; }  // Nơi cấp
     public string? Address { get; set; }
+    // Trường 'Address' cũ sẽ dùng làm 'Nơi ở hiện nay'
+    public string? PermanentAddress { get; set; }
     public string? PhoneNumber { get; set; }
     public string? Email { get; set; } // email liên hệ,k phải mail công ty
 
     public string? Gender { get; set; }
+    // Thông tin chính trị 
+    public DateOnly? PartyEntryDate { get; set; }     // Ngày vào Đảng
+    public DateOnly? UnionEntryDate { get; set; }   // Ngày vào Đoàn
+
     public string? PhotoUrl { get; set; }
     public byte[]? FaceEmbedding { get; set; }// vector 512 chiều (ArcFace)
 

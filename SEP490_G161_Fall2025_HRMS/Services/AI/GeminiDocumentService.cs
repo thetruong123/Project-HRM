@@ -35,34 +35,44 @@ namespace SEP490_G161_Fall2025_HRMS.Services.AI
 
             string base64File = Convert.ToBase64String(fileBytes);
 
-            string prompt = @"Bạn là một AI chuyên đọc và trích xuất thông tin từ sơ yếu lý lịch hoặc hồ sơ nhân viên.
-            Hãy trích xuất các thông tin sau một cách chính xác nhất có thể:
-            - Họ (LastName): phần đầu của tên, gồm họ và tên đệm.
-            - Tên (FirstName): phần cuối cùng của tên.
-            - Ngày sinh (DateOfBirth): Định dạng YYYY-MM-DD. Nếu chỉ có năm và tháng, mặc định ngày là 01.
-            - Giới tính (Gender): Nam (Male) hoặc Nữ (Female).
-            - Email (Email): Địa chỉ email.
-            - Số điện thoại (PhoneNumber): Số điện thoại liên hệ.
-            - Địa chỉ (Address): Địa chỉ liên hệ đầy đủ.
-            - Vị trí mong muốn (DesiredPosition): Vị trí công việc muốn ứng tuyển.
-            - Số Chứng minh nhân dân/Căn cước công dân (CitizenIdNumber): Chỉ lấy các chữ số.
-            - Kinh nghiệm làm việc (Experiences): Một mảng các đối tượng, mỗi đối tượng có 'CompanyName' và 'Position'.
-            - Kỹ năng (Skills): Một mảng các chuỗi kỹ năng.
+            string prompt = @"Bạn là một trợ lý nhân sự chuyên nghiệp. Nhiệm vụ: Trích xuất dữ liệu từ hồ sơ 'Sơ yếu lý lịch' (đọc cả 4 trang).
 
-            Vui lòng trả về kết quả dưới dạng JSON theo schema sau. Đảm bảo JSON hợp lệ, không có ký tự thừa.
-            Nếu không tìm thấy thông tin nào, hãy để giá trị là null hoặc mảng rỗng [] cho Experiences và Skills.
+            QUY TẮC TRÍCH XUẤT CHÍNH XÁC:
+            1. Họ tên: Tách 'LastName' (Họ đệm) và 'FirstName' (Tên).
+            2. Ngày tháng: Chuyển về YYYY-MM-DD.
+            3. Địa chỉ (QUAN TRỌNG): 
+               - Tìm dòng 'Nơi đăng ký hộ khẩu thường trú' -> gán vào 'PermanentAddress'.
+               - Tìm dòng 'Nơi ở hiện nay' -> gán vào 'CurrentAddress'.
+               - Lưu ý: Địa chỉ thường rất dài, hãy lấy trọn vẹn nội dung sau dấu hai chấm.
+            4. Sức khỏe: Tìm dòng 'Tình hình sức khỏe' (thường ở trang 2 hoặc 3) -> lấy nội dung (ví dụ: Tốt, Bình thường) và chiều cao cân nặng (nếu có) gán vào 'HealthStatus'.
+            5. Chuyên môn:
+               - 'EducationLevel': Trình độ văn hóa (ví dụ: 12/12).
+               - 'Major': Chuyên ngành đào tạo (ví dụ: Công nghệ thông tin, Kế toán...). Đừng lấy 'Đại học' ở đây.
+            6. CMND/CCCD: Lấy Số, Ngày cấp, Nơi cấp.
+            7. CHính trị: Lấy ngày vào Đảng (PartyEntryDate) và ngày vào Đoàn (UnionEntryDate) nếu có.
+
+            Trả về JSON theo mẫu sau (Nếu không thấy để null):
             {
               ""FirstName"": null,
               ""LastName"": null,
               ""DateOfBirth"": null,
               ""Gender"": null,
-              ""Email"": null,
               ""PhoneNumber"": null,
-              ""Address"": null,
-              ""DesiredPosition"": null,
+              ""Email"": null,
+              ""PermanentAddress"": null, 
+              ""CurrentAddress"": null,
+              ""NativePlace"": null,
               ""CitizenIdNumber"": null,
-              ""Experiences"": [],
-              ""Skills"": []
+              ""CitizenIdIssueDate"": null,
+              ""CitizenIdIssuePlace"": null,
+              ""Ethnicity"": null,
+              ""Religion"": null,
+              ""EducationLevel"": null,
+              ""Major"": null,
+              ""TrainingType"": null,
+              ""HealthStatus"": null,
+              ""PartyEntryDate"": null,
+              ""UnionEntryDate"": null
             }";
 
 
