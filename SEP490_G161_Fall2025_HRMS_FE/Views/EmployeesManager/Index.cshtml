@@ -362,18 +362,108 @@
         </div>
     </div>
 </div>
+<!-- MODAL REVIEW EMPLOYEE RAW -->
+<div class="modal fade" id="reviewEmpRawModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-gradient-primary text-white" style="background: linear-gradient(45deg, #4e73df, #224abe);">
+                <h5 class="modal-title"><i class="bi bi-person-check me-2"></i>Xác nhận thông tin nhân viên</h5>
+                <button type="button" class="btn-close btn-close-white" id="btnCloseReviewModal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="formReviewEmpRaw">
+                    <input type="hidden" id="reviewEmpId" />
 
+                    <div class="row g-3">
+                        <!-- Họ -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Họ <span class="text-danger">*</span></label>
+                            <input type="text" id="reviewFirstName" class="form-control" required />
+                        </div>
+
+                        <!-- Tên -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Tên <span class="text-danger">*</span></label>
+                            <input type="text" id="reviewLastName" class="form-control" required />
+                        </div>
+
+                        <!-- Ngày sinh -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Ngày sinh <span class="text-danger">*</span></label>
+                            <input type="date" id="reviewDob" class="form-control" required />
+                        </div>
+
+                        <!-- Giới tính -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Giới tính <span class="text-danger">*</span></label>
+                            <select id="reviewGender" class="form-select" required>
+                                <option value="Male">Nam</option>
+                                <option value="Female">Nữ</option>
+                            </select>
+                        </div>
+
+                        <!-- CCCD -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Số CCCD</label>
+                            <input type="text" id="reviewCitizenId" class="form-control" maxlength="12" />
+                        </div>
+
+                        <!-- Số điện thoại -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Số điện thoại</label>
+                            <input type="text" id="reviewPhoneNumber" class="form-control" pattern="[0-9]*" maxlength="11" />
+                            <div class="form-text small">Chỉ nhập số (VD: 0912345678)</div>
+                        </div>
+
+                        <!-- Email -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Email</label>
+                            <input type="email" id="reviewEmail" class="form-control" />
+                        </div>
+
+                        <!-- Phòng ban -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Phòng ban <span class="text-danger">*</span></label>
+                            <select id="reviewDeptId" class="form-select" required>
+                                <option value="">— Chọn phòng ban —</option>
+                                @foreach (var dept in ViewBag.ParentDepartments ?? new List<DepartmentViewModel>())
+                                {
+                                    <option value="@dept.DeptID">@dept.Name</option>
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Địa chỉ -->
+                        <div class="col-12">
+                            <label class="form-label fw-bold">Địa chỉ</label>
+                            <textarea id="reviewAddress" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+                </form>
+
+                <div id="reviewResponse" class="alert d-none mt-3"></div>
+            </div>
+
+            <div class="modal-footer bg-light border-0 rounded-bottom-4">
+                <button class="btn btn-outline-secondary" id="btnRejectEmpRaw">
+                    <i class="bi bi-x-circle me-2"></i>Từ chối
+                </button>
+                <button class="btn btn-success px-4" id="btnApproveEmpRaw">
+                    <i class="bi bi-check-circle me-2"></i>Phê duyệt
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 @section Scripts {
     <script>
         // --- 1. SEARCH FILTER ---
         document.getElementById("searchInput").addEventListener("keyup", function () {
             let keyword = this.value.toLowerCase();
             document.querySelectorAll("#employeeTable tbody tr").forEach(row => {
-                // Chỉ lấy các dòng có dữ liệu (bỏ dòng 'No data')
                 if(row.cells.length > 1) {
                     let name = row.cells[2]?.innerText.toLowerCase();
                     let empNo = row.cells[3]?.innerText.toLowerCase();
-                    // Tìm cả SĐT nếu muốn
                     let phone = row.cells[5]?.innerText.toLowerCase();
 
                     if (name.includes(keyword) || empNo.includes(keyword) || phone.includes(keyword)) {
@@ -385,8 +475,12 @@
             });
         });
 
-        // --- 2. XỬ LÝ AI UPLOAD ---
+        // --- 2. XỬ LÝ AI UPLOAD (CẬP NHẬT MỚI) ---
         const uploadModal = new bootstrap.Modal(document.getElementById("uploadResumeModal"));
+        const reviewModal = new bootstrap.Modal(document.getElementById("reviewEmpRawModal"));
+
+        let currentEmpRawId = null; // Lưu ID của EmployeeRaw đang xử lý
+
         document.getElementById("btnAddByAI").addEventListener("click", () => {
             document.getElementById("aiResponse").innerText = "";
             document.getElementById("formAIUpload").reset();
@@ -404,7 +498,6 @@
                 return;
             }
 
-            // UI Loading state
             btn.disabled = true;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang phân tích...';
             responseDiv.className = "text-center mt-3 text-info fw-bold";
@@ -421,10 +514,16 @@
                 });
 
                 if (res.ok) {
-                    const data = await res.json();
-                    responseDiv.className = "text-center mt-3 text-success fw-bold";
-                    responseDiv.innerText = `Thành công! Đã thêm: ${data.FirstName} ${data.LastName}`;
-                    setTimeout(() => window.location.reload(), 1500);
+                    const empRawData = await res.json();
+
+                    // Lưu ID và load dữ liệu vào modal review
+                    currentEmpRawId = empRawData.id;
+                    loadEmpRawToReviewModal(empRawData);
+
+                    // Đóng modal AI, mở modal review
+                    uploadModal.hide();
+                    reviewModal.show();
+
                 } else {
                     const err = await res.text();
                     responseDiv.className = "text-center mt-3 text-danger fw-bold";
@@ -440,7 +539,163 @@
             }
         });
 
-        // --- 3. PHOTO MODAL ---
+        // --- 3. LOAD DỮ LIỆU VÀO REVIEW MODAL ---
+        function loadEmpRawToReviewModal(data) {
+            document.getElementById("reviewEmpId").value = data.id || "";
+            document.getElementById("reviewFirstName").value = data.firstName || "";
+            document.getElementById("reviewLastName").value = data.lastName || "";
+            document.getElementById("reviewDob").value = data.dob || "";
+            document.getElementById("reviewGender").value = data.gender || "Male"; // Mặc định Male
+            document.getElementById("reviewCitizenId").value = data.citizenIdNumber || "";
+            document.getElementById("reviewPhoneNumber").value = data.phoneNumber || "";
+            document.getElementById("reviewEmail").value = data.email || "";
+            document.getElementById("reviewAddress").value = data.address || "";
+            document.getElementById("reviewDeptId").value = data.deptId || "";
+
+            // Reset response div
+            const respDiv = document.getElementById("reviewResponse");
+            respDiv.classList.add("d-none");
+            respDiv.innerText = "";
+        }
+
+        // --- 4. VALIDATE PHONE NUMBER (CHỈ CHO NHẬP SỐ) ---
+        document.getElementById("reviewPhoneNumber").addEventListener("input", function(e) {
+            this.value = this.value.replace(/[^0-9]/g, '');
+        });
+
+        // --- 5. XỬ LÝ APPROVE ---
+        document.getElementById("btnApproveEmpRaw").addEventListener("click", async () => {
+            const form = document.getElementById("formReviewEmpRaw");
+
+            // Validate form
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const btn = document.getElementById("btnApproveEmpRaw");
+            const respDiv = document.getElementById("reviewResponse");
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
+
+            // Lấy dữ liệu từ form
+            const empRawData = {
+                id: parseInt(document.getElementById("reviewEmpId").value),
+                firstName: document.getElementById("reviewFirstName").value,
+                lastName: document.getElementById("reviewLastName").value,
+                dob: document.getElementById("reviewDob").value,
+                gender: document.getElementById("reviewGender").value,
+                citizenIdNumber: document.getElementById("reviewCitizenId").value,
+                phoneNumber: document.getElementById("reviewPhoneNumber").value,
+                email: document.getElementById("reviewEmail").value,
+                address: document.getElementById("reviewAddress").value,
+                deptId: parseInt(document.getElementById("reviewDeptId").value)
+            };
+
+            try {
+                // Bước 1: Update EmpRaw
+                const updateRes = await fetch("https://localhost:7193/api/EmployeeOnboarding/update-emp-raw", {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(empRawData)
+                });
+
+                if (!updateRes.ok) {
+                    throw new Error("Cập nhật thông tin thất bại");
+                }
+
+                // Bước 2: Add vào Employee thật
+                const addRes = await fetch(`https://localhost:7193/api/EmployeeOnboarding/add-emp-from-raw?empRawId=${empRawData.id}`, {
+                    method: "POST"
+                });
+
+                if (addRes.ok) {
+                    respDiv.className = "alert alert-success";
+                    respDiv.classList.remove("d-none");
+                    respDiv.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>Phê duyệt thành công! Đang tải lại trang...';
+
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1500);
+                } else {
+                    const err = await addRes.text();
+                    throw new Error(err);
+                }
+
+            } catch (e) {
+                respDiv.className = "alert alert-danger";
+                respDiv.classList.remove("d-none");
+                respDiv.innerHTML = '<i class="bi bi-x-circle-fill me-2"></i>Lỗi: ' + e.message;
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Phê duyệt';
+            }
+        });
+
+        // --- 6. XỬ LÝ REJECT ---
+        async function rejectEmpRaw() {
+            if (!currentEmpRawId) return;
+
+            const btn = document.getElementById("btnRejectEmpRaw");
+            const respDiv = document.getElementById("reviewResponse");
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
+
+            try {
+                const res = await fetch(`https://localhost:7193/api/EmployeeOnboarding/reject-emp-raw/${currentEmpRawId}`, {
+                    method: "DELETE"
+                });
+
+                if (res.ok) {
+                    respDiv.className = "alert alert-info";
+                    respDiv.classList.remove("d-none");
+                    respDiv.innerHTML = '<i class="bi bi-info-circle-fill me-2"></i>Đã từ chối. Đang đóng...';
+
+                    setTimeout(() => {
+                        reviewModal.hide();
+                        currentEmpRawId = null;
+                    }, 1000);
+                } else {
+                    throw new Error("Không thể từ chối");
+                }
+            } catch (e) {
+                respDiv.className = "alert alert-danger";
+                respDiv.classList.remove("d-none");
+                respDiv.innerHTML = '<i class="bi bi-x-circle-fill me-2"></i>Lỗi: ' + e.message;
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-x-circle me-2"></i>Từ chối';
+            }
+        }
+
+        document.getElementById("btnRejectEmpRaw").addEventListener("click", rejectEmpRaw);
+
+        // --- 7. XỬ LÝ ĐÓNG MODAL (AUTO REJECT) ---
+        document.getElementById("btnCloseReviewModal").addEventListener("click", async () => {
+            if (currentEmpRawId) {
+                const confirm = window.confirm("Đóng modal sẽ tự động từ chối hồ sơ này. Bạn có chắc không?");
+                if (confirm) {
+                    await rejectEmpRaw();
+                }
+            } else {
+                reviewModal.hide();
+            }
+        });
+
+        // Xử lý khi tắt trang/tab (beforeunload)
+        window.addEventListener("beforeunload", async (e) => {
+            if (currentEmpRawId) {
+                // Gọi API reject (dùng sendBeacon để đảm bảo request được gửi)
+                const url = `https://localhost:7193/api/EmployeeOnboarding/reject-emp-raw/${currentEmpRawId}`;
+                navigator.sendBeacon(url, JSON.stringify({ method: "DELETE" }));
+
+                // Hiển thị cảnh báo
+                e.preventDefault();
+                e.returnValue = "Bạn có hồ sơ chưa xử lý. Tắt trang sẽ tự động từ chối hồ sơ.";
+            }
+        });
+
+        // --- 8. PHOTO MODAL ---
         const photoModal = new bootstrap.Modal(document.getElementById("photoModal"));
         document.querySelectorAll(".emp-photo").forEach(img => {
             img.addEventListener("click", () => {
@@ -450,7 +705,7 @@
             });
         });
 
-        // --- 4. DELETE MODAL ---
+        // --- 9. DELETE MODAL ---
         const deleteModal = new bootstrap.Modal(document.getElementById("confirmDeleteModal"));
         let selectedDeleteForm = null;
 
@@ -466,7 +721,7 @@
             if (selectedDeleteForm) selectedDeleteForm.submit();
         });
 
-        // --- 5. FACE REGISTER MODAL ---
+        // --- 10. FACE REGISTER MODAL ---
         const faceModal = new bootstrap.Modal(document.getElementById("faceModal"));
         let selectedEmpNo = null;
 
@@ -528,6 +783,7 @@
                 btn.innerText = "Cập nhật dữ liệu";
             }
         });
+<<<<<<< HEAD
 
         // Check session message (nếu có lưu từ trước)
         const msg = sessionStorage.getItem("FaceRegisterMessage");
@@ -578,5 +834,7 @@
             });
         });
 
+=======
+>>>>>>> c1ae512dca01b7c2e88d2dc12cfe6a7b1cbb4bb6
     </script>
 }
