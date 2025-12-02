@@ -636,22 +636,38 @@
             btn.disabled = true;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
 
-            // Lấy dữ liệu từ form
+            // Lấy dữ liệu từ form (Bao gồm cả các trường mới)
             const empRawData = {
                 id: parseInt(document.getElementById("reviewEmpId").value),
                 firstName: document.getElementById("reviewFirstName").value,
                 lastName: document.getElementById("reviewLastName").value,
                 dob: document.getElementById("reviewDob").value,
                 gender: document.getElementById("reviewGender").value,
-                citizenIdNumber: document.getElementById("reviewCitizenId").value,
+                deptId: parseInt(document.getElementById("reviewDeptId").value),
+
+                // Liên hệ
                 phoneNumber: document.getElementById("reviewPhoneNumber").value,
                 email: document.getElementById("reviewEmail").value,
                 address: document.getElementById("reviewAddress").value,
-                deptId: parseInt(document.getElementById("reviewDeptId").value)
+                permanentAddress: document.getElementById("reviewPermanentAddress").value,
+                nativePlace: document.getElementById("reviewNativePlace").value,
+
+                // CCCD
+                citizenIdNumber: document.getElementById("reviewCitizenId").value,
+                citizenIdIssueDate: document.getElementById("reviewCitizenIdIssueDate").value,
+                citizenIdIssuePlace: document.getElementById("reviewCitizenIdIssuePlace").value,
+
+                // Khác
+                ethnicity: document.getElementById("reviewEthnicity").value,
+                religion: document.getElementById("reviewReligion").value,
+                healthStatus: document.getElementById("reviewHealthStatus").value,
+                educationLevel: document.getElementById("reviewEducationLevel").value,
+                major: document.getElementById("reviewMajor").value,
+                trainingType: document.getElementById("reviewTrainingType").value
             };
 
             try {
-                // Bước 1: Update EmpRaw
+                // Bước 1: Update EmpRaw (Lưu các chỉnh sửa của người dùng vào bảng tạm)
                 const updateRes = await fetch("https://localhost:7193/api/EmployeeOnboarding/update-emp-raw", {
                     method: "PUT",
                     headers: { "Content-Type": "application/json" },
@@ -662,7 +678,7 @@
                     throw new Error("Cập nhật thông tin thất bại");
                 }
 
-                // Bước 2: Add vào Employee thật
+                // Bước 2: Add vào Employee thật (Chuyển từ bảng tạm sang bảng chính)
                 const addRes = await fetch(`https://localhost:7193/api/EmployeeOnboarding/add-emp-from-raw?empRawId=${empRawData.id}`, {
                     method: "POST"
                 });
@@ -687,7 +703,7 @@
                 btn.disabled = false;
                 btn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Phê duyệt';
             }
-        });
+        });s
 
         // --- 6. XỬ LÝ REJECT ---
         async function rejectEmpRaw() {
