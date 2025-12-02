@@ -125,11 +125,8 @@
                         <label class="form-label">Trưởng phòng</label>
                         <select name="headEmpId" id="editHeadEmp" class="form-select">
                             <option value="">— Không có —</option>
-                            @foreach (var e in ViewBag.Employees)
-                            {
-                                <option value="@e.empId">@e.FullName</option>
-                            }
                         </select>
+
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -687,15 +684,41 @@
         const scaledWidth = chartTable.offsetWidth*zoom; container.scrollLeft=(scaledWidth-container.clientWidth)/2;
     }
 
-    function openEditModal(deptId){
-        const dept = departments.find(d=>String(d.deptID)===String(deptId)); if(!dept) return;
-        document.getElementById('editDeptID').value=dept.deptID;
-        document.getElementById('editName').value=dept.name;
-        document.getElementById('editAbbr').value=dept.abbreviation??"";
-        document.getElementById('editParent').value=dept.parentID??"";
-        document.getElementById('editHeadEmp').value=dept.headEmpID??"";
+            async function openEditModal(deptId) {
+        const dept = departments.find(d => String(d.deptID) === String(deptId));
+        if(!dept) return;
+
+        document.getElementById('editDeptID').value = dept.deptID;
+        document.getElementById('editName').value = dept.name;
+        document.getElementById('editAbbr').value = dept.abbreviation ?? "";
+        document.getElementById('editParent').value = dept.parentID ?? "";
+
+        const headSelect = document.getElementById('editHeadEmp');
+        headSelect.innerHTML = '<option value="">— Không có —</option>';
+
+        try {
+            const res = await fetch(`https://localhost:7193/api/Employees/get-employee-by-dep/${dept.deptID}`);
+            if(!res.ok) throw new Error('Không lấy được danh sách nhân viên');
+
+               const employees = await res.json(); // mảng nhân viên từ API
+    employees.forEach(emp => {
+        const opt = document.createElement('option');
+        opt.value = emp.empId;
+        // text = LastName + FirstName, bỏ khoảng trắng thừa
+        opt.textContent = `${emp.lastName?.trim()} ${emp.firstName?.trim()}`;
+        if(String(emp.empId) === String(dept.headEmpID)) opt.selected = true;
+        headSelect.appendChild(opt);
+    });
+
+        } catch(err) {
+            console.error(err);
+            alert('Lỗi khi tải danh sách nhân viên');
+        }
+
         new bootstrap.Modal(document.getElementById('editModal')).show();
     }
+
+
 
     document.getElementById('searchInput').addEventListener('input', function(){
         const q=this.value.trim().toLowerCase(); if(!q){drawChart();return;}

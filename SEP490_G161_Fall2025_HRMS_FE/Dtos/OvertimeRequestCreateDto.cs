@@ -12,6 +12,7 @@
         public int OtId { get; set; }
         public Guid EmpId { get; set; }
 
+        public string? EmployeeNo { get; set; }
         public string EmployeeName { get; set; } = ""; // Tên người gửi yêu cầu
 
         public DateTime RequestDate { get; set; }

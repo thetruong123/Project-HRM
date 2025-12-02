@@ -168,7 +168,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                         throw new Exception(MessageProvider.GetContent("MSG99", "Employee"));
                     emp.User.Roles = new List<Models.Role> { role };
                     await _context.Employees.AddAsync(emp);
-                    await _context.SaveChangesAsync();
+              
 
 
                     var attendance = new Attendance
@@ -179,7 +179,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
                     // Thêm tất cả vào context trước khi SaveChanges
                     _context.Users.Add(user);
-                    _context.Employees.Add(emp);
+                  
                     _context.Attendances.Add(attendance);
 
                     await _context.SaveChangesAsync();

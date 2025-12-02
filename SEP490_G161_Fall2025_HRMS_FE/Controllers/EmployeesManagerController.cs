@@ -261,7 +261,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             }
 
             // 2. Lấy danh sách phòng ban
-            var deptResponse = await client.GetAsync("api/departments/list-department?choice=0");
+            var deptResponse = await client.GetAsync("api/departments/list-department?choice=1");
             List<DepartmentViewModel> allDepartments = new();
             if (deptResponse.IsSuccessStatusCode)
             {
@@ -337,7 +337,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 TempData["Message"] = "Lỗi: " + ex.Message;
             }
 
-            return RedirectToAction("Detail", new { id = empId });
+            return RedirectToAction("Index");
+
         }
 
         [HttpPost]
