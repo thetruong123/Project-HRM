@@ -4,160 +4,200 @@ using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Models;
-using SEP490_G161_Fall2025_HRMS.Repositories;
+using System;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace SEP490_G161_Fall2025_HRMS.Controllers
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class OvertimeRequestsController : ControllerBase
-    {
-        private readonly IOvertimeRequestRepository _repository;
-        private readonly IOvertimeRecordRepository _overtimeRecordRepository;
+	[ApiController]
+	[Route("api/[controller]")]
+	public class OvertimeRequestsController : ControllerBase
+	{
+		private readonly IOvertimeRequestRepository _repository;
+		private readonly IOvertimeRecordRepository _overtimeRecordRepository;
 
-        public OvertimeRequestsController(IOvertimeRequestRepository repository)
-        {
-            _repository = repository;
-        }
+		// 👇 ĐÃ SỬA: Phải inject cả IOvertimeRecordRepository vào đây
+		public OvertimeRequestsController(
+			IOvertimeRequestRepository repository,
+			IOvertimeRecordRepository overtimeRecordRepository)
+		{
+			_repository = repository;
+			_overtimeRecordRepository = overtimeRecordRepository;
+		}
 
-        /// <summary>
-        /// Lấy danh sách tất cả yêu cầu tăng ca
-        /// </summary>
-        [HttpGet("list-overtime-requests")]
-        [Authorize]
-        public async Task<IActionResult> GetAllOvertimeRequests()
-        {
-            var requests = await _repository.GetAllAsync();
-            return Ok(requests);
-        }
+		/// <summary>
+		/// Lấy danh sách tất cả yêu cầu tăng ca
+		/// </summary>
+		[HttpGet("list-overtime-requests")]
+		[Authorize]
+		public async Task<IActionResult> GetAllOvertimeRequests()
+		{
+			var requests = await _repository.GetAllAsync();
+			return Ok(requests);
+		}
 
-        /// <summary>
-        /// Gửi yêu cầu tăng ca
-        /// <summary>
-       
-        [HttpPost("add-overtime-request")]
-        [Authorize]
-        public async Task<IActionResult> AddOvertimeRequest([FromBody] OvertimeRequestCreateDto dto)
-        {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
+		/// <summary>
+		/// Gửi yêu cầu tăng ca (Nhân viên gửi)
+		/// </summary>
+		[HttpPost("add-overtime-request")]
+		[Authorize]
+		public async Task<IActionResult> AddOvertimeRequest([FromBody] OvertimeRequestCreateDto dto)
+		{
+			if (!ModelState.IsValid)
+				return BadRequest(ModelState);
 
-            try
-            {
-                await _repository.AddAsync(dto);
+			try
+			{
+				await _repository.AddAsync(dto);
 
-                return Ok(new
-                {
-                    message = MessageProvider.GetContent("MSG47"), // "Đăng ký tăng ca thành công!" hoặc nội dung từ MessageProvider
-                });
-            }
-            catch (Exception ex)
-            {
-                // Trả về message gọn gàng, không lộ stack trace
-                return BadRequest(new
-                {
-                    message = ex.Message
-                });
-            }
-        }
+				return Ok(new
+				{
+					message = MessageProvider.GetContent("MSG47"), // "Đăng ký thành công"
+				});
+			}
+			catch (Exception ex)
+			{
+				return BadRequest(new { message = ex.Message });
+			}
+		}
 
+		[HttpPut("update/{id}")]
+		[Authorize]
+		public async Task<IActionResult> Update(int id, [FromBody] OvertimeRequestCreateDto dto)
+		{
+			if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        [HttpPut("update/{id}")]
-        [Authorize]
-        public async Task<IActionResult> Update(int id, [FromBody] OvertimeRequestCreateDto dto)
-        {
-            if (!ModelState.IsValid) return BadRequest(ModelState);
+			try
+			{
+				await _repository.UpdateAsync(id, dto);
+				return Ok(new { message = MessageProvider.GetContent("MSG53") });
+			}
+			catch (Exception ex)
+			{
+				return BadRequest(new { message = ex.Message });
+			}
+		}
 
-            try
-            {
-                await _repository.UpdateAsync(id, dto);
-                return Ok(new { message = MessageProvider.GetContent("MSG53") });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-        }
+		[HttpDelete("delete/{id}")]
+		[Authorize]
+		public async Task<IActionResult> Delete(int id)
+		{
+			try
+			{
+				await _repository.DeleteAsync(id);
+				return Ok(new { message = MessageProvider.GetContent("MSG53") });
+			}
+			catch (Exception ex)
+			{
+				return BadRequest(new { message = ex.Message });
+			}
+		}
 
-        // DELETE: api/OvertimeRequests/delete/{id}
-        [HttpDelete("delete/{id}")]
-        [Authorize]
-        public async Task<IActionResult> Delete(int id)
-        {
-            try
-            {
-                await _repository.DeleteAsync(id);
-                return Ok(new { message = MessageProvider.GetContent("MSG53") });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-        }
-        /// Duyệt yêu cầu tăng ca
-        [HttpPost("approve-overtime-request")]
-        [Authorize]
-        public async Task<IActionResult> ApproveOvertime([FromBody] OvertimeRequestApproveDto dto)
-        {
-            // 1️⃣ Duyệt yêu cầu trong bảng request
-            await _repository.ApproveAsync(dto);
+		/// <summary>
+		/// CHỨC NĂNG A: Manager duyệt yêu cầu -> Tự động tạo Record
+		/// </summary>
+		[HttpPost("approve-overtime-request")]
+		[Authorize]
+		public async Task<IActionResult> ApproveOvertime([FromBody] OvertimeRequestApproveDto dto)
+		{
+			try
+			{
+				// 1️⃣ Duyệt yêu cầu trong bảng request (Update Status)
+				await _repository.ApproveAsync(dto);
 
-            // 2️⃣ Lấy thông tin yêu cầu để tạo record
-            var request = await _repository.GetByIdAsync(dto.RequestId);
+				// 2️⃣ Lấy lại thông tin request gốc để lấy EmpId và OtDate
+				var request = await _repository.GetByIdAsync(dto.RequestId);
 
-            if (request == null)
-                return NotFound(new { message = MessageProvider.GetContent("MSG48") });
+				if (request == null)
+					return NotFound(new { message = MessageProvider.GetContent("MSG48") });
 
-            // 3️⃣ Tạo record tương ứng
-            var overtimeRecord = new OvertimeRecord
-            {
-                EmpId = request.EmpId,
-                Otdate = request.Otdate,
-                Hours = dto.Hours,
-                Rate = dto.Rate,
-                Amount = dto.Hours * dto.Rate,
-                PayrollId = null // sẽ cập nhật sau khi tính lương
-            };
+				// 3️⃣ Tạo record sang bảng tính công (OvertimeRecord)
+				var overtimeRecord = new OvertimeRecord
+				{
+					EmpId = request.EmpId,
+					Otdate = request.Otdate, // Lấy ngày từ request gốc
+					Hours = dto.Hours,       // Lấy giờ duyệt thực tế
+					Rate = dto.Rate,         // Lấy hệ số lương
+					Amount = dto.Hours * dto.Rate, // Tạm tính amount (nếu cần logic phức tạp hơn thì để null)
+					PayrollId = null
+				};
 
-            // 4️⃣ Lưu record mới
-            await _overtimeRecordRepository.AddAsync(overtimeRecord);
+				// 4️⃣ Lưu record mới
+				await _overtimeRecordRepository.AddAsync(overtimeRecord);
 
-            return Ok(new { message = MessageProvider.GetContent("MSG53") });
-        }
+				return Ok(new { message = "Duyệt yêu cầu thành công và đã ghi nhận công." });
+			}
+			catch (Exception ex)
+			{
+				return BadRequest(new { message = ex.Message });
+			}
+		}
 
+		/// <summary>
+		/// CHỨC NĂNG B: Manager tạo tăng ca "chay" (Không cần Request)
+		/// </summary>
+		[HttpPost("create-manual-record")]
+		[Authorize]
+		public async Task<IActionResult> CreateManualRecord([FromBody] OvertimeRecordManualCreateDto dto)
+		{
+			// Kiểm tra validate (vd: giờ < 0, rate < 0)
+			if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        /// Từ chối yêu cầu tăng ca
-        [HttpPost("reject-overtime-request")]
-        [Authorize]
-        public async Task<IActionResult> RejectOvertime([FromBody] OvertimeRequestRejectDto dto)
-        {
-            if (string.IsNullOrWhiteSpace(dto.RejectReason))
-                return BadRequest(new { message = MessageProvider.GetContent("MSG54") });
+			try
+			{
+				// Tạo thẳng vào bảng Record
+				var newRecord = new OvertimeRecord
+				{
+					EmpId = dto.EmpId,
+					Otdate = dto.OtDate,
+					Hours = dto.Hours,
+					Rate = dto.Rate,
+					Amount = dto.Hours * dto.Rate, // Tạm tính
+					PayrollId = null
+				};
 
-            await _repository.RejectAsync(dto);
-            return Ok(new { message = MessageProvider.GetContent("MSG52") });
-        }
+				await _overtimeRecordRepository.AddAsync(newRecord);
 
-        /// <summary>
-        /// Lấy danh sách yêu cầu tăng ca theo EmployeeId
-        /// </summary>
-        [HttpGet("by-employee/{empId}")]
+				return Ok(new { message = "Đã tạo bản ghi tăng ca thành công (Manual)." });
+			}
+			catch (Exception ex)
+			{
+				return BadRequest(new { message = "Lỗi khi tạo bản ghi: " + ex.Message });
+			}
+		}
 
-        public async Task<IActionResult> GetOvertimeByEmployeeId(Guid empId)
-        {
-            var requests = await _repository.GetByEmployeeIdAsync(empId);
+		/// <summary>
+		/// Từ chối yêu cầu tăng ca
+		/// </summary>
+		[HttpPost("reject-overtime-request")]
+		[Authorize]
+		public async Task<IActionResult> RejectOvertime([FromBody] OvertimeRequestRejectDto dto)
+		{
+			if (string.IsNullOrWhiteSpace(dto.RejectReason))
+				return BadRequest(new { message = MessageProvider.GetContent("MSG54") });
 
-            if (requests == null || !requests.Any())
-            {
-                return NotFound(new
-                {
-                    message = MessageProvider.GetContent("MSG104")
-                });
-            }
+			await _repository.RejectAsync(dto);
+			return Ok(new { message = MessageProvider.GetContent("MSG52") });
+		}
 
-            return Ok(requests);
-        }
+		/// <summary>
+		/// Lấy danh sách yêu cầu tăng ca theo EmployeeId
+		/// </summary>
+		[HttpGet("by-employee/{empId}")]
+		public async Task<IActionResult> GetOvertimeByEmployeeId(Guid empId)
+		{
+			var requests = await _repository.GetByEmployeeIdAsync(empId);
 
-    }
+			if (requests == null || !requests.Any())
+			{
+				return NotFound(new
+				{
+					message = MessageProvider.GetContent("MSG104")
+				});
+			}
+
+			return Ok(requests);
+		}
+	}
 }

@@ -129,6 +129,16 @@
                         <input type="text" id="searchInput" class="form-control bg-light border-start-0 small" placeholder="Tìm theo tên, mã nhân viên..." aria-label="Search">
                     </div>
                 </div>
+                <div class="col-md-3 me-2">
+                    <select id="deptFilter" class="form-select form-select-sm">
+                        <option value="">— Tất cả phòng ban —</option>
+                        @foreach (var dept in ViewBag.ParentDepartments ?? new List<DepartmentViewModel>())
+                        {
+                            <option value="@dept.Name">@dept.Name</option>
+                        }
+                    </select>
+                </div>
+
                 <div class="col-md-7 text-end text-muted small">
                     <span class="me-2"><i class="bi bi-people-fill me-1"></i> Tổng số: <strong>@(Model?.Count() ?? 0)</strong> nhân viên</span>
                 </div>
@@ -773,5 +783,58 @@
                 btn.innerText = "Cập nhật dữ liệu";
             }
         });
+<<<<<<< HEAD
+
+        // Check session message (nếu có lưu từ trước)
+        const msg = sessionStorage.getItem("FaceRegisterMessage");
+        if(msg) {
+            alert(msg); // Hoặc hiển thị vào div alert nào đó
+            sessionStorage.removeItem("FaceRegisterMessage");
+        }
+
+                const deptFilter = document.getElementById("deptFilter");
+
+                deptFilter.addEventListener("change", () => {
+            const selectedDept = deptFilter.value.trim().toLowerCase();
+            const searchKeyword = document.getElementById("searchInput").value.trim().toLowerCase();
+
+            document.querySelectorAll("#employeeTable tbody tr").forEach(row => {
+                if(row.cells.length > 1) {
+                    const name = row.cells[2]?.innerText.toLowerCase();
+                    const empNo = row.cells[3]?.innerText.toLowerCase();
+                    const phone = row.cells[5]?.innerText.toLowerCase();
+                    const deptName = row.cells[4]?.innerText.toLowerCase().trim();
+
+                    const matchesSearch = name.includes(searchKeyword) || empNo.includes(searchKeyword) || phone.includes(searchKeyword);
+                    const matchesDept = !selectedDept || deptName === selectedDept;
+
+                    row.style.display = matchesSearch && matchesDept ? "" : "none";
+                }
+            });
+        });
+
+
+        // --- Cập nhật searchInput để đồng bộ filter phòng ban ---
+        document.getElementById("searchInput").addEventListener("keyup", function () {
+            const keyword = this.value.toLowerCase();
+            const selectedDept = deptFilter.value.toLowerCase();
+
+            document.querySelectorAll("#employeeTable tbody tr").forEach(row => {
+                if(row.cells.length > 1) {
+                    const name = row.cells[2]?.innerText.toLowerCase();
+                    const empNo = row.cells[3]?.innerText.toLowerCase();
+                    const phone = row.cells[5]?.innerText.toLowerCase();
+                    const deptName = row.cells[4]?.innerText.toLowerCase();
+
+                    const matchesSearch = name.includes(keyword) || empNo.includes(keyword) || phone.includes(keyword);
+                    const matchesDept = !selectedDept || deptName === selectedDept;
+
+                    row.style.display = matchesSearch && matchesDept ? "" : "none";
+                }
+            });
+        });
+
+=======
+>>>>>>> c1ae512dca01b7c2e88d2dc12cfe6a7b1cbb4bb6
     </script>
 }

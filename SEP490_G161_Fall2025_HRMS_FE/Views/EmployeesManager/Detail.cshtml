@@ -5,97 +5,177 @@
 }
 
 <style>
-    /* CSS cục bộ cho trang này, kế thừa từ Layout */
-    .profile-header-card {
-        background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
-        color: white;
-        border-radius: var(--card-radius);
-        position: relative;
-        overflow: hidden;
-        margin-bottom: 2rem;
+    :root {
+        --primary-soft: #eff6ff;
+        --primary-strong: #3b82f6;
+        --text-main: #1e293b;
+        --text-secondary: #64748b;
+        --card-border-radius: 16px;
+        --transition-base: all 0.3s ease;
     }
 
-    .profile-avatar-container {
-        width: 130px;
-        height: 130px;
-        border-radius: 50%;
-        border: 4px solid #fff;
-        overflow: hidden;
+    /* Card styling */
+    .card-modern {
+        border: 1px solid #e2e8f0;
+        border-radius: var(--card-border-radius);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
         background: #fff;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        transition: var(--transition-base);
+        overflow: hidden;
+    }
+
+        .card-modern:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+        }
+
+    /* Profile Header Side */
+    .profile-cover {
+        height: 120px;
+        background: linear-gradient(135deg, #3B82F6 0%, #60A5FA 100%);
+        position: relative;
+    }
+
+    .profile-avatar-wrap {
+        position: relative;
+        margin-top: -60px;
+        display: flex;
+        justify-content: center;
     }
 
     .profile-avatar {
-        width: 100%;
-        height: 100%;
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        border: 4px solid #fff;
         object-fit: cover;
-    }
-
-    .info-card {
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         background: #fff;
-        border-radius: var(--card-radius);
-        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
-        height: 100%;
-        border: 1px solid #E2E8F0;
     }
 
-    .info-card-header {
-        padding: 1.25rem;
-        border-bottom: 1px solid #E2E8F0;
+    /* Info Lists */
+    .info-list-item {
+        display: flex;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px dashed #e2e8f0;
+    }
+
+        .info-list-item:last-child {
+            border-bottom: none;
+        }
+
+    .info-icon {
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--primary-soft);
+        color: var(--primary-strong);
+        border-radius: 10px;
+        margin-right: 12px;
+        font-size: 0.9rem;
+    }
+
+    .info-content small {
+        display: block;
+        color: var(--text-secondary);
+        font-size: 0.75rem;
+        text-transform: uppercase;
         font-weight: 600;
-        color: #1E293B;
-        background: #F8FAFC;
-        border-radius: var(--card-radius) var(--card-radius) 0 0;
+        letter-spacing: 0.5px;
+        margin-bottom: 2px;
     }
 
-    .info-label {
-        font-size: 0.875rem;
-        color: #64748B;
-        margin-bottom: 0.25rem;
-    }
-
-    .info-value {
+    .info-content span {
+        color: var(--text-main);
         font-weight: 500;
-        color: #0F1724;
+        font-size: 0.95rem;
     }
 
-    .table-cert th {
-        background-color: #F8FAFC;
-        font-weight: 600;
-        color: #64748B;
-        font-size: 0.875rem;
+    /* Certification Item */
+    .cert-item {
+        display: flex;
+        align-items: center;
+        padding: 16px;
+        border: 1px solid #f1f5f9;
+        border-radius: 12px;
+        margin-bottom: 12px;
+        transition: var(--transition-base);
+        cursor: pointer;
+        background: #fff;
     }
 
-    /* Dark mode support (nếu Layout bật dark mode) */
-    .dark .info-card {
-        background: #0f1724;
-        border-color: #1E293B;
+        .cert-item:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+            transform: translateY(-2px);
+        }
+
+    .cert-icon {
+        width: 48px;
+        height: 48px;
+        background: #fff7ed; /* orange-50 */
+        color: #f97316; /* orange-500 */
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-right: 16px;
+        flex-shrink: 0;
     }
 
-    .dark .info-card-header {
-        background: #1E293B;
+    /* Badge Custom */
+    .badge-soft {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.8rem;
+    }
+
+    .badge-soft-primary {
+        background: #eff6ff;
+        color: #3b82f6;
+    }
+
+    .badge-soft-success {
+        background: #f0fdf4;
+        color: #22c55e;
+    }
+
+    .badge-soft-warning {
+        background: #fffbeb;
+        color: #f59e0b;
+    }
+
+    .badge-soft-danger {
+        background: #fef2f2;
+        color: #ef4444;
+    }
+
+    /* Dark Mode Overrides */
+    .dark .card-modern {
+        background: #1e293b;
         border-color: #334155;
-        color: #E6EEF7;
     }
 
-    .dark .info-label {
-        color: #94A3B8;
+    .dark .info-content span {
+        color: #f1f5f9;
     }
 
-    .dark .info-value {
-        color: #F1F5F9;
+    .dark .info-content small {
+        color: #94a3b8;
     }
 
-    .dark .table-cert th {
-        background-color: #1E293B;
-        color: #CBD5E1;
+    .dark .cert-item {
+        background: #1e293b;
         border-color: #334155;
     }
 
-    .dark .table-cert td {
-        border-color: #334155;
-        color: #E2E8F0;
-    }
+        .dark .cert-item:hover {
+            background: #334155;
+        }
 </style>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -103,165 +183,240 @@
         <h4 class="mb-1 fw-bold text-dark">Hồ sơ nhân viên</h4>
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb mb-0 small">
-                <li class="breadcrumb-item"><a href="/EmployeesManager/Index" class="text-decoration-none">Nhân viên</a></li>
-                <li class="breadcrumb-item active text-muted">Chi tiết</li>
+                <li class="breadcrumb-item"><a href="/EmployeesManager/Index" class="text-decoration-none text-muted">Nhân viên</a></li>
+                <li class="breadcrumb-item active text-primary">@Model.LastName @Model.FirstName</li>
             </ol>
         </nav>
     </div>
-    <a href="/EmployeesManager/Index" class="btn btn-outline-secondary btn-sm bg-white">
+    <a href="/EmployeesManager/Index" class="btn btn-white border shadow-sm btn-sm px-3 rounded-pill">
         <i class="fa fa-arrow-left me-1"></i> Quay lại
     </a>
 </div>
 
-<div class="card profile-header-card p-4 shadow-sm border-0">
-    <div class="d-flex flex-column flex-md-row align-items-center gap-4">
-        <div class="profile-avatar-container flex-shrink-0">
-            <img src="@(string.IsNullOrEmpty(Model.PhotoUrl) ? "/images/default-user.png" : Model.PhotoUrl)"
-                 class="profile-avatar"
-                 onerror="this.src='https://via.placeholder.com/150'"
-                 alt="Avatar">
-        </div>
+<div class="row g-4">
+    <div class="col-lg-4 col-xl-3">
+        <div class="card-modern h-100">
+            <div class="profile-cover"></div>
+            <div class="card-body pt-0 text-center">
+                <div class="profile-avatar-wrap">
+                    <img src="@(string.IsNullOrEmpty(Model.PhotoUrl) ? "/images/default-user.png" : Model.PhotoUrl)"
+                         class="profile-avatar"
+                         onerror="this.src='https://via.placeholder.com/150'"
+                         alt="Avatar">
+                </div>
 
-        <div class="text-center text-md-start flex-grow-1">
-            <h2 class="fw-bold mb-1">@Model.LastName @Model.FirstName</h2>
-            <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-2 mb-2">
-                <span class="badge bg-white text-primary rounded-pill px-3">
-                    <i class="fa fa-briefcase me-1"></i> @Model.Position
-                </span>
-                <span class="badge bg-white text-dark bg-opacity-25 rounded-pill px-3">
-                    <i class="fa fa-id-card me-1"></i> @Model.EmpNo
-                </span>
-            </div>
+                <h5 class="fw-bold mt-3 mb-1">@Model.LastName @Model.FirstName</h5>
+                <p class="text-muted small mb-3">@Model.Position</p>
 
-            <div class="mt-3">
-                @if (string.IsNullOrEmpty(Model.Deptname) || Model.Deptname == "Chưa có")
-                {
-                    <div class="d-inline-flex align-items-center gap-2">
-                        <span class="badge bg-warning text-dark"><i class="fa fa-exclamation-triangle me-1"></i> Chưa có phòng ban</span>
+                <div class="d-flex justify-content-center gap-2 mb-4">
+                    <span class="badge badge-soft-primary">
+                        ID: @Model.EmpNo
+                    </span>
+                    <span class="badge @(Model.HealthStatus?.Contains("Tốt") == true ? "badge-soft-success" : "badge-soft-warning")">
+                        @Model.HealthStatus
+                    </span>
+                </div>
 
-                        <form asp-action="AssignDepartment" asp-controller="EmployeesManager" method="post" class="d-inline-flex gap-2">
-                            <input type="hidden" name="empId" value="@Model.EmpId" />
-                            <select name="deptId" class="form-select form-select-sm" style="width:auto; min-width:150px;" required>
-                                <option value="">-- Chọn --</option>
-                                @foreach (var dept in ViewBag.AllDepartments as List<DepartmentViewModel>)
-                                {
-                                    <option value="@dept.DeptID">@dept.Name</option>
-                                }
-                            </select>
-                            <button type="submit" class="btn btn-sm btn-light fw-bold text-primary">Lưu</button>
-                        </form>
+                <hr class="my-4 text-secondary opacity-25">
+
+                <div class="text-start">
+                    <h6 class="fw-bold fs-7 text-uppercase text-muted mb-3">Thông tin liên hệ</h6>
+
+                    <div class="info-list-item">
+                        <div class="info-icon"><i class="fa fa-phone"></i></div>
+                        <div class="info-content">
+                            <small>Điện thoại</small>
+                            <span>@(Model.PhoneNumber ?? "--")</span>
+                        </div>
                     </div>
-                }
-                else
-                {
-                    <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-3">
-                        <div class="fs-6"><i class="fa fa-building me-2 opacity-75"></i> @Model.Deptname</div>
-                        <button class="btn btn-sm btn-light text-primary fw-bold border-0 shadow-sm" data-bs-toggle="modal" data-bs-target="#transferModal">
+
+                    <div class="info-list-item">
+                        <div class="info-icon"><i class="fa fa-envelope"></i></div>
+                        <div class="info-content">
+                            <small>Email</small>
+                            <span class="text-truncate d-block" style="max-width: 180px;">@(Model.Email?? "--")</span>
+                        </div>
+                    </div>
+
+                    <div class="info-list-item">
+                        <div class="info-icon"><i class="fa fa-map-marker-alt"></i></div>
+                        <div class="info-content">
+                            <small>Địa chỉ</small>
+                            <span>@(Model.Address ?? "--")</span>
+                        </div>
+                    </div>
+
+                    <div class="info-list-item">
+                        <div class="info-icon"><i class="fa fa-home"></i></div>
+                        <div class="info-content">
+                            <small>Nguyên quán</small>
+                            <span>@(Model.NativePlace ?? "--")</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8 col-xl-9">
+
+        <div class="card-modern mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <h5 class="fw-bold text-dark"><i class="fa fa-briefcase me-2 text-primary"></i>Thông tin công việc</h5>
+
+                    @if (!string.IsNullOrEmpty(Model.Deptname) && Model.Deptname != "Chưa có")
+                    {
+                        <button class="btn btn-sm btn-outline-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#transferModal">
                             <i class="fa fa-exchange-alt me-1"></i> Điều chuyển
                         </button>
-                    </div>
-                }
-            </div>
-        </div>
-    </div>
-</div>
+                    }
+                </div>
 
-<div class="row g-4">
-    <div class="col-lg-5 col-xl-4">
-        <div class="info-card">
-            <div class="info-card-header">
-                <i class="fa fa-user me-2 text-primary"></i> Thông tin cá nhân
-            </div>
-            <div class="p-4">
-                <div class="mb-4">
-                    <div class="info-label">Ngày sinh</div>
-                    <div class="info-value">
-                        <i class="fa fa-birthday-cake me-2 text-muted"></i>
-                        @(Model.Dob?.ToString("dd/MM/yyyy") ?? "--")
-                    </div>
-                </div>
-                <div class="mb-4">
-                    <div class="info-label">Giới tính</div>
-                    <div class="info-value">
-                        <i class="fa fa-venus-mars me-2 text-muted"></i>
-                        @Model.Gender
-                    </div>
-                </div>
-                <div class="mb-4">
-                    <div class="info-label">Số điện thoại</div>
-                    <div class="info-value">
-                        <i class="fa fa-phone me-2 text-muted"></i>
-                        @(Model.PhoneNumber ?? "--")
-                    </div>
-                </div>
-                <div class="mb-0">
-                    <div class="info-label">Địa chỉ</div>
-                    <div class="info-value">
-                        <i class="fa fa-map-marker-alt me-2 text-muted"></i>
-                        @(Model.Address ?? "--")
+                <div class="bg-light p-3 rounded-3 border">
+                    <div class="row align-items-center">
+                        <div class="col-md-6 mb-3 mb-md-0">
+                            <label class="small text-muted fw-bold text-uppercase">Phòng ban hiện tại</label>
+                            @if (string.IsNullOrEmpty(Model.Deptname) || Model.Deptname == "Chưa có")
+                            {
+                                <div class="d-flex align-items-center mt-1">
+                                    <span class="text-danger fw-bold me-2"><i class="fa fa-exclamation-circle"></i> Chưa phân bổ</span>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="fs-5 fw-bold text-primary mt-1">@Model.Deptname</div>
+                            }
+                        </div>
+                        <div class="col-md-6">
+                            @if (string.IsNullOrEmpty(Model.Deptname) || Model.Deptname == "Chưa có")
+                            {
+                                <form asp-action="AssignDepartment" asp-controller="EmployeesManager" method="post" class="d-flex gap-2">
+                                    <input type="hidden" name="empId" value="@Model.EmpId" />
+                                    <select name="deptId" class="form-select form-select-sm" required>
+                                        <option value="">-- Chọn phòng ban --</option>
+                                        @foreach (var dept in ViewBag.AllDepartments as List<DepartmentViewModel>)
+                                        {
+                                            <option value="@dept.DeptID">@dept.Name</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-primary text-nowrap">Lưu</button>
+                                </form>
+                            }
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-lg-7 col-xl-8">
-        <div class="info-card h-100">
-            <div class="info-card-header d-flex justify-content-between align-items-center">
-                <span><i class="fa fa-certificate me-2 text-warning"></i> Chứng chỉ & Bằng cấp</span>
-                <span class="badge bg-secondary rounded-pill">@(Model.Certifications?.Count ?? 0)</span>
+        <div class="card-modern mb-4">
+            <div class="card-header bg-transparent border-bottom p-4 pb-0 border-0">
+                <h5 class="fw-bold text-dark mb-0"><i class="fa fa-user-circle me-2 text-primary"></i>Thông tin chi tiết</h5>
             </div>
-            <div class="p-0">
+            <div class="card-body p-4">
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <div class="info-content">
+                            <small>Ngày sinh</small>
+                            <span><i class="fa fa-birthday-cake me-1 text-muted"></i> @(Model.Dob?.ToString("dd/MM/yyyy") ?? "--")</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="info-content">
+                            <small>Giới tính</small>
+                            <span><i class="fa fa-venus-mars me-1 text-muted"></i> @Model.Gender</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="info-content">
+                            <small>Dân tộc</small>
+                            <span>@Model.Ethnicity</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="info-content">
+                            <small>Tôn giáo</small>
+                            <span>@Model.Religion</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="info-content">
+                            <small>Trình độ học vấn</small>
+                            <span>@Model.EducationLevel</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="info-content">
+                            <small>Chuyên môn</small>
+                            <span>@Model.Major</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="info-content">
+                            <small>Loại hình đào tạo</small>
+                            <span>@Model.TrainingType</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-modern">
+            <div class="card-header bg-transparent border-bottom p-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold text-dark mb-0">
+                        <i class="fa fa-certificate me-2 text-warning"></i>Chứng chỉ & Bằng cấp
+                    </h5>
+                    <span class="badge bg-primary rounded-pill">@(Model.Certifications?.Count ?? 0)</span>
+                </div>
+            </div>
+            <div class="card-body p-4">
                 @if (Model?.Certifications?.Any() == true)
                 {
-                    <div class="table-responsive">
-                        <table class="table table-hover table-cert mb-0 align-middle">
-                            <thead>
-                                <tr>
-                                    <th class="ps-4">Tên chứng chỉ</th>
-                                    <th>Đơn vị cấp</th>
-                                    <th>Ngày cấp</th>
-                                    <th>Hết hạn</th>
-                                    <th class="text-end pe-4"></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var cert in Model.Certifications)
-                                {
-                                    <tr class="cert-row cursor-pointer" style="cursor:pointer" data-url="@cert.CredentialUrl" data-name="@cert.CertificationName">
-                                        <td class="ps-4 fw-medium text-primary">@cert.CertificationName</td>
-                                        <td>@cert.IssuingOrganization</td>
-                                        <td class="small text-muted">@cert.IssueDate.ToString("dd/MM/yyyy")</td>
-                                        <td class="small">
-                                            @if (cert.ExpirationDate.HasValue)
-                                            {
-                                                <span class="@(cert.ExpirationDate < DateOnly.FromDateTime(DateTime.Now) ? "text-danger fw-bold" : "text-success")">
-                                                    @cert.ExpirationDate?.ToString("dd/MM/yyyy")
-                                                </span>
-                                            }
-                                            else
-                                            {
-                                                <span class="text-muted fst-italic">Vĩnh viễn</span>
-                                            }
-                                        </td>
-                                        <td class="text-end pe-4">
-                                            <button class="btn btn-sm btn-light rounded-circle text-primary">
-                                                <i class="fa fa-eye"></i>
-                                            </button>
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
+                    <div class="row">
+                        @foreach (var cert in Model.Certifications)
+                        {
+                            <div class="col-md-12">
+                                <div class="cert-item cert-row" data-url="@cert.CredentialUrl" data-name="@cert.CertificationName">
+                                    <div class="cert-icon">
+                                        <i class="fa fa-file-contract"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="fw-bold mb-1 text-dark">@cert.CertificationName</h6>
+                                        <div class="d-flex flex-wrap gap-3 text-muted small">
+                                            <span><i class="fa fa-building me-1"></i> @cert.IssuingOrganization</span>
+                                            <span><i class="fa fa-calendar-alt me-1"></i> Cấp: @cert.IssueDate.ToString("dd/MM/yyyy")</span>
+                                        </div>
+                                    </div>
+                                    <div class="text-end ps-3">
+                                        @if (cert.ExpirationDate.HasValue)
+                                        {
+                                            var isExpired = cert.ExpirationDate < DateOnly.FromDateTime(DateTime.Now);
+                                            <div class="badge @(isExpired ? "bg-danger" : "bg-success") bg-opacity-10 text-@(isExpired ? "danger" : "success") rounded-pill px-3 py-2">
+                                                @(isExpired ? "Hết hạn: " : "Hết hạn: ") @cert.ExpirationDate?.ToString("dd/MM/yyyy")
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="badge bg-info bg-opacity-10 text-info rounded-pill px-3 py-2">Vĩnh viễn</div>
+                                        }
+                                    </div>
+                                    <div class="ms-3 text-muted">
+                                        <i class="fa fa-chevron-right"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        }
                     </div>
                 }
                 else
                 {
                     <div class="text-center py-5">
-                        <div class="mb-2 text-muted opacity-25">
-                            <i class="fa fa-award fa-3x"></i>
+                        <div class="mb-3 text-muted opacity-25">
+                            <i class="fa fa-folder-open fa-3x"></i>
                         </div>
-                        <p class="text-muted small mb-0">Chưa có chứng chỉ nào được ghi nhận.</p>
+                        <h6 class="text-muted fw-bold">Chưa có chứng chỉ</h6>
+                        <p class="small text-secondary">Hồ sơ này chưa cập nhật bằng cấp nào.</p>
                     </div>
                 }
             </div>
@@ -273,24 +428,31 @@
 {
     <div class="modal fade" id="transferModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rounded-3 border-0 shadow-lg">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title fw-bold fs-6">Điều chuyển nhân sự</h5>
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header bg-primary text-white border-0 py-3">
+                    <h5 class="modal-title fw-bold fs-6"><i class="fa fa-exchange-alt me-2"></i>Điều chuyển nhân sự</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <form asp-action="TransferDepartment" asp-controller="EmployeesManager" method="post">
-                    <div class="modal-body p-4">
+                    <div class="modal-body p-4 bg-white">
                         <input type="hidden" name="empId" value="@Model.EmpId" />
 
-                        <div class="mb-4 p-3 bg-light rounded border border-light">
-                            <label class="small text-muted text-uppercase fw-bold mb-1">Phòng ban hiện tại</label>
-                            <div class="fw-bold text-dark fs-5">@Model.Deptname</div>
+                        <div class="d-flex align-items-center p-3 bg-light rounded-3 mb-4 border">
+                            <div class="flex-grow-1">
+                                <label class="small text-muted text-uppercase fw-bold mb-1">Đơn vị hiện tại</label>
+                                <div class="fw-bold text-dark fs-5">@Model.Deptname</div>
+                            </div>
+                            <i class="fa fa-arrow-right text-muted mx-3"></i>
+                            <div class="flex-grow-1 text-end">
+                                <label class="small text-muted text-uppercase fw-bold mb-1">Trạng thái</label>
+                                <span class="badge bg-success">Đang làm việc</span>
+                            </div>
                         </div>
 
                         <div class="mb-2">
-                            <label class="form-label fw-bold small text-uppercase text-muted">Chọn phòng ban mới</label>
-                            <select name="newDeptId" class="form-select" required>
-                                <option value="">-- Chọn phòng ban --</option>
+                            <label class="form-label fw-bold text-dark">Chọn phòng ban mới</label>
+                            <select name="newDeptId" class="form-select form-select-lg fs-6" required>
+                                <option value="">-- Vui lòng chọn --</option>
                                 @foreach (var dept in ViewBag.AllDepartments as List<DepartmentViewModel>)
                                 {
                                     if (dept.Name == Model.Deptname)
@@ -305,9 +467,9 @@
                             </select>
                         </div>
                     </div>
-                    <div class="modal-footer bg-light border-top-0">
-                        <button type="button" class="btn btn-link text-muted text-decoration-none" data-bs-dismiss="modal">Hủy</button>
-                        <button type="submit" class="btn btn-primary px-4 fw-medium">Xác nhận chuyển</button>
+                    <div class="modal-footer bg-light border-0">
+                        <button type="button" class="btn btn-light fw-medium text-muted" data-bs-dismiss="modal">Hủy bỏ</button>
+                        <button type="submit" class="btn btn-primary px-4 fw-bold shadow-sm">Xác nhận chuyển</button>
                     </div>
                 </form>
             </div>
@@ -317,18 +479,21 @@
 
 <div class="modal fade" id="certPreviewModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="height: 85vh;">
-            <div class="modal-header py-2 bg-dark text-white border-bottom-0">
-                <h6 class="modal-title small" id="certPreviewTitle">Xem tài liệu</h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body p-0 bg-light d-flex justify-content-center align-items-center position-relative h-100">
-                <div id="pdfLoading" class="position-absolute text-center">
-                    <div class="spinner-border text-primary spinner-border-sm" role="status"></div>
-                    <div class="mt-2 text-muted small">Đang tải...</div>
+        <div class="modal-content border-0 shadow-2xl rounded-3" style="height: 90vh;">
+            <div class="modal-header py-3 px-4 border-bottom">
+                <div>
+                    <h5 class="modal-title fw-bold text-dark" id="certPreviewTitle">Xem tài liệu</h5>
+                    <p class="mb-0 small text-muted">Xem trước tập tin đính kèm</p>
                 </div>
-                <canvas id="certPreviewCanvas" class="shadow-sm" style="max-width:100%; max-height:100%; display:none;"></canvas>
-                <iframe id="certPreviewIframe" style="width:100%; height:100%; border:none; display:none;"></iframe>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0 bg-secondary bg-opacity-10 d-flex justify-content-center align-items-center position-relative h-100 overflow-hidden">
+                <div id="pdfLoading" class="position-absolute text-center">
+                    <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;"></div>
+                    <div class="mt-3 text-muted fw-medium">Đang tải tài liệu...</div>
+                </div>
+                <canvas id="certPreviewCanvas" class="shadow rounded" style="max-width:95%; max-height:95%; display:none;"></canvas>
+                <iframe id="certPreviewIframe" class="shadow rounded" style="width:95%; height:95%; border:none; display:none; background:white;"></iframe>
             </div>
         </div>
     </div>
@@ -337,6 +502,7 @@
 @section Scripts {
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.9.179/pdf.min.js"></script>
     <script>
+        // Giữ nguyên logic JS của bạn, chỉ đảm bảo selector đúng
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.9.179/pdf.worker.min.js';
 
         const certModal = new bootstrap.Modal(document.getElementById("certPreviewModal"));
@@ -355,11 +521,11 @@
                 const pdf = await pdfjsLib.getDocument(url).promise;
                 const page = await pdf.getPage(1);
 
-                // Tính toán tỷ lệ scale để vừa với modal
-                const containerHeight = window.innerHeight * 0.8;
+                // Tinh chỉnh scale cho canvas sắc nét hơn
+                const containerHeight = window.innerHeight * 0.85;
                 const viewport = page.getViewport({ scale: 1 });
                 const scale = containerHeight / viewport.height;
-                const scaledViewport = page.getViewport({ scale: scale > 1.5 ? 1.5 : scale });
+                const scaledViewport = page.getViewport({ scale: scale > 2 ? 2 : scale }); // Limit scale
 
                 canvas.width = scaledViewport.width;
                 canvas.height = scaledViewport.height;
@@ -367,7 +533,7 @@
                 await page.render({ canvasContext: ctx, viewport: scaledViewport }).promise;
                 canvas.style.display = "block";
             } catch (err) {
-                console.error(err);
+                console.error("PDF Render error:", err);
                 iframe.src = url;
                 iframe.style.display = "block";
             } finally {
@@ -376,13 +542,16 @@
         }
 
         document.querySelectorAll(".cert-row").forEach(row => {
-            row.addEventListener("click", () => {
+            row.addEventListener("click", (e) => {
+                // Prevent triggering if clicked on inner buttons if any
+                if(e.target.closest('button')) return;
+
                 const url = row.dataset.url;
                 const name = row.dataset.name;
                 certTitle.innerText = name;
 
                 if (!url) {
-                    alert("Không tìm thấy tệp tin.");
+                    alert("Không tìm thấy đường dẫn tệp.");
                     return;
                 }
 
@@ -398,7 +567,6 @@
             });
         });
 
-        // Reset modal khi đóng
         document.getElementById('certPreviewModal').addEventListener('hidden.bs.modal', function () {
             iframe.src = "";
             ctx.clearRect(0, 0, canvas.width, canvas.height);

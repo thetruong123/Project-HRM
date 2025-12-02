@@ -187,5 +187,120 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             }
         }
 
-    }
+		[HttpGet]
+		public async Task<IActionResult> ManagerOvertimeList()
+		{
+			try
+			{
+				var client = GetAuthorizedClient();
+				// Gọi API lấy toàn bộ danh sách (Backend đã viết hàm GetAllAsync)
+				var response = await client.GetAsync("api/OvertimeRequests/list-overtime-requests");
+
+				if (response.IsSuccessStatusCode)
+				{
+					var jsonString = await response.Content.ReadAsStringAsync();
+					var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+					var data = JsonSerializer.Deserialize<List<OvertimeRequestResponseDto>>(jsonString, options);
+
+					// Lọc bớt chỉ hiện Pending (hoặc hiển thị hết tùy bạn)
+					return View(data);
+				}
+			}
+			catch (Exception ex)
+			{
+				ViewBag.Error = ex.Message;
+			}
+			return View(new List<OvertimeRequestResponseDto>());
+		}
+
+		// 2. Xử lý Duyệt (Gọi API)
+		[HttpPost]
+		public async Task<IActionResult> ApproveRequest(int requestId, decimal hours, decimal rate)
+		{
+			try
+			{
+				var client = GetAuthorizedClient();
+				var payload = new OvertimeRequestApproveDto
+				{
+					RequestId = requestId,
+					Hours = hours,
+					Rate = rate
+				};
+
+				var jsonContent = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+				var response = await client.PostAsync("api/OvertimeRequests/approve-overtime-request", jsonContent);
+
+				if (response.IsSuccessStatusCode)
+				{
+					return Json(new { success = true, message = "Đã duyệt và ghi công thành công!" });
+				}
+				else
+				{
+					var error = await response.Content.ReadAsStringAsync();
+					return Json(new { success = false, message = error });
+				}
+			}
+			catch (Exception ex)
+			{
+				return Json(new { success = false, message = ex.Message });
+			}
+		}
+
+		// 3. Xử lý Từ chối (Gọi API)
+		[HttpPost]
+		public async Task<IActionResult> RejectRequest(int requestId, string reason)
+		{
+			try
+			{
+				var client = GetAuthorizedClient();
+				var payload = new OvertimeRequestRejectDto
+				{
+					RequestId = requestId,
+					RejectReason = reason
+				};
+
+				var jsonContent = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+				var response = await client.PostAsync("api/OvertimeRequests/reject-overtime-request", jsonContent);
+
+				if (response.IsSuccessStatusCode)
+					return Json(new { success = true, message = "Đã từ chối yêu cầu." });
+				else
+					return Json(new { success = false, message = await response.Content.ReadAsStringAsync() });
+			}
+			catch (Exception ex)
+			{
+				return Json(new { success = false, message = ex.Message });
+			}
+		}
+
+		// 4. Tạo tăng ca thủ công (Manual Create)
+		[HttpPost]
+		public async Task<IActionResult> CreateManualRecord(Guid empId, DateOnly otDate, decimal hours, decimal rate)
+		{
+			try
+			{
+				var client = GetAuthorizedClient();
+				var payload = new OvertimeRecordManualCreateDto
+				{
+					EmpId = empId,
+					OtDate = otDate,
+					Hours = hours,
+					Rate = rate
+				};
+
+				var jsonContent = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+				var response = await client.PostAsync("api/OvertimeRequests/create-manual-record", jsonContent);
+
+				if (response.IsSuccessStatusCode)
+					return Json(new { success = true, message = "Đã tạo bản ghi công thành công!" });
+				else
+					return Json(new { success = false, message = await response.Content.ReadAsStringAsync() });
+			}
+			catch (Exception ex)
+			{
+				return Json(new { success = false, message = ex.Message });
+			}
+		}
+
+	}
 }

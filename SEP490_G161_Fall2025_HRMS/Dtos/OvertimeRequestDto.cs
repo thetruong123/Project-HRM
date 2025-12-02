@@ -48,5 +48,19 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         public string RejectReason { get; set; } = string.Empty;
     }
 
+	public class OvertimeRecordManualCreateDto
+	{
+		[Required]
+		public Guid EmpId { get; set; }
 
+		[Required]
+		public DateOnly OtDate { get; set; }
+
+		[Required]
+		[Range(0.1, 24, ErrorMessage = "Số giờ phải lớn hơn 0")]
+		public decimal Hours { get; set; }
+
+		[Required]
+		public decimal Rate { get; set; } // Ví dụ: 1.5, 2.0
+	}
 }

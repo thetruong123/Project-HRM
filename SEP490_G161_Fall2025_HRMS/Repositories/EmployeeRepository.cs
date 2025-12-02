@@ -60,10 +60,17 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     remainingLeaveDays = e.remainingLeaveDays,
                     DeptId = e.DeptId,
                     DepartmentName = e.Dept.Name,
-                    Email = e.User.Email,
+                    Email = e.Email,
                     Status = e.Status,
                     Roles = e.User.Roles.Select(r => r.Name).ToList(),
                     Groups = e.User.Groups.Select(g => g.Name).ToList(),
+                    NativePlace = e.NativePlace,
+                    Ethnicity = e.Ethnicity,
+                    EducationLevel = e.EducationLevel,
+                    HealthStatus = e.HealthStatus,
+                    Religion = e.Religion,
+                    Major = e.Major,
+                    TrainingType = e.TrainingType,
                     Certifications = e.EmployeeCertifications.Select(c => new EmployeeCertificationDtos
                     {
                         Id = c.Id,
@@ -105,7 +112,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
         public async Task AddNewEmp(Employee emp)
         {
-            const int maxRetries = 3;
+            const int maxRetries = 5;
             int retryCount = 0;
 
             while (true)
@@ -113,24 +120,29 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 using var tx = await _context.Database.BeginTransactionAsync();
                 try
                 {
-                    // ✅ Không cần kiểm tra DeptId hay phòng ban
-
-                    // Mặc định ngày vào làm hôm nay nếu chưa nhập
                     if (emp.HireDate == null)
                         emp.HireDate = DateOnly.FromDateTime(DateTime.Now);
 
                     int year = emp.HireDate.Value.Year;
-                    int count = await _context.Employees
-                        .CountAsync(e => e.HireDate.Value.Year == year);
 
-                    // Sinh mã NV duy nhất: NV2025xxxx
-                    string empNo = $"NV{year}{(count + 1):D4}";
+                    // Lấy EmpNo lớn nhất hiện có của năm
+                    string maxEmpNo = await _context.Employees
+                        .Where(e => e.EmpNo.StartsWith($"NV{year}"))
+                        .OrderByDescending(e => e.EmpNo)
+                        .Select(e => e.EmpNo)
+                        .FirstOrDefaultAsync();
 
-                    // Mặc định email & mật khẩu
+                    int nextNumber = 2;
+                    if (!string.IsNullOrEmpty(maxEmpNo))
+                    {
+                        nextNumber = int.Parse(maxEmpNo[^4..]) + 1;
+                    }
+
+                    string empNo = $"NV{year}{nextNumber:D4}";
                     string password = "User123?";
                     string email = $"{empNo}@gmail.com";
 
-                    // Tạo tài khoản User
+                    // Tạo User
                     var user = new User
                     {
                         Username = empNo,
@@ -139,13 +151,16 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                         Status = "Active",
                         CreatedAt = DateTime.Now
                     };
-                    await _context.Users.AddAsync(user);
-                    await _context.SaveChangesAsync();
-                    // Gán UserId + EmpNo cho nhân viên
-                    emp.UserId = user.UserId;
+
+                    // Gán User cho Employee
+                    emp.User = user; // EF tự map UserID khi SaveChanges
                     emp.EmpNo = empNo;
                     emp.Email = email;
                     emp.Status = "Active";
+
+
+                    // Tạo Attendance
+
                     emp.User = user;
 
                     var role = await _context.Roles.FirstOrDefaultAsync(r => r.Name == "Employee");
@@ -156,15 +171,18 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     await _context.SaveChangesAsync();
 
 
-                    // Tạo bản ghi điểm danh ban đầu
                     var attendance = new Attendance
                     {
-                        EmpId = emp.EmpId,
+                        Emp = emp, // EF tự map EmpID khi SaveChanges
                         AttDate = DateOnly.FromDateTime(DateTime.Now)
                     };
-                    await _context.Attendances.AddAsync(attendance);
-                    await _context.SaveChangesAsync();
 
+                    // Thêm tất cả vào context trước khi SaveChanges
+                    _context.Users.Add(user);
+                    _context.Employees.Add(emp);
+                    _context.Attendances.Add(attendance);
+
+                    await _context.SaveChangesAsync();
                     await tx.CommitAsync();
                     break;
                 }
@@ -238,52 +256,58 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             }
         }
 
+
+
         public async Task UpdateEmp(Guid empId, Employee emp)
         {
-            bool hasChanges = false;
-            var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(empId));
+            var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId == empId);
             if (existingEmp == null)
                 throw new Exception(MessageProvider.GetContent("MSG18", empId));
-            if (emp.FirstName != null && emp.FirstName != existingEmp.FirstName)
+
+            bool hasChanges = false;
+
+            bool UpdateIfChanged<T>(T? newValue, T? oldValue, Action<T?> setter)
             {
-                existingEmp.FirstName = emp.FirstName;
-                hasChanges = true;
-            }
-            if (emp.LastName != null && emp.LastName != existingEmp.LastName)
-            {
-                existingEmp.LastName = emp.LastName;
-                hasChanges = true;
-            }
-            if (emp.Dob != null && emp.Dob != existingEmp.Dob)
-            {
-                existingEmp.Dob = emp.Dob;
-                hasChanges = true;
-            }
-            if (emp.Gender != null && emp.Gender != existingEmp.Gender)
-            {
-                existingEmp.Gender = emp.Gender;
-                hasChanges = true;
-            }
-            if (emp.PhoneNumber != null && emp.PhoneNumber != existingEmp.PhoneNumber)
-            {
-                existingEmp.PhoneNumber = emp.PhoneNumber;
-                hasChanges = true;
-            }
-            if (emp.HireDate != existingEmp.HireDate)
-            {
-                existingEmp.HireDate = emp.HireDate;
-                hasChanges = true;
-            }
-            if (emp.Address != null && emp.Address != existingEmp.Address)
-            {
-                existingEmp.Address = emp.Address;
-                hasChanges = true;
+                if (newValue == null) return false;
+
+                if (!EqualityComparer<T>.Default.Equals(newValue, oldValue))
+                {
+                    setter(newValue);
+                    return true;
+                }
+                return false;
             }
 
+            // ============================================
+            // 🔵 TRƯỜNG CŨ
+            // ============================================
+            hasChanges |= UpdateIfChanged(emp.FirstName, existingEmp.FirstName, v => existingEmp.FirstName = v);
+            hasChanges |= UpdateIfChanged(emp.LastName, existingEmp.LastName, v => existingEmp.LastName = v);
+            hasChanges |= UpdateIfChanged(emp.Dob, existingEmp.Dob, v => existingEmp.Dob = v);
+            hasChanges |= UpdateIfChanged(emp.Gender, existingEmp.Gender, v => existingEmp.Gender = v);
+            hasChanges |= UpdateIfChanged(emp.PhoneNumber, existingEmp.PhoneNumber, v => existingEmp.PhoneNumber = v);
+            hasChanges |= UpdateIfChanged(emp.HireDate, existingEmp.HireDate, v => existingEmp.HireDate = v);
+            hasChanges |= UpdateIfChanged(emp.Address, existingEmp.Address, v => existingEmp.Address = v);
+
+            // ============================================
+            // 🟢 7 TRƯỜNG MỚI
+            // ============================================
+            hasChanges |= UpdateIfChanged(emp.NativePlace, existingEmp.NativePlace, v => existingEmp.NativePlace = v);
+            hasChanges |= UpdateIfChanged(emp.Ethnicity, existingEmp.Ethnicity, v => existingEmp.Ethnicity = v);
+            hasChanges |= UpdateIfChanged(emp.EducationLevel, existingEmp.EducationLevel, v => existingEmp.EducationLevel = v);
+            hasChanges |= UpdateIfChanged(emp.HealthStatus, existingEmp.HealthStatus, v => existingEmp.HealthStatus = v);
+            hasChanges |= UpdateIfChanged(emp.Religion, existingEmp.Religion, v => existingEmp.Religion = v);
+            hasChanges |= UpdateIfChanged(emp.Major, existingEmp.Major, v => existingEmp.Major = v);
+            hasChanges |= UpdateIfChanged(emp.TrainingType, existingEmp.TrainingType, v => existingEmp.TrainingType = v);
+
+            // ============================================
+
             if (!hasChanges) return;
+
             _context.Employees.Update(existingEmp);
             await _context.SaveChangesAsync();
         }
+
         public async Task<Employee?> ForceDeleteEmp(Guid empId)
         {
             var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(empId));

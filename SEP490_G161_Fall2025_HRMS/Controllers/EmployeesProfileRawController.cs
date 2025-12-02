@@ -72,10 +72,20 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers.Api
                 UpdatedAt = raw.UpdatedAt,
                 IsLocked = raw.IsLocked,
 
+                NativePlace = raw.NativePlace,
+                Ethnicity = raw.Ethnicity,
+                EducationLevel = raw.EducationLevel,
+                Major = raw.Major,
+                Religion = raw.Religion,
+                TrainingType = raw.TrainingType,
+                HealthStatus = raw.HealthStatus,
+
+                EmpId = raw.Emp.EmpId,
+
                 // Extra
                 EmployeeNo = raw.Emp.EmpNo,
                 ReviewerName = raw.Reviewer?.FirstName + " " + raw.Reviewer?.LastName,
-                FullName = raw.FirstName + " " + raw.LastName
+                FullName =  raw.LastName + " " + raw.FirstName
             };
 
             return Ok(dto);
