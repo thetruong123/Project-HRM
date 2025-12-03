@@ -374,56 +374,30 @@
                 <form id="formReviewEmpRaw">
                     <input type="hidden" id="reviewEmpId" />
 
-                    <div class="row g-3">
-                        <!-- Họ -->
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold">Họ <span class="text-danger">*</span></label>
-                            <input type="text" id="reviewFirstName" class="form-control" required />
-                        </div>
-
-                        <!-- Tên -->
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold">Tên <span class="text-danger">*</span></label>
+                    <!-- Nhóm 1: Thông tin cơ bản -->
+                    <h6 class="text-primary fw-bold mb-3 border-bottom pb-2"><i class="bi bi-person-lines-fill me-2"></i>Thông tin cơ bản</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Họ đệm <span class="text-danger">*</span></label>
                             <input type="text" id="reviewLastName" class="form-control" required />
                         </div>
-
-                        <!-- Ngày sinh -->
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold">Ngày sinh <span class="text-danger">*</span></label>
-                            <input type="date" id="reviewDob" class="form-control" required />
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Tên <span class="text-danger">*</span></label>
+                            <input type="text" id="reviewFirstName" class="form-control" required />
                         </div>
-
-                        <!-- Giới tính -->
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold">Giới tính <span class="text-danger">*</span></label>
-                            <select id="reviewGender" class="form-select" required>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Giới tính</label>
+                            <select id="reviewGender" class="form-select">
                                 <option value="Male">Nam</option>
                                 <option value="Female">Nữ</option>
                             </select>
                         </div>
-
-                        <!-- CCCD -->
                         <div class="col-md-6">
-                            <label class="form-label fw-bold">Số CCCD</label>
-                            <input type="text" id="reviewCitizenId" class="form-control" maxlength="12" />
+                            <label class="form-label fw-bold small">Ngày sinh <span class="text-danger">*</span></label>
+                            <input type="date" id="reviewDob" class="form-control" required />
                         </div>
-
-                        <!-- Số điện thoại -->
                         <div class="col-md-6">
-                            <label class="form-label fw-bold">Số điện thoại</label>
-                            <input type="text" id="reviewPhoneNumber" class="form-control" pattern="[0-9]*" maxlength="11" />
-                            <div class="form-text small">Chỉ nhập số (VD: 0912345678)</div>
-                        </div>
-
-                        <!-- Email -->
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold">Email</label>
-                            <input type="email" id="reviewEmail" class="form-control" />
-                        </div>
-
-                        <!-- Phòng ban -->
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold">Phòng ban <span class="text-danger">*</span></label>
+                            <label class="form-label fw-bold small">Phòng ban dự kiến <span class="text-danger">*</span></label>
                             <select id="reviewDeptId" class="form-select" required>
                                 <option value="">— Chọn phòng ban —</option>
                                 @foreach (var dept in ViewBag.ParentDepartments ?? new List<DepartmentViewModel>())
@@ -432,11 +406,76 @@
                                 }
                             </select>
                         </div>
+                    </div>
 
-                        <!-- Địa chỉ -->
+                    <!-- Nhóm 2: Liên hệ & Quê quán -->
+                    <h6 class="text-primary fw-bold mb-3 border-bottom pb-2 mt-4"><i class="bi bi-geo-alt-fill me-2"></i>Liên hệ & Quê quán</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Số điện thoại</label>
+                            <input type="text" id="reviewPhoneNumber" class="form-control" maxlength="15" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Email</label>
+                            <input type="email" id="reviewEmail" class="form-control" />
+                        </div>
                         <div class="col-12">
-                            <label class="form-label fw-bold">Địa chỉ</label>
-                            <textarea id="reviewAddress" class="form-control" rows="2"></textarea>
+                            <label class="form-label fw-bold small">Nơi ở hiện tại (Address)</label>
+                            <input type="text" id="reviewAddress" class="form-control" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold small">Hộ khẩu thường trú</label>
+                            <input type="text" id="reviewPermanentAddress" class="form-control" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold small">Nguyên quán</label>
+                            <input type="text" id="reviewNativePlace" class="form-control" />
+                        </div>
+                    </div>
+
+                    <!-- Nhóm 3: Giấy tờ tùy thân -->
+                    <h6 class="text-primary fw-bold mb-3 border-bottom pb-2 mt-4"><i class="bi bi-card-heading me-2"></i>CCCD / CMND</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Số CCCD</label>
+                            <input type="text" id="reviewCitizenId" class="form-control" maxlength="12" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Ngày cấp</label>
+                            <input type="date" id="reviewCitizenIdIssueDate" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Nơi cấp</label>
+                            <input type="text" id="reviewCitizenIdIssuePlace" class="form-control" />
+                        </div>
+                    </div>
+
+                    <!-- Nhóm 4: Trình độ & Khác -->
+                    <h6 class="text-primary fw-bold mb-3 border-bottom pb-2 mt-4"><i class="bi bi-mortarboard-fill me-2"></i>Trình độ & Khác</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Dân tộc</label>
+                            <input type="text" id="reviewEthnicity" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Tôn giáo</label>
+                            <input type="text" id="reviewReligion" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Sức khỏe</label>
+                            <input type="text" id="reviewHealthStatus" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Trình độ văn hóa</label>
+                            <input type="text" id="reviewEducationLevel" class="form-control" placeholder="12/12" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Chuyên môn (Major)</label>
+                            <input type="text" id="reviewMajor" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Loại hình đào tạo</label>
+                            <input type="text" id="reviewTrainingType" class="form-control" />
                         </div>
                     </div>
                 </form>
@@ -457,23 +496,28 @@
 </div>
 @section Scripts {
     <script>
-        // --- 1. SEARCH FILTER ---
-        document.getElementById("searchInput").addEventListener("keyup", function () {
-            let keyword = this.value.toLowerCase();
+                function filterTable() {
+            const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
+            const selectedDept = document.getElementById("deptFilter").value.trim().toLowerCase();
+
             document.querySelectorAll("#employeeTable tbody tr").forEach(row => {
                 if(row.cells.length > 1) {
-                    let name = row.cells[2]?.innerText.toLowerCase();
-                    let empNo = row.cells[3]?.innerText.toLowerCase();
-                    let phone = row.cells[5]?.innerText.toLowerCase();
+                    const name = row.cells[2]?.innerText.toLowerCase();
+                    const empNo = row.cells[3]?.innerText.toLowerCase();
+                    const phone = row.cells[5]?.innerText.toLowerCase();
+                    const deptName = row.cells[4]?.innerText.toLowerCase().trim();
 
-                    if (name.includes(keyword) || empNo.includes(keyword) || phone.includes(keyword)) {
-                        row.style.display = "";
-                    } else {
-                        row.style.display = "none";
-                    }
+                    const matchesSearch = name.includes(keyword) || empNo.includes(keyword) || phone.includes(keyword);
+                    const matchesDept = !selectedDept || deptName === selectedDept;
+
+                    row.style.display = matchesSearch && matchesDept ? "" : "none";
                 }
             });
-        });
+        }
+
+        document.getElementById("searchInput").addEventListener("keyup", filterTable);
+        document.getElementById("deptFilter").addEventListener("change", filterTable);
+
 
         // --- 2. XỬ LÝ AI UPLOAD (CẬP NHẬT MỚI) ---
         const uploadModal = new bootstrap.Modal(document.getElementById("uploadResumeModal"));
@@ -542,15 +586,33 @@
         // --- 3. LOAD DỮ LIỆU VÀO REVIEW MODAL ---
         function loadEmpRawToReviewModal(data) {
             document.getElementById("reviewEmpId").value = data.id || "";
+
+            // Thông tin cơ bản
             document.getElementById("reviewFirstName").value = data.firstName || "";
             document.getElementById("reviewLastName").value = data.lastName || "";
-            document.getElementById("reviewDob").value = data.dob || "";
-            document.getElementById("reviewGender").value = data.gender || "Male"; // Mặc định Male
-            document.getElementById("reviewCitizenId").value = data.citizenIdNumber || "";
+            document.getElementById("reviewDob").value = data.dob || ""; // Format yyyy-MM-dd
+            document.getElementById("reviewGender").value = data.gender || "Male";
+            document.getElementById("reviewDeptId").value = data.deptId || "";
+
+            // Liên hệ & Quê quán
             document.getElementById("reviewPhoneNumber").value = data.phoneNumber || "";
             document.getElementById("reviewEmail").value = data.email || "";
-            document.getElementById("reviewAddress").value = data.address || "";
-            document.getElementById("reviewDeptId").value = data.deptId || "";
+            document.getElementById("reviewAddress").value = data.address || ""; // Nơi ở hiện tại
+            document.getElementById("reviewPermanentAddress").value = data.permanentAddress || ""; // Hộ khẩu
+            document.getElementById("reviewNativePlace").value = data.nativePlace || ""; // Nguyên quán
+
+            // CCCD
+            document.getElementById("reviewCitizenId").value = data.citizenIdNumber || "";
+            document.getElementById("reviewCitizenIdIssueDate").value = data.citizenIdIssueDate || "";
+            document.getElementById("reviewCitizenIdIssuePlace").value = data.citizenIdIssuePlace || "";
+
+            // Trình độ & Khác
+            document.getElementById("reviewEthnicity").value = data.ethnicity || "";
+            document.getElementById("reviewReligion").value = data.religion || "";
+            document.getElementById("reviewHealthStatus").value = data.healthStatus || "";
+            document.getElementById("reviewEducationLevel").value = data.educationLevel || "";
+            document.getElementById("reviewMajor").value = data.major || "";
+            document.getElementById("reviewTrainingType").value = data.trainingType || "";
 
             // Reset response div
             const respDiv = document.getElementById("reviewResponse");
@@ -579,22 +641,38 @@
             btn.disabled = true;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
 
-            // Lấy dữ liệu từ form
+            // Lấy dữ liệu từ form (Bao gồm cả các trường mới)
             const empRawData = {
                 id: parseInt(document.getElementById("reviewEmpId").value),
                 firstName: document.getElementById("reviewFirstName").value,
                 lastName: document.getElementById("reviewLastName").value,
                 dob: document.getElementById("reviewDob").value,
                 gender: document.getElementById("reviewGender").value,
-                citizenIdNumber: document.getElementById("reviewCitizenId").value,
+                deptId: parseInt(document.getElementById("reviewDeptId").value),
+
+                // Liên hệ
                 phoneNumber: document.getElementById("reviewPhoneNumber").value,
                 email: document.getElementById("reviewEmail").value,
                 address: document.getElementById("reviewAddress").value,
-                deptId: parseInt(document.getElementById("reviewDeptId").value)
+                permanentAddress: document.getElementById("reviewPermanentAddress").value,
+                nativePlace: document.getElementById("reviewNativePlace").value,
+
+                // CCCD
+                citizenIdNumber: document.getElementById("reviewCitizenId").value,
+                citizenIdIssueDate: document.getElementById("reviewCitizenIdIssueDate").value,
+                citizenIdIssuePlace: document.getElementById("reviewCitizenIdIssuePlace").value,
+
+                // Khác
+                ethnicity: document.getElementById("reviewEthnicity").value,
+                religion: document.getElementById("reviewReligion").value,
+                healthStatus: document.getElementById("reviewHealthStatus").value,
+                educationLevel: document.getElementById("reviewEducationLevel").value,
+                major: document.getElementById("reviewMajor").value,
+                trainingType: document.getElementById("reviewTrainingType").value
             };
 
             try {
-                // Bước 1: Update EmpRaw
+                // Bước 1: Update EmpRaw (Lưu các chỉnh sửa của người dùng vào bảng tạm)
                 const updateRes = await fetch("https://localhost:7193/api/EmployeeOnboarding/update-emp-raw", {
                     method: "PUT",
                     headers: { "Content-Type": "application/json" },
@@ -605,7 +683,7 @@
                     throw new Error("Cập nhật thông tin thất bại");
                 }
 
-                // Bước 2: Add vào Employee thật
+                // Bước 2: Add vào Employee thật (Chuyển từ bảng tạm sang bảng chính)
                 const addRes = await fetch(`https://localhost:7193/api/EmployeeOnboarding/add-emp-from-raw?empRawId=${empRawData.id}`, {
                     method: "POST"
                 });
@@ -638,7 +716,7 @@
 
             const btn = document.getElementById("btnRejectEmpRaw");
             const respDiv = document.getElementById("reviewResponse");
-
+            document.getElementById("btnRejectEmpRaw").onclick = rejectEmpRaw;
             btn.disabled = true;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
 
@@ -668,7 +746,7 @@
             }
         }
 
-        document.getElementById("btnRejectEmpRaw").addEventListener("click", rejectEmpRaw);
+       
 
         // --- 7. XỬ LÝ ĐÓNG MODAL (AUTO REJECT) ---
         document.getElementById("btnCloseReviewModal").addEventListener("click", async () => {
@@ -791,49 +869,6 @@
             alert(msg); // Hoặc hiển thị vào div alert nào đó
             sessionStorage.removeItem("FaceRegisterMessage");
         }
-
-                const deptFilter = document.getElementById("deptFilter");
-
-                deptFilter.addEventListener("change", () => {
-            const selectedDept = deptFilter.value.trim().toLowerCase();
-            const searchKeyword = document.getElementById("searchInput").value.trim().toLowerCase();
-
-            document.querySelectorAll("#employeeTable tbody tr").forEach(row => {
-                if(row.cells.length > 1) {
-                    const name = row.cells[2]?.innerText.toLowerCase();
-                    const empNo = row.cells[3]?.innerText.toLowerCase();
-                    const phone = row.cells[5]?.innerText.toLowerCase();
-                    const deptName = row.cells[4]?.innerText.toLowerCase().trim();
-
-                    const matchesSearch = name.includes(searchKeyword) || empNo.includes(searchKeyword) || phone.includes(searchKeyword);
-                    const matchesDept = !selectedDept || deptName === selectedDept;
-
-                    row.style.display = matchesSearch && matchesDept ? "" : "none";
-                }
-            });
-        });
-
-
-        // --- Cập nhật searchInput để đồng bộ filter phòng ban ---
-        document.getElementById("searchInput").addEventListener("keyup", function () {
-            const keyword = this.value.toLowerCase();
-            const selectedDept = deptFilter.value.toLowerCase();
-
-            document.querySelectorAll("#employeeTable tbody tr").forEach(row => {
-                if(row.cells.length > 1) {
-                    const name = row.cells[2]?.innerText.toLowerCase();
-                    const empNo = row.cells[3]?.innerText.toLowerCase();
-                    const phone = row.cells[5]?.innerText.toLowerCase();
-                    const deptName = row.cells[4]?.innerText.toLowerCase();
-
-                    const matchesSearch = name.includes(keyword) || empNo.includes(keyword) || phone.includes(keyword);
-                    const matchesDept = !selectedDept || deptName === selectedDept;
-
-                    row.style.display = matchesSearch && matchesDept ? "" : "none";
-                }
-            });
-        });
-
 
     </script>
 }

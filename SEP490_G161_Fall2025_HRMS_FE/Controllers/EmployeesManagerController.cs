@@ -44,7 +44,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             try
             {
-                var deptResponse = await client.GetAsync("api/departments/list-department?choice=0");
+                var deptResponse = await client.GetAsync("api/departments/list-department?choice=1");
                 if (deptResponse.StatusCode == System.Net.HttpStatusCode.Forbidden ||
                     deptResponse.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                     return RedirectToAction("AccessDenied", "Auth");

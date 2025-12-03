@@ -335,6 +335,12 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<int?>("AllowanceId")
                         .HasColumnType("int");
 
+                    b.Property<DateOnly?>("CitizenIdIssueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("CitizenIdIssuePlace")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("CitizenIdNumber")
                         .HasColumnType("nvarchar(max)");
 
@@ -390,6 +396,12 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<string>("NativePlace")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateOnly?>("PartyEntryDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("PermanentAddress")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("PhoneNumber")
                         .HasColumnType("nvarchar(max)");
 
@@ -412,6 +424,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.Property<string>("TrainingType")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly?>("UnionEntryDate")
+                        .HasColumnType("date");
 
                     b.Property<int?>("UserId")
                         .HasColumnType("int")
@@ -655,15 +670,27 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<string>("CitizenIdIssueDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CitizenIdIssuePlace")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("CitizenIdNumber")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("CurrentAddress")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("DeptId")
                         .HasColumnType("int");
 
                     b.Property<DateOnly?>("Dob")
                         .HasColumnType("date");
+
+                    b.Property<string>("EducationLevel")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Email")
                         .HasMaxLength(255)
@@ -673,6 +700,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("Ethnicity")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("FirstName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -681,13 +711,34 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
+                    b.Property<string>("HealthStatus")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("LastName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("Major")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NativePlace")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PartyEntryDate")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("PhoneNumber")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Religion")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TrainingType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UnionEntryDate")
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
