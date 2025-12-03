@@ -15,11 +15,20 @@
     </div>
 
     <div class="card shadow-sm border-0">
+
         <div class="card-body">
+            <div class="d-flex align-items-center mb-3" style="gap: 1rem;">
+                <input type="text" id="searchEmployeeNo" class="form-control form-control-sm" placeholder="Tìm theo Mã nhân viên" style="max-width: 200px;">
+                <input type="date" id="filterOtStart" class="form-control form-control-sm" style="max-width: 180px;" placeholder="Ngày bắt đầu">
+                <input type="date" id="filterOtEnd" class="form-control form-control-sm" style="max-width: 180px;" placeholder="Ngày kết thúc">
+                <button class="btn btn-secondary btn-sm" id="clearFilters">Xóa lọc</button>
+            </div>
+
             <table class="table table-hover align-middle">
                 <thead class="table-light">
                     <tr>
                         <th>Nhân viên</th>
+                        <th>Mã Nhân viên</th>
                         <th>Ngày đăng ký</th>
                         <th>Ngày tăng ca</th>
                         <th>Lý do</th>
@@ -32,6 +41,7 @@
                     {
                         <tr>
                             <td class="fw-bold">@item.EmployeeName</td>
+                            <td>@item.EmployeeNo</td>
                             <td>@item.RequestDate.ToString("dd/MM/yyyy HH:mm")</td>
                             <td><span class="badge bg-info text-dark">@item.OtDate.ToString("dd/MM/yyyy")</span></td>
                             <td>@item.Reason</td>
@@ -168,4 +178,37 @@
             }
         })
     }
+
+        const tableBody = document.querySelector('table tbody');
+    const allRows = Array.from(tableBody.querySelectorAll('tr'));
+
+    document.getElementById('searchEmployeeNo').addEventListener('input', filterTable);
+    document.getElementById('filterOtStart').addEventListener('change', filterTable);
+    document.getElementById('filterOtEnd').addEventListener('change', filterTable);
+    document.getElementById('clearFilters').addEventListener('click', () => {
+        document.getElementById('searchEmployeeNo').value = '';
+        document.getElementById('filterOtStart').value = '';
+        document.getElementById('filterOtEnd').value = '';
+        filterTable();
+    });
+
+    function filterTable() {
+        const empNoFilter = document.getElementById('searchEmployeeNo').value.trim().toLowerCase();
+        const startDate = document.getElementById('filterOtStart').value; // yyyy-mm-dd
+        const endDate = document.getElementById('filterOtEnd').value;     // yyyy-mm-dd
+
+        allRows.forEach(row => {
+            const empNo = row.children[1].textContent.toLowerCase();
+            const otDateText = row.children[3].querySelector('.badge')?.textContent || '';
+            // chuyển dd/MM/yyyy → yyyy-MM-dd
+            const otDate = otDateText.split('/').reverse().join('-');
+
+            const matchesEmpNo = !empNoFilter || empNo.includes(empNoFilter);
+            const matchesStart = !startDate || otDate >= startDate;
+            const matchesEnd = !endDate || otDate <= endDate;
+
+            row.style.display = matchesEmpNo && matchesStart && matchesEnd ? '' : 'none';
+        });
+    }
+
 </script>

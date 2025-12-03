@@ -220,12 +220,19 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 			try
 			{
 				var client = GetAuthorizedClient();
-				var payload = new OvertimeRequestApproveDto
+
+                var empIdClaim = User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value;
+                if (empIdClaim == null)
+                    return Json(new { success = false, message = "Không tìm thấy EmpId trong token!" });
+
+                var approverId = Guid.Parse(empIdClaim);
+                var payload = new OvertimeRequestApproveDto
 				{
 					RequestId = requestId,
 					Hours = hours,
-					Rate = rate
-				};
+					Rate = rate,
+                    ApproverId = approverId
+                };
 
 				var jsonContent = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
 				var response = await client.PostAsync("api/OvertimeRequests/approve-overtime-request", jsonContent);

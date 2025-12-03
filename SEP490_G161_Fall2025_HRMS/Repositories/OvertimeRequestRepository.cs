@@ -14,12 +14,60 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         {
             _context = context;
         }
-        public async Task<IEnumerable<OvertimeRequest>> GetAllAsync()
+        public async Task<IEnumerable<OvertimeRequestResponseDto>> GetAllAsync()
         {
             return await _context.OvertimeRequests
                 .OrderByDescending(o => o.RequestDate)
+                .Select(o => new OvertimeRequestResponseDto
+                {
+                    Otid = o.Otid,
+
+                    // Ghép tên có khoảng trắng – dùng null-check an toàn
+                    EmployeeName =
+                        (o.Emp.LastName ?? "")
+                        + " "
+                        + (o.Emp.FirstName ?? ""),
+
+                    RequestDate = o.RequestDate,
+                    Otdate = o.Otdate,
+                    Reason = o.Reason,
+                    Status = o.Status,
+                    EmployeeNo = o.Emp.EmpNo
+                })
                 .ToListAsync();
         }
+
+        public async Task<IEnumerable<OvertimeRequestResponseDto>> GetPendingAsync()
+        {
+            return await _context.OvertimeRequests
+                .Include(o => o.Emp)
+                .Include(o => o.Approver) // nếu cần thông tin người duyệt
+                .Where(o => o.Status == "Pending")
+                .OrderByDescending(o => o.RequestDate)
+                .Select(o => new OvertimeRequestResponseDto
+                {
+                    Otid = o.Otid,
+
+                    // Nhân viên tạo yêu cầu
+                    EmployeeName = o.Emp != null
+                        ? $"{o.Emp.LastName} {o.Emp.FirstName}"
+                        : null,
+
+                    // Người duyệt (nếu đã có)
+                    ApproverName = o.Approver != null
+                        ? $"{o.Approver.LastName} {o.Approver.FirstName}"
+                        : null,
+
+                    Otdate = o.Otdate,
+                    Reason = o.Reason,
+                    Status = o.Status,
+                    RequestDate = o.RequestDate,
+                    ApprovedAt = o.ApprovedAt,
+                    RejectReason = o.RejectReason
+                })
+                .ToListAsync();
+        }
+
 
         public async Task<OvertimeRequest?> GetByIdAsync(int recordid)
         {
@@ -75,34 +123,66 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         }
 
 
-		public async Task ApproveAsync(OvertimeRequestApproveDto dto)
-		{
-			var request = await _context.OvertimeRequests.FirstOrDefaultAsync(x => x.Otid == dto.RequestId);
+        public async Task ApproveAsync(OvertimeRequestApproveDto dto)
+        {
+            var request = await _context.OvertimeRequests
+                .FirstOrDefaultAsync(x => x.Otid == dto.RequestId);
 
-			if (request == null)
-			{
-				throw new Exception("Không tìm thấy yêu cầu tăng ca.");
-			}
+            if (request == null)
+                throw new Exception(MessageProvider.GetContent("MSG48"));
 
-			if (request.Status == "Approved")
-			{
-				throw new Exception("Yêu cầu này đã được duyệt trước đó.");
-			}
+            if (request.Status == "Approved")
+                throw new Exception(MessageProvider.GetContent("MSG48"));
 
-			// Cập nhật trạng thái Request
-			request.Status = "Approved";
-			request.ApproverId = dto.ApproverId;
-			request.ApprovedAt = DateTime.Now;
+            
 
-			// Nếu có ghi chú reject thì xóa đi vì đã approve
-			request.RejectReason = null;
+            var today = DateOnly.FromDateTime(DateTime.Now);
 
-			_context.OvertimeRequests.Update(request);
-			await _context.SaveChangesAsync();
-		}
+            // Nếu OT ngày hôm trước -> tự động reject
+            if (request.Otdate < today)
+            {
+                request.Status = "Rejected";
+                request.RejectReason = "Ngày tăng ca đã qua, không thể duyệt.";
+                request.ApprovedAt = DateTime.Now; // optional, ghi thời điểm xử lý
+                _context.OvertimeRequests.Update(request);
+                await _context.SaveChangesAsync();
+
+                throw new Exception(MessageProvider.GetContent("MSG45"));
+            }
+
+            // Nếu OT hôm nay -> kiểm tra attendance
+            if (request.Otdate == today)
+            {
+                var attendance = await _context.Attendances
+                    .FirstOrDefaultAsync(a => a.EmpId == request.EmpId && a.AttDate == request.Otdate);
+
+                if (attendance == null || attendance.CheckIn == null)
+                {
+                    // ❌ Chuyển trạng thái thành Rejected và lưu luôn
+                    request.Status = "Rejected";
+                    request.RejectReason = "Nhân viên chưa check-in hôm nay.";
+                    request.ApprovedAt = DateTime.Now; // optional, ghi lại thời điểm xử lý
+
+                    _context.OvertimeRequests.Update(request);
+                    await _context.SaveChangesAsync();
+
+                    throw new Exception(MessageProvider.GetContent("MSG51"));
+                }
+            }
+
+            // ✅ Nếu qua được kiểm tra -> duyệt
+            request.Status = "Approved";
+            request.ApproverId = dto.ApproverId;
+            request.ApprovedAt = DateTime.Now;
+            request.RejectReason = null;
+
+            _context.OvertimeRequests.Update(request);
+            await _context.SaveChangesAsync();
+        }
 
 
-		public async Task RejectAsync(OvertimeRequestRejectDto dto)
+
+        public async Task RejectAsync(OvertimeRequestRejectDto dto)
         {
             var request = await _context.OvertimeRequests.FindAsync(dto.RequestId);
             if (request == null)

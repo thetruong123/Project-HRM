@@ -17,6 +17,8 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
     public class OvertimeRequestResponseDto
     {
         public int Otid { get; set; }
+
+        public string? EmployeeNo { get; set; }
         public string? EmployeeName { get; set; }
         public string? ApproverName { get; set; }
         public DateOnly Otdate { get; set; }

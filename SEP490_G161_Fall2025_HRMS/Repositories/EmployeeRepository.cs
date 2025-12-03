@@ -171,6 +171,11 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     if (role == null) throw new Exception("Role Employee not found");
                     emp.User.Roles = new List<Models.Role> { role };
 
+                    await _context.Employees.AddAsync(emp);
+              
+
+
+
                     // Tạo Attendance
                     var attendance = new Attendance
                     {
@@ -182,7 +187,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     // Lưu ý: Chỉ cần Add attendance (thằng con cuối cùng), EF tự Add các thằng cha liên quan (Emp, User)
                     // Hoặc Add từng cái cũng được, nhưng phải cẩn thận.
                     _context.Users.Add(user);
-                    _context.Employees.Add(emp);
+                  
                     _context.Attendances.Add(attendance);
 
                     await _context.SaveChangesAsync();
