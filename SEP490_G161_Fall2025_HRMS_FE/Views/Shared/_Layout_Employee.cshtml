@@ -281,7 +281,18 @@
                                     <i class="bi bi-journal-text"></i> Đơn từ
                                 </a>
                             </li>
-
+                            <li>
+                                <a class="dropdown-item @IsActive("TicketManager")"
+                                   asp-controller="TicketManager" asp-action="Index">
+                                    <i class="fa fa-tools me-2 text-muted"></i> Quản lí yêu cầu IT
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item @IsActive("TicketManager")"
+                                   asp-controller="TicketManager" asp-action="ProcessTicket">
+                                    <i class="fa fa-tools me-2 text-muted"></i> Xử lí yêu cầu IT
+                                </a>
+                            </li>
                         </ul>
                     </li>
 

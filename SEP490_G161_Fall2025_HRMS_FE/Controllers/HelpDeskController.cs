@@ -74,41 +74,37 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             AttachJwt();
 
             var empIdClaim = User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value;
-            if (!Guid.TryParse(empIdClaim, out Guid empId) || empId == Guid.Empty)
+            Guid.TryParse(empIdClaim, out Guid empId);
+
+            var form = new MultipartFormDataContent
+    {
+        { new StringContent(empId.ToString()), "EmpId" },
+        { new StringContent(ticket.Title ?? ""), "Title" },
+        { new StringContent(ticket.Description ?? ""), "Description" },
+        { new StringContent("Pending"), "Status" },
+        { new StringContent(ticket.Priority.ToString()), "Priority" }
+
+    };
+
+            if (ticket.File != null)
             {
-                TempData["Error"] = "Không xác định được nhân viên.";
+                var stream = ticket.File.OpenReadStream();
+                var fileContent = new StreamContent(stream);
+                fileContent.Headers.ContentType = new MediaTypeHeaderValue(ticket.File.ContentType);
+                form.Add(fileContent, "File", ticket.File.FileName);
+            }
+
+            var res = await _http.PostAsync($"{_apiBase}/create", form);
+
+            if (!res.IsSuccessStatusCode)
+            {
+                TempData["Error"] = "Không thể tạo yêu cầu hỗ trợ.";
                 return View(ticket);
             }
 
-            if (!ModelState.IsValid)
-                return View(ticket);
-
-            var dto = new
-            {
-                EmpId = empId,
-                Title = ticket.Title,
-                Description = ticket.Description,
-                Status = "Pending"
-            };
-
-            try
-            {
-                var res = await _http.PostAsJsonAsync($"{_apiBase}/create", dto);
-                if (!res.IsSuccessStatusCode)
-                {
-                    TempData["Error"] = "Không thể tạo yêu cầu hỗ trợ.";
-                    return View(ticket);
-                }
-
-                return RedirectToAction(nameof(Index));
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Lỗi khi tạo yêu cầu HelpDesk");
-                TempData["Error"] = "Đã xảy ra lỗi khi gửi yêu cầu hỗ trợ.";
-                return View(ticket);
-            }
+            return RedirectToAction("Index");
         }
+
 
         [HttpGet]
         public async Task<IActionResult> Details(int id)

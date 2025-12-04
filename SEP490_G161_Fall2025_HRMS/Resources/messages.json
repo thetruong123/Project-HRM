@@ -544,6 +544,31 @@
     {
       "Code": "MSG135",
       "Content": "Ngày bắt đầu không thể sau ngày kết thúc"
+    },
+    {
+      "Code": "MSG136",
+      "Content": "Không tìm thấy yêu cầu hỗ trợ này."
+    },
+    {
+      "Code": "MSG137",
+      "Content": "Yêu cầu hỗ trợ đã được gửi thành công."
+    },
+    {
+      "Code": "MSG138",
+      "Content": "Ticket đã đóng, không thể thao tác"
+    },
+    {
+      "Code": "MSG139",
+      "Content": "Chỉ có thể đánh giá ticket đã đóng."
+    },
+
+    {
+      "Code": "MSG140",
+      "Content": "Bạn không có quyền thao tác ticket này."
+    },
+    {
+      "Code": "MSG141",
+      "Content": "Dữ liệu ticket không hợp lệ"
     }
   ]
 }

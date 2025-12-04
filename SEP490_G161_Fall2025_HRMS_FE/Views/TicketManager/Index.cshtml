@@ -1,0 +1,243 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.HelpDeskTicketProgessDto>
+
+@{
+    ViewData["Title"] = "Quản lý yêu cầu hỗ trợ";
+    Layout = "_Layout_Employee";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">🎧 Quản lý yêu cầu hỗ trợ</h2>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-3">
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle" id="ticketTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Mã NV</th>
+                            <th>Nhân viên</th>
+                            <th>Tiêu đề</th>
+                            <th>Ưu tiên</th>
+                            <th>Đánh giá</th>
+                            <th>Bình luận</th>
+                            <th>Trạng thái</th>
+                            <th>Người xử lí</th>
+                            <th>Ngày tạo</th>
+                            <th>Cập nhật</th>
+                            <th>Ảnh</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            int index = 1;
+                            foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@index</td>
+                                    <td>@item.EmpNo</td>
+                                    <td>@item.EmpName</td>
+                                    <td>@item.Title</td>
+                                    @{
+                                        string priorityText = item.Priority switch
+                                        {
+                                            1 => "Khẩn",
+                                            2 => "Cao",
+                                            3 => "Trung Bình",
+                                            4 => "Thấp",
+                                            5 => "Rất Thấp",
+                                            _ => "--"
+                                        };
+                                        string priorityClass = item.Priority switch
+                                        {
+                                            1 => "bg-danger text-white",
+                                            2 => "bg-warning text-dark",
+                                            3 => "bg-info text-dark",
+                                            4 => "bg-secondary text-white",
+                                            5 => "bg-light text-dark",
+                                            _ => "bg-light text-dark"
+                                        };
+                                    }
+                                    <td class="text-center">
+                                        <span class="badge rounded-pill @priorityClass px-2 py-1" data-priority="@item.Priority">
+                                            @priorityText
+                                        </span>
+                                    </td>
+                                    <td class="text-center">@item.Rating?.ToString()</td>
+                                    <td>@item.Comment</td>
+                                    <td>
+                                        <span class="badge bg-@GetStatusColor(item.Status)">
+                                            @item.Status
+                                        </span>
+                                    </td>
+                                    <td>@item.ItthandlerName</td>
+                                    <td>@item.CreatedAt?.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>@(item.UpdatedAt.HasValue? item.UpdatedAt.Value.ToString("dd/MM/yyyy HH:mm") : "-")</td>
+                                    <td>
+                                        <img src="@item.PhotoUrl" class="rounded-circle" width="40" height="40"
+                                             style="object-fit: cover; cursor:pointer;"
+                                             onclick="openImagePreview('@item.PhotoUrl')" />
+                                    </td>
+                                    <td class="text-end">
+                                        @* Chỉ hiện nút khi trạng thái là Pending *@
+                                        @if (item.Status == "Pending")
+                                        {
+                                            <button class="btn btn-primary btn-sm me-1" onclick="openAssignModal('@item.TicketId')">
+                                                <i class="bi bi-person-gear me-1"></i> Giao việc
+                                            </button>
+                                            <button class="btn btn-warning btn-sm" onclick="openPriorityModal('@item.TicketId', @item.Priority)">
+                                                <i class="bi bi-arrow-up-short me-1"></i> Thay đổi ưu tiên
+                                            </button>
+                                        }
+                                    </td>
+                                </tr>
+                                index++;
+                            }
+                        }
+                        else
+                        {
+                            <tr id="noDataRow" class="text-center d-none">
+                                <td colspan="13" class="text-muted py-4">Không có yêu cầu hỗ trợ nào.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Giao Việc -->
+<div class="modal fade" id="assignModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Giao việc cho nhân viên</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="ticketIdAssign" />
+                <label class="form-label fw-bold">Chọn nhân viên xử lý</label>
+                <select id="handlerSelect" class="form-select">
+                    <option value="">-- Chọn nhân viên --</option>
+                    @foreach (var emp in ViewBag.DeptEmployees)
+                    {
+                        <option value="@emp.EmpId">@emp.FullName (@emp.EmpNo)</option>
+                    }
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button class="btn btn-primary" onclick="assignTicket()">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Thay đổi ưu tiên -->
+<div class="modal fade" id="priorityModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Thay đổi độ ưu tiên</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="ticketIdPriority" />
+                <label class="form-label fw-bold">Chọn mức ưu tiên mới</label>
+                <select id="prioritySelect" class="form-select">
+                    <option value="1">Khẩn</option>
+                    <option value="2">Cao</option>
+                    <option value="3">Trung Bình</option>
+                    <option value="4">Thấp</option>
+                    <option value="5">Rất Thấp</option>
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button class="btn btn-warning" onclick="updatePriority()">Cập nhật</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal xem ảnh -->
+<div class="modal fade" id="imagePreviewModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background: transparent; border:none; box-shadow:none;">
+            <img id="previewImage" class="img-fluid rounded shadow" style="max-height:80vh; margin:auto; display:block;" />
+        </div>
+    </div>
+</div>
+
+@functions {
+    public string GetStatusColor(string status)
+    {
+        return status switch
+        {
+            "Pending" => "secondary",
+            "InProgress" => "warning",
+            "Assigned" => "info",
+            "Resolved" => "success",
+            "Closed" => "dark",
+            _ => "secondary"
+        };
+    }
+}
+
+<script>
+    function openImagePreview(url){
+        const img = document.getElementById("previewImage");
+        img.src = url;
+        new bootstrap.Modal(document.getElementById("imagePreviewModal")).show();
+    }
+
+    // ==================== Giao việc ====================
+    function openAssignModal(ticketId){
+        document.getElementById("ticketIdAssign").value = ticketId;
+        new bootstrap.Modal(document.getElementById('assignModal')).show();
+    }
+
+    async function assignTicket(){
+        const ticketId = document.getElementById("ticketIdAssign").value;
+        const handlerId = document.getElementById("handlerSelect").value;
+        if(!handlerId){ alert("Vui lòng chọn nhân viên."); return; }
+        const changedBy = "@User.Claims.First(c => c.Type == "EmpId").Value";
+        const url = `https://localhost:7193/api/helpdesk/assign?ticketId=${ticketId}&assigneeId=${handlerId}&changedBy=${changedBy}`;
+        const resp = await fetch(url, { method:"PUT" });
+        if(resp.ok){ alert("Giao việc thành công!"); location.reload(); }
+        else { alert("Giao việc thất bại: " + await resp.text()); }
+    }
+
+    // ==================== Thay đổi ưu tiên ====================
+    function openPriorityModal(ticketId, currentPriority){
+        document.getElementById("ticketIdPriority").value = ticketId;
+        document.getElementById("prioritySelect").value = currentPriority;
+        new bootstrap.Modal(document.getElementById("priorityModal")).show();
+    }
+
+    async function updatePriority(){
+        const ticketId = document.getElementById("ticketIdPriority").value;
+        const newPriority = document.getElementById("prioritySelect").value;
+        const changedBy = "@User.Claims.First(c => c.Type == "EmpId").Value";
+
+        const url = `https://localhost:7193/api/helpdesk/updatepriority`;
+        const resp = await fetch(url, {
+            method: "PUT",
+            headers: { "Content-Type":"application/json" },
+            body: JSON.stringify({ ticketId: parseInt(ticketId), newPriority: parseInt(newPriority), changedBy })
+        });
+
+        if(resp.ok){
+            alert("Cập nhật độ ưu tiên thành công!");
+            location.reload();
+        } else {
+            alert("Cập nhật thất bại: " + await resp.text());
+        }
+    }
+</script>
