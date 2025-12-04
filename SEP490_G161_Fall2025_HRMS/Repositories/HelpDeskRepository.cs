@@ -68,6 +68,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     PhotoUrl = t.PhotoUrl,
                     Description = t.Description,
                     Status = t.Status,
+                    ItthandlerName = (t.Ithandler.LastName ?? "") + " " + (t.Ithandler.FirstName ?? ""),
                     Priority = t.Priority,
                     Comment = t.Comment,
                     Rating = t.Rating,

@@ -1,388 +1,419 @@
 ﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.HelpDeskTicketProgessDto>
 
 @{
-    ViewData["Title"] = "Xử lí yêu cầu hỗ trợ";
+    ViewData["Title"] = "Xử lý yêu cầu hỗ trợ";
     Layout = "_Layout_Employee";
+
+    var total = Model?.Count() ?? 0;
+    var pending = Model?.Count(x => x.Status == "Pending") ?? 0;
+    var processing = Model?.Count(x => x.Status == "InProgress") ?? 0;
+    var resolved = Model?.Count(x => x.Status == "Resolved" || x.Status == "Closed") ?? 0;
 }
 
 <style>
-    /* Custom CSS cho giao diện hiện đại */
-    .card-toolbar {
-        background-color: #f8f9fa;
-        border-bottom: 1px solid #ebedf2;
+    :root {
+        --primary-soft: #e1f0ff;
+        --primary-text: #009ef7;
+        --card-border: #f1f1f4;
     }
 
-    /* Soft Badges - Xu hướng UI hiện đại */
-    .badge-soft-warning {
-        background-color: #fff8dd;
-        color: #b58407;
+    /* Stat Cards & General UI */
+    .stat-card {
+        transition: all 0.2s ease;
+        border: 1px dashed #dcdfe3;
     }
 
-    .badge-soft-success {
-        background-color: #e8fff3;
-        color: #50cd89;
+        .stat-card:hover {
+            border-color: var(--primary-text);
+            background-color: #f9f9f9;
+            transform: translateY(-2px);
+        }
+
+    .symbol-circle {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 14px;
+        background-color: #f3f6f9;
+        color: #7e8299;
     }
 
-    .badge-soft-info {
+    /* Colors */
+    .bg-light-primary {
         background-color: #f1faff;
         color: #009ef7;
     }
 
-    .badge-soft-danger {
+    .bg-light-warning {
+        background-color: #fff8dd;
+        color: #b58407;
+    }
+
+    .bg-light-success {
+        background-color: #e8fff3;
+        color: #50cd89;
+    }
+
+    .bg-light-danger {
         background-color: #fff5f8;
         color: #f1416c;
     }
 
-    .badge-soft-secondary {
+    /* Badges */
+    .badge-light-primary {
+        background-color: #f1faff;
+        color: #009ef7;
+    }
+
+    .badge-light-success {
+        background-color: #e8fff3;
+        color: #50cd89;
+    }
+
+    .badge-light-warning {
+        background-color: #fff8dd;
+        color: #b58407;
+    }
+
+    .badge-light-danger {
+        background-color: #fff5f8;
+        color: #d9214e;
+    }
+
+    .badge-light-dark {
         background-color: #eff2f5;
-        color: #7e8299;
+        color: #181c32;
     }
 
-    .badge-soft-dark {
-        background-color: #181c32;
-        color: #ffffff;
-    }
-
-    /* Table Styling */
+    /* Table */
     .table thead th {
-        font-weight: 600;
-        text-transform: uppercase;
         font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
         letter-spacing: 0.5px;
-        color: #7e8299;
-        background-color: #f9fafb;
-        border-bottom: 2px solid #eff2f5;
-        padding-top: 1rem;
-        padding-bottom: 1rem;
+        color: #b5b5c3;
+        background-color: #fff;
+        border-bottom: 1px dashed #dcdfe3;
     }
 
-    .table tbody td {
-        padding-top: 1rem;
-        padding-bottom: 1rem;
-        color: #3f4254;
-        font-size: 0.95rem;
-        border-bottom: 1px solid #eff2f5;
+    .table tbody tr {
+        transition: background-color 0.2s;
+        border-bottom: 1px dashed #f1f1f4;
     }
 
-    .table-hover tbody tr:hover {
-        background-color: #f4f6fa;
-        transition: background-color 0.2s ease;
-    }
-
-    /* Ảnh Thumbnail */
-    .img-thumbnail-custom {
-        width: 60px;
-        height: 40px;
-        object-fit: cover;
-        border-radius: 6px;
-        border: 1px solid #dee2e6;
-        cursor: pointer;
-        transition: transform 0.2s;
-    }
-
-        .img-thumbnail-custom:hover {
-            transform: scale(1.1);
-            border-color: #009ef7;
+        .table tbody tr:hover {
+            background-color: #f9f9f9;
         }
 
-    /* Search Input Icon */
-    .input-icon {
-        position: relative;
+    .text-truncate-2 {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
     }
-
-        .input-icon span {
-            position: absolute;
-            display: block;
-            transform: translate(0, -50%);
-            top: 50%;
-            left: 1rem;
-            color: #7e8299;
-        }
-
-        .input-icon input {
-            padding-left: 2.5rem;
-        }
 </style>
 
-<div class="container-xxl mt-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
-        <div>
-            <h3 class="fw-bold text-dark mb-1">Xử lí yêu cỗ hỗ trợ</h3>
-            <span class="text-muted small">Danh sách các yêu cầu hỗ trợ và trạng thái xử lý</span>
+<div class="container-fluid py-4">
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+            <h3 class="fw-bolder text-dark mb-1">Xử lý yêu cầu</h3>
+            <span class="text-muted fs-7">Quản lý toàn bộ ticket hỗ trợ của nhân viên</span>
         </div>
-        <div>
+        <div class="col-12 col-md-8">
+            <div class="row g-3 justify-content-end">
+                <div class="col-6 col-sm-3">
+                    <div class="card shadow-sm stat-card h-100">
+                        <div class="card-body p-3 text-center">
+                            <div class="fs-4 fw-bolder text-dark">@total</div>
+                            <div class="text-muted fs-7">Tổng ticket</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-3">
+                    <div class="card shadow-sm stat-card h-100">
+                        <div class="card-body p-3 text-center">
+                            <div class="fs-4 fw-bolder text-warning">@pending</div>
+                            <div class="text-muted fs-7">Đang chờ</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-3">
+                    <div class="card shadow-sm stat-card h-100">
+                        <div class="card-body p-3 text-center">
+                            <div class="fs-4 fw-bolder text-primary">@processing</div>
+                            <div class="text-muted fs-7">Đang xử lý</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-3">
+                    <div class="card shadow-sm stat-card h-100">
+                        <div class="card-body p-3 text-center">
+                            <div class="fs-4 fw-bolder text-success">@resolved</div>
+                            <div class="text-muted fs-7">Hoàn thành</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
     <div class="card shadow-sm border-0">
-        <div class="card-header bg-white py-3">
-            <div class="row g-3 align-items-center">
-                <div class="col-md-4">
-                    <div class="input-icon">
-                        <span><i class="bi bi-search"></i></span>
-                        <input type="text" id="searchInput" class="form-control form-control-solid" placeholder="Tìm kiếm theo Mã NV hoặc Tên...">
-                    </div>
+        <div class="card-header border-0 pt-4 pb-3">
+            <div class="d-flex flex-column flex-md-row gap-3 w-100 align-items-center">
+                <div class="position-relative w-100 w-md-300px">
+                    <span class="position-absolute top-50 translate-middle-y ms-3 text-muted">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" id="searchInput" class="form-control form-control-solid ps-5 bg-light" placeholder="Tìm tên NV, tiêu đề..." />
                 </div>
-                <div class="col-md-3">
-                    <select id="statusFilter" class="form-select form-select-solid">
-                        <option value="">-- Tất cả trạng thái --</option>
-                        <option value="Pending">🕒 Đang chờ (Pending)</option>
-                        <option value="InProgress">⚙️ Đang xử lý (In Progress)</option>
-                        <option value="Assigned">👤 Đã phân công (Assigned)</option>
-                        <option value="Resolved">✅ Đã giải quyết (Resolved)</option>
-                        <option value="Closed">🔒 Đã đóng (Closed)</option>
+
+                <div class="d-flex gap-2 ms-md-auto w-100 w-md-auto">
+                    <select id="statusFilter" class="form-select form-select-solid bg-light w-100 w-md-150px">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="Pending">🕒 Đang chờ</option>
+                        <option value="InProgress">⚙️ Đang xử lý</option>
+                        <option value="Resolved">✅ Đã giải quyết</option>
+                        <option value="Closed">🔒 Đã đóng</option>
                     </select>
-                </div>
-                <div class="col-md-3">
-                    <select id="priorityFilter" class="form-select form-select-solid">
-                        <option value="">-- Tất cả mức ưu tiên --</option>
-                        <option value="1">Khẩn</option>
-                        <option value="2">Cao</option>
-                        <option value="3">Trung Bình</option>
-                        <option value="4">Thấp</option>
-                        <option value="5">Rất Thấp</option>
+
+                    <select id="priorityFilter" class="form-select form-select-solid bg-light w-100 w-md-150px">
+                        <option value="">Độ ưu tiên</option>
+                        <option value="1">🔥 Khẩn cấp</option>
+                        <option value="2">🔴 Cao</option>
+                        <option value="3">🟡 Trung bình</option>
+                        <option value="4">🔵 Thấp</option>
                     </select>
-                </div>
-                <div class="col-md-5 text-end text-muted small">
-                    Hiển thị <span class="fw-bold text-dark" id="rowCount">@Model?.Count()</span> yêu cầu
                 </div>
             </div>
         </div>
 
-        <div class="card-body p-0">
+        <div class="card-body py-0">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0" id="ticketTable">
+                <table class="table align-middle gs-0 gy-4" id="ticketTable">
                     <thead>
                         <tr>
-                            <th class="ps-4" style="width: 50px;">#</th>
-                            <th>Nhân viên</th>
-                            <th>Tiêu đề / Vấn đề</th>
-                            <th>Ưu tiên</th>
-                            <th>Đánh giá</th>
-                            <th>Bình luận</th>
-                            <th>Trạng thái</th>
-                            <th>Người xử lý</th>
-                            <th>Ngày gửi</th>
-                            <th>Hình ảnh</th>
-                            <th class="text-end pe-4">Hành động</th>
+                            <th class="ps-4 min-w-200px">Người yêu cầu</th>
+                            <th class="min-w-250px">Vấn đề</th>
+                            <th class="text-center min-w-100px">Mức độ</th>
+
+                            <th class="text-center min-w-100px">Đánh giá</th>
+
+                            <th class="text-center min-w-100px">Trạng thái</th>
+                            <th class="min-w-150px">IT Support</th>
+                            <th class="min-w-100px">Thời gian</th>
+                            <th class="text-end pe-4 min-w-100px">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody>
                         @if (Model != null && Model.Any())
                         {
-                            int index = 1;
                             foreach (var item in Model)
                             {
                                 <tr>
-                                    <td class="ps-4 text-muted">@index</td>
-                                    <td>
+                                    <td class="ps-4">
                                         <div class="d-flex align-items-center">
-                                            <div class="symbol symbol-35px me-2">
-                                                <div class="bg-light-primary text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 35px; height: 35px;">
-                                                    @item.EmpName?.Substring(0, 1).ToUpper()
-                                                </div>
+                                            <div class="symbol-circle me-3 @GetRandomColorClass(item.EmpName)">
+                                                @GetInitials(item.EmpName)
                                             </div>
                                             <div class="d-flex flex-column">
-                                                <span class="text-dark fw-bold mb-0">@item.EmpName</span>
-                                                <span class="text-muted small">@item.EmpNo</span>
+                                                <span class="text-dark fw-bolder text-hover-primary mb-1 fs-6">@item.EmpName</span>
+                                                <span class="text-muted fs-7">@item.EmpNo</span>
                                             </div>
                                         </div>
                                     </td>
-                                    <td style="max-width: 250px;">
-                                        <div class="text-dark fw-bold text-truncate" title="@item.Title">@item.Title</div>
-                                        <small class="text-muted text-truncate d-block" style="max-width: 250px;">@*Mô tả ngắn nếu có*@</small>
-                                    </td>
-                                    @{
-                                        string priorityText = item.Priority switch
-                                        {
-                                            1 => "Khẩn",
-                                            2 => "Cao",
-                                            3 => "Trung Bình",
-                                            4 => "Thấp",
-                                            5 => "Rất Thấp",
-                                            _ => "--"
-                                        };
 
-                                        string priorityClass = item.Priority switch
-                                        {
-                                            1 => "bg-danger text-white",
-                                            2 => "bg-warning text-dark",
-                                            3 => "bg-info text-dark",
-                                            4 => "bg-secondary text-white",
-                                            5 => "bg-light text-dark",
-                                            _ => "bg-light text-dark"
-                                        };
-                                    }
-                                    <td class="text-center">
-                                        <span class="badge rounded-pill @priorityClass px-2 py-1"
-                                              data-priority="@item.Priority">
-                                            @priorityText
-                                        </span>
-                                    </td>
-
-
-
-                                    <td class="text-center">@item.Rating?.ToString() </td>
-                                    <td>@item.Comment </td>
                                     <td>
-                                        @{
-                                            var statusStyle = item.Status switch
+                                        <div class="d-flex flex-column">
+                                            <a href="#" class="text-dark fw-bold text-hover-primary fs-6 mb-1" title="@item.Title">
+                                                @Truncate(item.Title, 40)
+                                            </a>
+                                            <span class="text-muted fs-7 text-truncate-2" style="max-width: 250px;">
+                                                @item.Comment
+                                            </span>
+                                            @if (!string.IsNullOrEmpty(item.PhotoUrl))
                                             {
-                                                "Pending" => "badge-soft-warning",
-                                                "InProgress" => "badge-soft-info",
-                                                "Resolved" => "badge-soft-success",
-                                                "Closed" => "badge-soft-dark",
-                                                _ => "badge-soft-secondary"
-                                            };
-                                            var statusLabel = item.Status switch
-                                            {
-                                                "Pending" => "Pending",
-                                                "InProgress" => "In Progress",
-                                                _ => item.Status
-                                            };
-                                        }
-                                        <span class="badge @statusStyle px-2 py-1 rounded-pill"
-                                              data-status="@item.Status">
-                                            @statusLabel
+                                                <div class="mt-1">
+                                                    <span class="badge badge-light-dark cursor-pointer border border-dashed" onclick="openImagePreview('@item.PhotoUrl')">
+                                                        <i class="bi bi-paperclip me-1"></i> Ảnh đính kèm
+                                                    </span>
+                                                </div>
+                                            }
+                                        </div>
+                                    </td>
+
+                                    <td class="text-center">
+                                        <span class="badge @GetPriorityClass(item.Priority ?? 0)" data-priority="@item.Priority">
+                                            @GetPriorityText(item.Priority ?? 0)
                                         </span>
                                     </td>
+
+                                    <td class="text-center">
+                                        @if (item.Rating > 0)
+                                        {
+                                            <div class="d-flex justify-content-center" title="Đánh giá: @item.Rating sao">
+                                                @for (int i = 1; i <= 5; i++)
+                                                {
+                                                    if (i <= item.Rating)
+                                                    {
+                                                        <i class="bi bi-star-fill text-warning fs-7"></i>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-star-fill text-muted opacity-25 fs-7"></i>
+                                                    }
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted fs-7 opacity-50">--</span>
+                                        }
+                                    </td>
+
+                                    <td class="text-center">
+                                        <span class="badge @GetStatusClass(item.Status) px-3 py-2" data-status="@item.Status">
+                                            @item.Status
+                                        </span>
+                                    </td>
+
                                     <td>
                                         @if (!string.IsNullOrEmpty(item.ItthandlerName))
                                         {
-                                            <span class="d-flex align-items-center text-primary">
-                                                <i class="bi bi-headset me-1"></i> @item.ItthandlerName
-                                            </span>
+                                            <div class="d-flex align-items-center">
+                                                <i class="bi bi-person-check-fill text-success me-2 fs-5"></i>
+                                                <span class="text-dark fw-bold fs-7">@item.ItthandlerName</span>
+                                            </div>
                                         }
                                         else
                                         {
-                                            <span class="text-muted fst-italic small">-- Chưa phân công --</span>
+                                            <span class="text-muted fs-7 fst-italic">-- Chưa có --</span>
                                         }
                                     </td>
+
                                     <td>
                                         <div class="d-flex flex-column">
-                                            <span class="text-dark">@item.CreatedAt?.ToString("dd/MM/yyyy")</span>
-                                            <small class="text-muted">@item.CreatedAt?.ToString("HH:mm")</small>
+                                            <span class="text-dark fw-bold fs-7">@item.CreatedAt?.ToString("dd/MM/yyyy")</span>
+                                            <span class="text-muted fs-8">@item.CreatedAt?.ToString("HH:mm")</span>
                                         </div>
                                     </td>
-                                    <td>
-                                        @if (!string.IsNullOrEmpty(item.PhotoUrl))
-                                        {
-                                            <img src="@item.PhotoUrl"
-                                                 class="img-thumbnail-custom shadow-sm"
-                                                 onclick="openImagePreview('@item.PhotoUrl')"
-                                                 title="Xem ảnh đính kèm" />
-                                        }
-                                        else
-                                        {
-                                            <span class="text-muted small op-50"><i class="bi bi-image"></i> No img</span>
-                                        }
-                                    </td>
+
                                     <td class="text-end pe-4">
                                         <a href="@Url.Action("Detail", "TicketManager", new { ticketId = item.TicketId })"
-                                           class="btn btn-sm btn-light btn-active-light-primary border">
-                                            Chi tiết <i class="bi bi-arrow-right-short"></i>
+                                           class="btn btn-icon btn-bg-light btn-active-color-primary btn-sm me-1 shadow-sm"
+                                           data-bs-toggle="tooltip" title="Xem chi tiết">
+                                            <i class="bi bi-arrow-right fs-5"></i>
                                         </a>
                                     </td>
                                 </tr>
-                                index++;
                             }
                         }
                     </tbody>
                 </table>
+            </div>
 
-                <div id="noDataRow" class="text-center py-5 @(Model != null && Model.Any() ? "d-none" : "")">
-                    <div class="mb-3">
-                        <i class="bi bi-inbox fs-1 text-muted opacity-50"></i>
+            <div id="noDataRow" class="text-center py-5 @(Model != null && Model.Any() ? "d-none" : "")">
+                <div class="d-flex flex-column align-items-center justify-content-center">
+                    <div class="bg-light rounded-circle d-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <i class="bi bi-search fs-2 text-muted"></i>
                     </div>
-                    <h5 class="text-muted fw-normal">Không tìm thấy dữ liệu phù hợp</h5>
+                    <h5 class="fw-bold text-gray-800">Không tìm thấy kết quả</h5>
+                    <p class="text-muted mb-0">Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm.</p>
                 </div>
             </div>
-        </div>
-    </div>
-</div>
 
-<div class="modal fade" id="imagePreviewModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content bg-transparent border-0 shadow-none">
-            <div class="modal-body p-0 text-center position-relative">
-                <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Close"></button>
-                <img id="previewImage" class="img-fluid rounded shadow-lg" style="max-height: 85vh;" />
+            <div class="border-top py-3 px-4 d-flex justify-content-between align-items-center">
+                <span class="text-muted fs-7">Hiển thị <span id="visibleCount" class="fw-bold text-dark">@Model?.Count()</span> kết quả</span>
             </div>
         </div>
     </div>
 </div>
 
-<script>
-    // Hàm xem ảnh giữ nguyên
-    function openImagePreview(url) {
-        const img = document.getElementById("previewImage");
-        img.src = url;
-        const modal = new bootstrap.Modal(document.getElementById("imagePreviewModal"));
-        modal.show();
+<div class="modal fade" id="imagePreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-transparent shadow-none border-0">
+            <div class="modal-body p-0 text-center position-relative">
+                <button type="button" class="btn btn-icon btn-sm btn-circle btn-white position-absolute top-0 end-0 m-3 shadow" data-bs-dismiss="modal">
+                    <i class="bi bi-x fs-4 text-dark"></i>
+                </button>
+                <img id="previewImage" class="img-fluid rounded-3 shadow-lg" style="max-height: 85vh; border: 4px solid white;" />
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    // Helper methods (Giữ nguyên logic cũ)
+    public string GetInitials(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return "??";
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 1) return parts[0].Substring(0, 1).ToUpper();
+        return (parts[0].Substring(0, 1) + parts[parts.Length - 1].Substring(0, 1)).ToUpper();
     }
 
-    function filterTable() {
-        // 1. Lấy giá trị từ các ô input/select
-        // Chuyển về lowercase và trim để so sánh chính xác hơn
-        const searchValue = document.getElementById("searchInput").value.toLowerCase().trim();
-        const statusValue = document.getElementById("statusFilter").value;
-        const priorityValue = document.getElementById("priorityFilter").value;
+    public string GetRandomColorClass(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return "bg-light-primary";
+        return (name.Length % 4) switch { 0 => "bg-light-warning", 1 => "bg-light-success", 2 => "bg-light-danger", _ => "bg-light-primary" };
+    }
 
-        // 2. Lấy danh sách các dòng trong tbody
-        const rows = document.querySelectorAll("#ticketTable tbody tr");
-        let visibleCount = 0;
+    public string Truncate(string value, int maxChars)
+    {
+        if (string.IsNullOrEmpty(value)) return "";
+        return value.Length <= maxChars ? value : value.Substring(0, maxChars) + "...";
+    }
 
-        rows.forEach(row => {
-            // Logic lọc từng dòng
+    public string GetPriorityClass(int priority) => priority switch { 1 => "badge-light-danger", 2 => "badge-light-warning", 3 => "badge-light-primary", _ => "badge-light-dark" };
+    public string GetPriorityText(int priority) => priority switch { 1 => "Khẩn cấp", 2 => "Cao", 3 => "Trung bình", 4 => "Thấp", _ => "Rất thấp" };
+    public string GetStatusClass(string status) => status switch { "Pending" => "badge-light-warning", "InProgress" => "badge-light-primary", "Resolved" => "badge-light-success", "Closed" => "badge-light-dark", _ => "badge-light-secondary" };
+}
 
-            // --- Lấy dữ liệu tên nhân viên (Cột 1) ---
-            // Dùng textContent để tìm kiếm tên hoặc mã NV
-            const empCellText = row.cells[1].textContent.toLowerCase();
+<script>
+    function openImagePreview(url) {
+        document.getElementById("previewImage").src = url;
+        new bootstrap.Modal(document.getElementById("imagePreviewModal")).show();
+    }
 
-            // --- Lấy dữ liệu Priority (Cột 3) ---
-            const prioritySpan = row.cells[3].querySelector('span');
-            // Lấy từ attribute data-priority vừa thêm
-            const rowPriority = prioritySpan ? prioritySpan.getAttribute('data-priority') : '';
+    // Script lọc (Giữ nguyên)
+    const tableRows = document.querySelectorAll("#ticketTable tbody tr");
+    const searchInput = document.getElementById("searchInput");
+    const statusSelect = document.getElementById("statusFilter");
+    const prioritySelect = document.getElementById("priorityFilter");
+    const noDataEl = document.getElementById("noDataRow");
+    const countEl = document.getElementById("visibleCount");
 
-            // --- Lấy dữ liệu Status (Cột 6) ---
-            const statusSpan = row.cells[6].querySelector('span');
-            // Lấy từ attribute data-status vừa thêm
-            const rowStatus = statusSpan ? statusSpan.getAttribute('data-status') : '';
+    function executeFilter() {
+        const term = searchInput.value.toLowerCase().trim();
+        const status = statusSelect.value;
+        const priority = prioritySelect.value;
+        let visible = 0;
 
-            // --- Kiểm tra điều kiện ---
+        tableRows.forEach(row => {
+            const textContent = row.innerText.toLowerCase();
+            const rowStatus = row.querySelector('[data-status]')?.getAttribute('data-status') || '';
+            const rowPriority = row.querySelector('[data-priority]')?.getAttribute('data-priority') || '';
 
-            // 1. Tìm kiếm (Search): Nếu ô tìm kiếm rỗng HOẶC text trong dòng chứa từ khóa
-            const matchSearch = searchValue === "" || empCellText.includes(searchValue);
+            const matchSearch = !term || textContent.includes(term);
+            const matchStatus = !status || rowStatus === status;
+            const matchPriority = !priority || rowPriority === priority;
 
-            // 2. Status: Nếu select rỗng HOẶC giá trị trùng khớp
-            const matchStatus = statusValue === "" || rowStatus === statusValue;
-
-            // 3. Priority: Nếu select rỗng HOẶC giá trị trùng khớp
-            const matchPriority = priorityValue === "" || rowPriority === priorityValue;
-
-            // --- Ẩn/Hiện dòng ---
             if (matchSearch && matchStatus && matchPriority) {
-                row.style.display = ""; // Hiển thị (trả về display mặc định của tr)
-                visibleCount++;
+                row.style.display = ""; visible++;
             } else {
-                row.style.display = "none"; // Ẩn
+                row.style.display = "none";
             }
         });
 
-        // 3. Cập nhật số lượng hiển thị
-        document.getElementById("rowCount").innerText = visibleCount;
-
-        // 4. Xử lý hiển thị thông báo "Không tìm thấy dữ liệu"
-        const noDataRow = document.getElementById("noDataRow");
-        if (visibleCount === 0) {
-            noDataRow.classList.remove("d-none");
-        } else {
-            noDataRow.classList.add("d-none");
-        }
+        if(visible === 0) noDataEl.classList.remove("d-none");
+        else noDataEl.classList.add("d-none");
+        countEl.innerText = visible;
     }
 
-    // Gắn sự kiện
-    document.getElementById("searchInput").addEventListener("keyup", filterTable);
-    document.getElementById("statusFilter").addEventListener("change", filterTable);
-    document.getElementById("priorityFilter").addEventListener("change", filterTable);
+    searchInput.addEventListener("keyup", executeFilter);
+    statusSelect.addEventListener("change", executeFilter);
+    prioritySelect.addEventListener("change", executeFilter);
 </script>
