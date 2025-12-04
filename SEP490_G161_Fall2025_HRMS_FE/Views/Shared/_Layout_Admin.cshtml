@@ -204,10 +204,11 @@
                                 </a>
                             </li>
 
+                            
                             <li>
                                 <a class="dropdown-item @IsActive("Departments")"
                                    asp-controller="Departments" asp-action="Index">
-                                    <i class="fa fa-building me-2 text-muted"></i> Phòng ban
+                                    <i class="fa fa-building me-2 text-muted"></i> Tổ chức
                                 </a>
                             </li>
 
@@ -226,7 +227,12 @@
                                     <i class="fa fa-id-card me-2 text-muted"></i> Dữ liệu khuôn mặt
                                 </a>
                             </li>
-
+                             <li>
+                                <a class="dropdown-item @IsActive("Overtimes")"
+                                   asp-controller="Overtimes" asp-action="ManagerOvertimeList">
+                                    <i class="fa fa-users me-2 text-muted"></i> Quản lí tăng ca
+                                    </a>
+                            </li>
                             @if (roles.Contains("Manager") || roles.Contains("Admin") || roles.Contains("Checker"))
                             {
                                 <li>

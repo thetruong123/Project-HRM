@@ -117,6 +117,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
             while (true)
             {
+                // 1. Transaction cho DB
                 using var tx = await _context.Database.BeginTransactionAsync();
                 try
                 {
@@ -125,7 +126,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
                     int year = emp.HireDate.Value.Year;
 
-                    // Lấy EmpNo lớn nhất hiện có của năm
+                    // Lấy EmpNo lớn nhất
                     string maxEmpNo = await _context.Employees
                         .Where(e => e.EmpNo.StartsWith($"NV{year}"))
                         .OrderByDescending(e => e.EmpNo)
@@ -135,14 +136,21 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     int nextNumber = 2;
                     if (!string.IsNullOrEmpty(maxEmpNo))
                     {
-                        nextNumber = int.Parse(maxEmpNo[^4..]) + 1;
+                        // Nếu lần trước bị trùng, logic này sẽ lấy lại số cũ -> lại trùng tiếp?
+                        // Cần + retryCount để đảm bảo nhảy số
+                        // Nhưng tốt nhất là parse maxEmpNo mới nhất (vì transaction snapshot đọc dữ liệu mới nhất)
+                        // Logic của bạn đọc lại DB ở đầu vòng while là đúng rồi.
+                        if (int.TryParse(maxEmpNo.Substring(maxEmpNo.Length - 4), out int currentMax))
+                        {
+                            nextNumber = currentMax + 1;
+                        }
                     }
 
                     string empNo = $"NV{year}{nextNumber:D4}";
                     string password = "User123?";
                     string email = $"{empNo}@gmail.com";
 
-                    // Tạo User
+                    // Tạo User MỚI
                     var user = new User
                     {
                         Username = empNo,
@@ -152,43 +160,47 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                         CreatedAt = DateTime.Now
                     };
 
-                    // Gán User cho Employee
-                    emp.User = user; // EF tự map UserID khi SaveChanges
+                    // Gán thông tin
                     emp.EmpNo = empNo;
                     emp.Email = email;
                     emp.Status = "Active";
+                    emp.User = user;
+
+                    // Set Role
+                    var role = await _context.Roles.FirstOrDefaultAsync(r => r.Name == "Employee");
+                    if (role == null) throw new Exception("Role Employee not found");
+                    emp.User.Roles = new List<Models.Role> { role };
+
+                    await _context.Employees.AddAsync(emp);
+              
+
 
 
                     // Tạo Attendance
-
-                    emp.User = user;
-
-                    var role = await _context.Roles.FirstOrDefaultAsync(r => r.Name == "Employee");
-                    if (role == null)
-                        throw new Exception(MessageProvider.GetContent("MSG99", "Employee"));
-                    emp.User.Roles = new List<Models.Role> { role };
-                    await _context.Employees.AddAsync(emp);
-                    await _context.SaveChangesAsync();
-
-
                     var attendance = new Attendance
                     {
-                        Emp = emp, // EF tự map EmpID khi SaveChanges
+                        Emp = emp,
                         AttDate = DateOnly.FromDateTime(DateTime.Now)
                     };
 
-                    // Thêm tất cả vào context trước khi SaveChanges
+                    // Thêm vào Context
+                    // Lưu ý: Chỉ cần Add attendance (thằng con cuối cùng), EF tự Add các thằng cha liên quan (Emp, User)
+                    // Hoặc Add từng cái cũng được, nhưng phải cẩn thận.
                     _context.Users.Add(user);
-                    _context.Employees.Add(emp);
+                  
                     _context.Attendances.Add(attendance);
 
                     await _context.SaveChangesAsync();
                     await tx.CommitAsync();
-                    break;
+                    break; // Thành công -> thoát vòng lặp
                 }
                 catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("duplicate", StringComparison.OrdinalIgnoreCase) == true)
                 {
-                    await tx.RollbackAsync();
+                    await tx.RollbackAsync(); // Rollback DB
+
+                    // --- QUAN TRỌNG NHẤT: Xóa bộ nhớ đệm của EF Core ---
+                    _context.ChangeTracker.Clear();
+
                     retryCount++;
                     if (retryCount >= maxRetries)
                         throw new Exception("Không thể tạo mã nhân viên duy nhất sau nhiều lần thử.");
@@ -196,6 +208,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 catch (Exception ex)
                 {
                     await tx.RollbackAsync();
+                    _context.ChangeTracker.Clear(); // Cũng nên clear ở đây cho chắc
                     throw new Exception($"Lỗi khi thêm nhân viên: {ex.Message}");
                 }
             }
@@ -204,16 +217,40 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         {
             EmployeeRaw empRaw = new EmployeeRaw
             {
+                // 1. Thông tin cơ bản
                 FirstName = emp.FirstName,
                 LastName = emp.LastName,
                 Dob = emp.Dob,
-                CitizenIdNumber = emp.CitizenIdNumber,
-                Address = emp.Address,
+                Gender = emp.Gender,
                 PhoneNumber = emp.PhoneNumber,
                 Email = emp.Email,
-                DeptId = emp.DeptId,  
-                Gender=emp.Gender
+                DeptId = emp.DeptId,
+
+                // 2. Địa chỉ (Quan trọng)
+                CurrentAddress = emp.Address,                     // Nơi ở hiện tại       
+                Address = emp.PermanentAddress,   // Hộ khẩu thường trú (Lấy từ PDF)
+                NativePlace = emp.NativePlace,             // Nguyên quán (Lấy từ PDF)
+
+                // 3. Giấy tờ tùy thân (CCCD)
+                CitizenIdNumber = emp.CitizenIdNumber,
+                CitizenIdIssuePlace = emp.CitizenIdIssuePlace,
+                // Chuyển DateOnly sang string chuẩn để lưu vào Raw
+                CitizenIdIssueDate = emp.CitizenIdIssueDate?.ToString("yyyy-MM-dd"),
+
+                // 4. Thông tin Sơ yếu lý lịch chi tiết
+                Ethnicity = emp.Ethnicity,           // Dân tộc
+                Religion = emp.Religion,             // Tôn giáo
+                EducationLevel = emp.EducationLevel, // Trình độ văn hóa (12/12)
+                Major = emp.Major,                   // Chuyên môn
+                TrainingType = emp.TrainingType,     // Loại hình đào tạo
+                HealthStatus = emp.HealthStatus,     // Sức khỏe
+
+                // 5. Thông tin Chính trị
+                // Chuyển DateOnly sang string
+                PartyEntryDate = emp.PartyEntryDate?.ToString("yyyy-MM-dd"),
+                UnionEntryDate = emp.UnionEntryDate?.ToString("yyyy-MM-dd")
             };
+
             await _context.EmployeeRaws.AddAsync(empRaw);
             await _context.SaveChangesAsync();
             return empRaw;

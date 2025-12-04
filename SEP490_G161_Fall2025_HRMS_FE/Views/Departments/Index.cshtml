@@ -1,6 +1,6 @@
 ﻿@using System.Text.Json
 @{
-    ViewData["Title"] = "Quản lý phòng ban";
+    ViewData["Title"] = "Sơ đồ tổ chức";
     Layout = "_Layout_Admin";
 
     // Chuẩn hoá dữ liệu Model để chuyển sang JSON client-side dễ dùng
@@ -27,7 +27,7 @@
 <div class="container mt-5">
     <div class="card shadow-lg rounded-4">
         <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-            <h4 class="mb-0"><i class="bi bi-diagram-3-fill me-2"></i>Quản lý phòng ban</h4>
+            <h4 class="mb-0"><i class="bi bi-diagram-3-fill me-2"></i>Sơ đồ tổ chức VMED Group</h4>
             <div class="d-flex align-items-center" style="gap:.5rem;">
                 <input type="text" id="searchInput" class="form-control form-control-sm" style="min-width:220px;" placeholder="Tìm phòng ban / trưởng phòng..." />
                 <button class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#addModal">
@@ -35,6 +35,9 @@
                 </button>
                 <button id="mergeSelectedBtn" class="btn btn-info btn-sm">
                     <i class="bi bi-arrow-left-right"></i> Gộp phòng ban
+                </button>
+                <button id="exportChartBtn" class="btn btn-success btn-sm">
+                    <i class="bi bi-download"></i> Xuất ảnh
                 </button>
             </div>
         </div>
@@ -125,11 +128,8 @@
                         <label class="form-label">Trưởng phòng</label>
                         <select name="headEmpId" id="editHeadEmp" class="form-select">
                             <option value="">— Không có —</option>
-                            @foreach (var e in ViewBag.Employees)
-                            {
-                                <option value="@e.empId">@e.FullName</option>
-                            }
                         </select>
+
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -633,10 +633,48 @@
 }
 
 <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+
 <script>
     const departments = @Html.Raw(orgJson);
     google.charts.load('current', { packages: ["orgchart"] });
-    google.charts.setOnLoadCallback(drawChart);
+        function enableDragNodes() {
+        interact('.org-node-html')
+            .draggable({
+                inertia: true,
+                modifiers: [
+                    interact.modifiers.restrict({
+                        restriction: 'parent',
+                        endOnly: true,
+                        elementRect: { top: 0, left: 0, bottom: 1, right: 1 }
+                    })
+                ],
+                autoScroll: true,
+                listeners: {
+                    move: dragMoveListener,
+                }
+            });
+    }
+
+    function dragMoveListener(event) {
+        const target = event.target;
+        const x = (parseFloat(target.getAttribute('data-x')) || 0) + event.dx;
+        const y = (parseFloat(target.getAttribute('data-y')) || 0) + event.dy;
+
+        target.style.transform = `translate(${x}px, ${y}px)`;
+        target.setAttribute('data-x', x);
+        target.setAttribute('data-y', y);
+    }
+
+    // Gọi sau khi vẽ xong chart
+    google.charts.setOnLoadCallback(() => {
+        drawChart();
+        enableDragNodes();
+    });
+
+    
 
     let chart, dataTable, zoom = 1;
 
@@ -687,15 +725,41 @@
         const scaledWidth = chartTable.offsetWidth*zoom; container.scrollLeft=(scaledWidth-container.clientWidth)/2;
     }
 
-    function openEditModal(deptId){
-        const dept = departments.find(d=>String(d.deptID)===String(deptId)); if(!dept) return;
-        document.getElementById('editDeptID').value=dept.deptID;
-        document.getElementById('editName').value=dept.name;
-        document.getElementById('editAbbr').value=dept.abbreviation??"";
-        document.getElementById('editParent').value=dept.parentID??"";
-        document.getElementById('editHeadEmp').value=dept.headEmpID??"";
+            async function openEditModal(deptId) {
+        const dept = departments.find(d => String(d.deptID) === String(deptId));
+        if(!dept) return;
+
+        document.getElementById('editDeptID').value = dept.deptID;
+        document.getElementById('editName').value = dept.name;
+        document.getElementById('editAbbr').value = dept.abbreviation ?? "";
+        document.getElementById('editParent').value = dept.parentID ?? "";
+
+        const headSelect = document.getElementById('editHeadEmp');
+        headSelect.innerHTML = '<option value="">— Không có —</option>';
+
+        try {
+            const res = await fetch(`https://localhost:7193/api/Employees/get-employee-by-dep/${dept.deptID}`);
+            if(!res.ok) throw new Error('Không lấy được danh sách nhân viên');
+
+               const employees = await res.json(); // mảng nhân viên từ API
+    employees.forEach(emp => {
+        const opt = document.createElement('option');
+        opt.value = emp.empId;
+        // text = LastName + FirstName, bỏ khoảng trắng thừa
+        opt.textContent = `${emp.lastName?.trim()} ${emp.firstName?.trim()}`;
+        if(String(emp.empId) === String(dept.headEmpID)) opt.selected = true;
+        headSelect.appendChild(opt);
+    });
+
+        } catch(err) {
+            console.error(err);
+            alert('Lỗi khi tải danh sách nhân viên');
+        }
+
         new bootstrap.Modal(document.getElementById('editModal')).show();
     }
+
+
 
     document.getElementById('searchInput').addEventListener('input', function(){
         const q=this.value.trim().toLowerCase(); if(!q){drawChart();return;}
@@ -771,6 +835,32 @@
         form.submit(); // submit form, sẽ đi vào action Delete MVC
     }
 
+            document.getElementById('exportChartBtn').addEventListener('click', () => {
+        const chartEl = document.getElementById('orgchart');
+        const table = chartEl.querySelector('table');
+        if(!table) return;
+
+        // Clone chart
+        const clone = chartEl.cloneNode(true);
+        document.body.appendChild(clone);
+
+        // Lấy table clone và reset scale
+        const cloneTable = clone.querySelector('table');
+        cloneTable.style.transform = 'scale(1)';
+        cloneTable.style.transformOrigin = 'top left';
+        clone.style.width = cloneTable.offsetWidth + 'px';
+        clone.style.height = cloneTable.offsetHeight + 'px';
+        clone.style.position = 'absolute';
+        clone.style.left = '-9999px';
+
+        html2canvas(clone, { scale: 4, useCORS: true }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = 'orgchart.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            document.body.removeChild(clone);
+        });
+    });
 
 
 </script>

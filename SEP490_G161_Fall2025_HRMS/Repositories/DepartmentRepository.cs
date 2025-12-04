@@ -81,8 +81,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 if (emp == null)
                     throw new Exception(MessageProvider.GetContent("MSG14"));
 
-                if (emp.DeptId != null)
-                    throw new Exception(MessageProvider.GetContent("MSG15", empId));
+                
 
                 var dept = await _context.Departments.FirstOrDefaultAsync(d => d.DeptId == depId);
                 if (dept == null)

@@ -6,7 +6,10 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
     public interface IOvertimeRequestRepository
     {
         Task<OvertimeRequest?> GetByIdAsync(int id);
-        Task<IEnumerable<OvertimeRequest>> GetAllAsync();
+        Task<IEnumerable<OvertimeRequestResponseDto>> GetAllAsync();
+
+        Task<IEnumerable<OvertimeRequestResponseDto>> GetPendingAsync();
+
         Task AddAsync(OvertimeRequestCreateDto request);
       
         Task ApproveAsync(OvertimeRequestApproveDto dto);
