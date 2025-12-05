@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.Dtos;
+using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using System.Threading.Tasks;
 
@@ -16,14 +17,40 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 			_repo = repo;
 		}
 
-		[HttpGet("get-all")]
-		public async Task<IActionResult> GetAll()
-		{
-			var data = await _repo.GetAllAsync();
-			return Ok(data);
-		}
+        // ======================================================
+        // Manager: xem đơn trong phòng mình (trừ bản thân, < 3 ngày)
+        // ======================================================
+        [HttpGet("by-dept-for-manager")]
+        public async Task<IActionResult> GetByDepartForManager(
+            [FromQuery] int? deptId,
+            [FromQuery] Guid? empId)
+        {
+            var data = await _repo.GetByDepartForManager(deptId, empId);
+            return Ok(data);
+        }
 
-		[HttpGet("{id}")]
+
+        // ======================================================
+        // Director: xem tất cả đơn > 3 ngày và tất cả đơn của trưởng phòng
+        // ======================================================
+        [HttpGet("for-director")]
+        public async Task<IActionResult> GetForDirector()
+        {
+            var data = await _repo.GetForDirector();
+            return Ok(data);
+        }
+
+
+        [HttpGet("by-emp/{empId}")]
+        public async Task<IActionResult> GetByEmpId(Guid empId)
+        {
+            var data = await _repo.GetByEmpId(empId);
+
+            // nếu không có đơn nghỉ nào → vẫn trả 200 để FE hiển thị "chưa có yêu cầu"
+            return Ok(data);
+        }
+
+        [HttpGet("{id}")]
 		public async Task<IActionResult> GetById(int id)
 		{
 			var leave = await _repo.GetByIdAsync(id);
@@ -37,39 +64,39 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 		public async Task<IActionResult> Create([FromBody] CreateLeaveDto dto)
 		{
 			if (dto == null)
-				return BadRequest("Invalid leave request data.");
+				return BadRequest(MessageProvider.GetContent("MSG113"));
 
 			var result = await _repo.AddLeaveAsync(dto);
 			if (!result)
-				return StatusCode(500, "Failed to create leave request.");
+				return StatusCode(500, MessageProvider.GetContent("MSG118"));
 
-			return Ok(new { message = "Leave request created successfully." });
+			return Ok(new { message = MessageProvider.GetContent("MSG144") });
 		}
 
-		[HttpPost("approve/{id}")]
-		public async Task<IActionResult> Approve(int id, [FromBody] UpdateLeaveStatusDto dto)
-		{
-			dto.LeaveId = id;
-			dto.Status = "Approved";
-			var result = await _repo.UpdateLeaveStatusAsync(dto);
+        [HttpPost("approve/{id}")]
+        public async Task<IActionResult> Approve(int id, [FromBody] UpdateLeaveStatusDto dto)
+        {
+            dto.LeaveId = id;
+            var result = await _repo.UpdateLeaveStatusAsync(id, "Approved", dto.ApproverId, null);
 
-			if (!result)
-				return NotFound();
+            if (!result)
+                return NotFound();
 
-			return Ok(new { message = "Leave request approved successfully." });
-		}
+            return Ok(new { message = MessageProvider.GetContent("MSG144") });
+        }
 
-		[HttpPost("reject/{id}")]
-		public async Task<IActionResult> Reject(int id, [FromBody] UpdateLeaveStatusDto dto)
-		{
-			dto.LeaveId = id;
-			dto.Status = "Rejected";
-			var result = await _repo.UpdateLeaveStatusAsync(dto);
 
-			if (!result)
-				return NotFound();
+        [HttpPost("reject/{id}")]
+        public async Task<IActionResult> Reject(int id, [FromBody] UpdateLeaveStatusDto dto)
+        {
+            dto.LeaveId = id;
+            var result = await _repo.UpdateLeaveStatusAsync(id, "Rejected", dto.ApproverId, dto.RejectReason);
 
-			return Ok(new { message = "Leave request rejected successfully." });
-		}
-	}
+            if (!result)
+                return NotFound();
+
+            return Ok(new { message = MessageProvider.GetContent("MSG144") });
+        }
+
+    }
 }

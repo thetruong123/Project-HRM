@@ -1,0 +1,128 @@
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Dtos.CreateLeaveDto
+
+@{
+    ViewData["Title"] = "Gửi đơn xin nghỉ";
+    Layout = "_Layout_Employee";
+}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+
+            <div class="text-center mb-4">
+                <h2 class="fw-bold text-primary"><i class="bi bi-file-earmark-medical me-2"></i>Gửi đơn xin nghỉ</h2>
+                <p class="text-muted">Vui lòng điền thông tin chi tiết bên dưới để gửi yêu cầu.</p>
+            </div>
+
+            @if (TempData["success"] != null)
+            {
+                <div class="alert alert-success d-flex align-items-center shadow-sm" role="alert">
+                    <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+                    <div>@TempData["success"]</div>
+                </div>
+            }
+
+            @if (TempData["error"] != null)
+            {
+                <div class="alert alert-danger d-flex align-items-center shadow-sm" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+                    <div>@TempData["error"]</div>
+                </div>
+            }
+
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-body p-4 p-md-5">
+                    <form asp-action="SendRequest" asp-controller="Leaves" method="post" id="leaveForm">
+
+                        <div class="form-floating mb-4">
+                            <select class="form-select" asp-for="Type" id="leaveType" required>
+                                <option value="" selected disabled>-- Chọn loại --</option>
+                                <option value="Phép năm">Nghỉ phép năm</option>
+                                <option value="Nghỉ ốm">Nghỉ ốm</option>
+                                <option value="Nghỉ không Lương">Nghỉ không lương</option>
+                                <option value="Nghỉ Việc riêng">Nghỉ việc riêng</option>
+                                <option value="Vắng mặt công tác">Vắng mặt công tác</option>
+                                <option value="Thai sản">Thai sản</option>
+                            </select>
+                            <label for="leaveType">Chọn loại nghỉ</label>
+                            <span asp-validation-for="Type" class="text-danger small ms-1"></span>
+                        </div>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="date" class="form-control" asp-for="StartDate" id="startDate" required />
+                                    <label for="startDate">Từ ngày</label>
+                                    <span asp-validation-for="StartDate" class="text-danger small ms-1"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="date" class="form-control" asp-for="EndDate" id="endDate" required />
+                                    <label for="endDate">Đến ngày</label>
+                                    <span asp-validation-for="EndDate" class="text-danger small ms-1"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-light border-start border-4 border-info mb-4 d-none" id="durationAlert">
+                            <i class="bi bi-calendar-range me-2 text-info"></i>
+                            Tổng số ngày nghỉ: <strong id="totalDays">0</strong> ngày
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                          
+                            <button class="btn btn-primary btn-lg px-4 shadow-sm" type="submit">
+                                <i class="bi bi-send-fill me-1"></i> Gửi yêu cầu
+                            </button>
+                            <a href="/Leaves/MyLeavesRequest" class="btn btn-outline-secondary btn-lg px-4">
+                                <i class="bi bi-clock-history me-1"></i> Lịch sử gửi đơn
+                            </a>
+
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const startInput = document.getElementById('startDate');
+        const endInput = document.getElementById('endDate');
+        const durationAlert = document.getElementById('durationAlert');
+        const totalDaysSpan = document.getElementById('totalDays');
+
+        function calculateDays() {
+            const start = new Date(startInput.value);
+            const end = new Date(endInput.value);
+
+            if (startInput.value && endInput.value && !isNaN(start) && !isNaN(end)) {
+                if (end >= start) {
+                    // Tính khoảng cách milliseconds và đổi sang ngày
+                    const diffTime = Math.abs(end - start);
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1; // +1 để tính cả ngày bắt đầu
+
+                    totalDaysSpan.innerText = diffDays;
+                    durationAlert.classList.remove('d-none');
+                    durationAlert.classList.remove('alert-danger');
+                    durationAlert.classList.add('alert-light');
+                } else {
+                    totalDaysSpan.innerText = "Ngày kết thúc phải lớn hơn ngày bắt đầu";
+                    durationAlert.classList.remove('d-none');
+                    durationAlert.classList.remove('alert-light');
+                    durationAlert.classList.add('alert-danger');
+                }
+            } else {
+                durationAlert.classList.add('d-none');
+            }
+        }
+
+        startInput.addEventListener('change', calculateDays);
+        endInput.addEventListener('change', calculateDays);
+    });
+</script>

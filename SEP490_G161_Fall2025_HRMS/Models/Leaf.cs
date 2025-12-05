@@ -15,9 +15,11 @@ public partial class Leaf
 
     public DateOnly? EndDate { get; set; }
 
-    public decimal? Days { get; set; }
+    public int? Days { get; set; }
 
     public string? Status { get; set; }
+
+    public string? RejectReason { get; set; }
 
     public Guid? ApproverId { get; set; }
 

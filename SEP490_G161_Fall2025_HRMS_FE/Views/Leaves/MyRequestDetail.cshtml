@@ -1,0 +1,125 @@
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Dtos.LeaveDtos
+
+@{
+    ViewData["Title"] = "Chi tiết yêu cầu nghỉ phép";
+    Layout = "_Layout_Employee";
+}
+
+<section class="py-4">
+    <div class="container">
+
+        <h2 class="fw-bold mb-4">
+            📄 Chi tiết yêu cầu nghỉ phép
+        </h2>
+
+        <div class="card shadow-lg rounded-4">
+            <div class="card-header bg-primary text-white rounded-top-4">
+                <h5 class="mb-0">
+                    <i class="bi bi-info-circle-fill me-2"></i>Thông tin yêu cầu
+                </h5>
+            </div>
+
+            <div class="card-body p-4">
+
+                <!-- Employee Info -->
+                <div class="row mb-4">
+                    <div class="col-md-6 mb-3">
+                        <strong>Mã nhân viên:</strong><br />
+                        @Model.EmpNo
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <strong>Họ tên:</strong><br />
+                        @Model.EmployeeName
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <strong>Phòng ban:</strong><br />
+                        @Model.Department
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <strong>Loại phép:</strong><br />
+                        @Model.Type
+                    </div>
+                </div>
+
+                <hr />
+
+                <!-- Leave Date Info -->
+                <div class="row mb-4">
+                    <div class="col-md-6 mb-3">
+                        <strong>Ngày bắt đầu:</strong><br />
+                        @(Model.StartDate?.ToString("dd/MM/yyyy"))
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <strong>Ngày kết thúc:</strong><br />
+                        @(Model.EndDate?.ToString("dd/MM/yyyy"))
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <strong>Số ngày:</strong><br />
+                        @Model.Days
+                    </div>
+                </div>
+
+                <hr />
+
+                <!-- Status -->
+                <div class="row mb-4">
+                    <div class="col-md-6 mb-3">
+                        <strong>Trạng thái:</strong><br />
+
+                        @if (Model.Status == "Approved")
+                        {
+                            <span class="badge bg-success px-3 py-2">Đã duyệt</span>
+                        }
+                        else if (Model.Status == "Rejected")
+                        {
+                            <span class="badge bg-danger px-3 py-2">Từ chối</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning text-dark px-3 py-2">Chờ duyệt</span>
+                        }
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <strong>Ngày gửi yêu cầu:</strong><br />
+                        @(Model.RequestedAt?.ToString("dd/MM/yyyy HH:mm"))
+                    </div>
+
+                    @if (Model.DecidedAt != null)
+                    {
+                        <div class="col-md-6 mb-3">
+                            <strong>Ngày duyệt:</strong><br />
+                            @Model.DecidedAt?.ToString("dd/MM/yyyy HH:mm")
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.ApproverName))
+                    {
+                        <div class="col-md-6 mb-3">
+                            <strong>Người duyệt:</strong><br />
+                            @Model.ApproverName
+                        </div>
+                    }
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.RejectReason))
+                {
+                    <div class="alert alert-danger rounded-3">
+                        <strong>Lý do từ chối:</strong><br />
+                        @Model.RejectReason
+                    </div>
+                }
+
+                <div class="mt-4">
+                    <a asp-controller="Leaves" asp-action="MyLeavesRequest"
+                       class="btn btn-secondary px-4 py-2 rounded-3">
+                        <i class="bi bi-arrow-left me-2"></i>Quay lại danh sách
+                    </a>
+
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</section>
