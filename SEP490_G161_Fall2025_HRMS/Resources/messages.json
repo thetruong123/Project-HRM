@@ -561,7 +561,6 @@
       "Code": "MSG139",
       "Content": "Chỉ có thể đánh giá ticket đã đóng."
     },
-
     {
       "Code": "MSG140",
       "Content": "Bạn không có quyền thao tác ticket này."
@@ -569,6 +568,22 @@
     {
       "Code": "MSG141",
       "Content": "Dữ liệu ticket không hợp lệ"
+    },
+    {
+      "Code": "MSG142",
+      "Content": "Không đủ ngày phép!"
+    },
+    {
+      "Code": "MSG143",
+      "Content": "Yêu cầu nghỉ phép đã được gửi thành công."
+    },
+    {
+      "Code": "MSG144",
+      "Content": "Thao tác với nghỉ phép thành công "
+    },
+    {
+      "Code": "MSG145",
+      "Content": "Không tìm thấy yêu cầu nghỉ phép."
     }
   ]
 }
