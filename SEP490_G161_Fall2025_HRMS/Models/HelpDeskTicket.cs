@@ -21,6 +21,14 @@ public partial class HelpDeskTicket
 
     public Guid? IthandlerId { get; set; }
 
+    public string? PhotoUrl { get; set; }
+
+    public int? Rating { get; set; }
+
+    public int? Priority { get; set; }
+
+    public string? Comment { get; set; } 
+
     public virtual Employee? Emp { get; set; }
 
     public virtual ICollection<HelpDeskLog> HelpDeskLogs { get; set; } = new List<HelpDeskLog>();

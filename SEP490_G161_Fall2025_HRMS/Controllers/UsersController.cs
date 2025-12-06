@@ -70,7 +70,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 UserId = user.UserId,
                 Username = user.Username,
                 Email = user.Email,
-                RoleName = roles.Any() ? string.Join(",", roles) : "Employees",
+                RoleName = roles.Any() ? string.Join(",", roles) : "Employee",
                 CreatedAt = user.CreatedAt,
                 Status = user.Status,
                 EmpId = emp?.EmpId

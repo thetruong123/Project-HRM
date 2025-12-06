@@ -276,12 +276,18 @@
                             </li>
                             <li><a class="dropdown-item @IsActive("Overtimes")" asp-controller="Overtimes" asp-action="OvertimesRequest"><i class="bi bi-clock-history me-2 text-muted"></i>Đăng ký tăng ca (OT)</a></li>
                             <li>
-                                <a asp-controller="EmployeeRequest" asp-action="Index"
+                                <a asp-controller="Leaves" asp-action="SendRequest"
                                    class="nav-link @IsActive("EmployeeRequest")">
                                     <i class="bi bi-journal-text"></i> Đơn từ
                                 </a>
                             </li>
-
+                          
+                            <li>
+                                <a class="dropdown-item @IsActive("TicketManager")"
+                                   asp-controller="TicketManager" asp-action="ProcessTicket">
+                                    <i class="fa fa-tools me-2 text-muted"></i> Xử lí yêu cầu IT
+                                </a>
+                            </li>
                         </ul>
                     </li>
 
@@ -300,10 +306,28 @@
                                 {
                                     <a class="dropdown-item @IsActive("Attendance")"  asp-controller="Attendance" asp-action="DeptSummary"><i class="bi bi-journal-text"></i> Tổng hợp Công</a>
                                 }
-                            </ul>
-                        </li>
-                    }
 
+                                <li>
+                                    <a class="dropdown-item @IsActive("TicketManager")"
+                                       asp-controller="TicketManager" asp-action="Index">
+                                        <i class="fa fa-tools me-2 text-muted"></i> Quản lí yêu cầu IT (cho trưởng phòng HTKT)
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a class="dropdown-item @IsActive("Leaves")"
+                                       asp-controller="Leaves" asp-action="Manager">
+                                        <i class="fa fa-tools me-2 text-muted"></i> Quản lí nghỉ phép (cho trưởng phòng)
+                                    </a>
+                                </li>
+                            </ul>
+
+
+                        </li>
+
+                        
+                    }
+                   
                     <li class="nav-item">
                         <a class="nav-link @IsActive("HelpDesk")" asp-controller="HelpDesk" asp-action="Index">
                             <i class="bi bi-headset"></i> Hỗ trợ IT

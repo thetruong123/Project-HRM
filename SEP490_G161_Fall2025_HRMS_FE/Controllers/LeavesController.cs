@@ -1,62 +1,213 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using SEP490_G161_Fall2025_HRMS_FE.Dtos;
+using SEP490_G161_Fall2025_HRMS_FE.Models;
 using SEP490_G161_Fall2025_HRMS_FE.Models.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Threading.Tasks;
 
 namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 {
-	public class LeavesController : Controller
-	{
-		private readonly HttpClient _httpClient;
+    public class LeavesController : Controller
+    {
+        private readonly IHttpClientFactory _httpClientFactory;
 
-		public LeavesController(IHttpClientFactory httpClientFactory)
-		{
-			_httpClient = httpClientFactory.CreateClient("HRMSApi");
-		}
+        public LeavesController(IHttpClientFactory httpClientFactory)
+        {
+            _httpClientFactory = httpClientFactory;
+        }
 
-		// ============================================
-		// ✅ Màn hình cho MANAGER
-		// ============================================
-		public async Task<IActionResult> Manager()
-		{
-			// Gọi API BE lấy toàn bộ danh sách đơn nghỉ
-			var leaves = await _httpClient.GetFromJsonAsync<List<LeaveViewModel>>("Leaves/get-all");
+        private HttpClient GetAuthorizedClient()
+        {
+            var client = _httpClientFactory.CreateClient();
+            client.BaseAddress = new Uri("https://localhost:7193/");
 
-			if (leaves == null)
-				leaves = new List<LeaveViewModel>();
+            var token = HttpContext.Session.GetString("JwtToken");
+            if (!string.IsNullOrEmpty(token))
+            {
+                client.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", token);
+            }
 
-			// Lọc logic: Manager chỉ thấy đơn <= 3 ngày
-			var result = leaves
-				.Where(l => l.TotalDays <= 3)
-				.OrderByDescending(l => l.StartDate)
-				.ToList();
+            client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            return client;
+        }
 
-			return View(result);
-		}
+        // ======================================================
+        // MANAGER: xem đơn <= 3 ngày
+        // ======================================================
+        [HttpGet]
+        public async Task<IActionResult> Manager()
+        {
+            // Lấy empId từ claim
+            var empIdStr = User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value;
+            if (string.IsNullOrEmpty(empIdStr) || !Guid.TryParse(empIdStr, out Guid empId))
+            {
+                TempData["error"] = "Không xác định được nhân viên!";
+                return RedirectToAction("Login", "Account");
+            }
+            var client = GetAuthorizedClient();
+            // Lấy deptId của nhân viên từ API
+            int? deptId = null;
+            try
+            {
+                var employee = await client.GetFromJsonAsync<EmployeeDto>($"api/Employees/get-employee/{empId}");
+                if (employee != null)
+                    deptId = employee.DeptId;
+            }
+            catch
+            {
+                TempData["error"] = "Không lấy được thông tin phòng ban!";
+                return RedirectToAction("Index", "Home");
+            }
 
-		// ============================================
-		// ✅ Màn hình cho HR / Giám đốc
-		// ============================================
-		public async Task<IActionResult> Hr(string department = "", string status = "", string keyword = "")
-		{
-			var leaves = await _httpClient.GetFromJsonAsync<List<LeaveViewModel>>("Leaves/get-all");
+            // Gọi API lấy danh sách đơn nghỉ dành cho manager
+            List<LeaveViewModel>? leaves;
+            try
+            {
+                var url = $"api/leaves/by-dept-for-manager?deptId={deptId}&empId={empId}";
+                leaves = await client.GetFromJsonAsync<List<LeaveViewModel>>(url);
+            }
+            catch
+            {
+                leaves = new List<LeaveViewModel>();
+            }
 
-			if (leaves == null)
-				leaves = new List<LeaveViewModel>();
+            // Sắp xếp theo ngày bắt đầu giảm dần
+            var result = leaves
+                .OrderByDescending(l => l.StartDate)
+                .ToList();
 
-			var result = leaves
-				.Where(l => l.TotalDays > 3)
-				.Where(l => string.IsNullOrEmpty(department) || l.Department.Contains(department, StringComparison.OrdinalIgnoreCase))
-				.Where(l => string.IsNullOrEmpty(status) || l.Status.Equals(status, StringComparison.OrdinalIgnoreCase))
-				.Where(l => string.IsNullOrEmpty(keyword) || l.EmployeeName.Contains(keyword, StringComparison.OrdinalIgnoreCase))
-				.OrderByDescending(l => l.StartDate)
-				.ToList();
+            return View(result);
+        }
 
-			return View(result);
-		}
-	}
+
+        // ======================================================
+        // HR: xem đơn > 3 ngày + filter
+        // ======================================================
+        [HttpGet]
+        public async Task<IActionResult> Hr()
+        {
+           
+
+            return View();
+        }
+
+        // ======================================================
+        // FORM gửi yêu cầu nghỉ
+        // ======================================================
+        [HttpGet]
+        public IActionResult SendRequest()
+        {
+            return View();
+        }
+
+        // ======================================================
+        // SUBMIT yêu cầu nghỉ -> gọi api/leaves/create
+        // ======================================================
+        [HttpPost]
+        public async Task<IActionResult> SendRequest(CreateLeaveDto model)
+        {
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var empIdStr = User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value;
+            if (string.IsNullOrEmpty(empIdStr) || !Guid.TryParse(empIdStr, out Guid empId))
+            {
+                TempData["error"] = "Không xác định được nhân viên!";
+                return RedirectToAction("Login", "Account");
+            }
+
+            model.EmpId = empId;
+
+            var client = GetAuthorizedClient();
+            var response = await client.PostAsJsonAsync("api/Leaves/create", model);
+
+            // Nếu thành công → đọc message API trả về
+            if (response.IsSuccessStatusCode)
+            {
+                var apiMsg = await response.Content.ReadFromJsonAsync<ApiMessage>();
+                TempData["success"] = apiMsg?.message ?? "Gửi yêu cầu nghỉ thành công!";
+
+                return RedirectToAction("SendRequest");
+            }
+
+            // Nếu lỗi → đọc message lỗi từ API
+            var errorMsg = await response.Content.ReadAsStringAsync();
+            TempData["error"] = "Lỗi: " + errorMsg;
+
+            return View(model);
+        }
+
+
+
+
+        // ======================================================
+        // MY LEAVE REQUESTS - Nhân viên xem đơn nghỉ của chính mình
+        // ======================================================
+        public async Task<IActionResult> MyLeavesRequest()
+        {
+            var empIdStr = User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value;
+
+            if (string.IsNullOrEmpty(empIdStr) || !Guid.TryParse(empIdStr, out Guid empId))
+            {
+                TempData["error"] = "Không thể xác định tài khoản nhân viên.";
+                return RedirectToAction("Login", "Account");
+            }
+
+            var client = GetAuthorizedClient();
+
+            List<LeaveDtos>? leaves;
+
+            try
+            {
+                leaves = await client.GetFromJsonAsync<List<LeaveDtos>>($"api/leaves/by-emp/{empId}");
+            }
+            catch
+            {
+                leaves = new List<LeaveDtos>();
+            }
+
+            // Sort theo ngày gửi
+            var result = leaves
+                .OrderByDescending(l => l.RequestedAt)
+                .ToList();
+
+            return View(result);  // tạo View MyLeavesRequest.cshtml
+        }
+
+        // ======================================================
+        // Xem chi tiết đơn nghỉ theo ID
+        // ======================================================
+        [HttpGet]
+        public async Task<IActionResult> MyRequestDetail(int id)
+        {
+            var client = GetAuthorizedClient();
+
+            LeaveDtos? leave;
+            try
+            {
+                leave = await client.GetFromJsonAsync<LeaveDtos>($"api/leaves/{id}");
+            }
+            catch
+            {
+                leave = null;
+            }
+
+            if (leave == null)
+            {
+                TempData["error"] = "Không tìm thấy đơn nghỉ.";
+                return RedirectToAction("Manager"); // hoặc Hr / MyLeavesRequest tùy context
+            }
+
+            return View(leave); // tạo view Details.cshtml để hiển thị chi tiết đơn nghỉ
+        }
+
+
+    }
 }

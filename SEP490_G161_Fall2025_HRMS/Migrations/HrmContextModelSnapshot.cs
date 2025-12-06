@@ -866,6 +866,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TicketId"));
 
+                    b.Property<string>("Comment")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime")
@@ -881,6 +884,15 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<Guid?>("IthandlerId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("ITHandlerID");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Rating")
+                        .HasColumnType("int");
 
                     b.Property<string>("Status")
                         .ValueGeneratedOnAdd()
@@ -958,6 +970,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.Property<DateOnly?>("EndDate")
                         .HasColumnType("date");
+
+                    b.Property<string>("RejectReason")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("RequestedAt")
                         .ValueGeneratedOnAdd()

@@ -73,6 +73,8 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddScoped<IEmployeeCertificationRepository, EmployeeCertificationRepository>();
             builder.Services.AddScoped<IEmployeeCertificationRawRepository, EmployeeCertificationRawRepository>();
             builder.Services.AddScoped<INotificationsRepository, NotificationsRepository>();
+            builder.Services.AddHostedService<NotificationBackgroundService>();
+            builder.Services.AddHostedService<ResetLeaveDaysBackgroundService>();
 
 
 
