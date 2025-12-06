@@ -7,7 +7,7 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
     {
         Task<List<Permission>> GetAllPermissionsAsync();
         Task<Permission?> GetPermissionByIdAsync(int id);
-        Task<OperationResult> AddPermissionAsync(int resId, string action);
+        Task<OperationResult> AddPermissionAsync(PermissionDto dto);
         Task<OperationResult> UpdatePermissionAsync(PermissionUpdateDto per);
         Task<OperationResult> DeletePermissionAsync(int id);
         Task<OperationResult> AddRoleToPermissionAsync(int permissionId, int roleId);

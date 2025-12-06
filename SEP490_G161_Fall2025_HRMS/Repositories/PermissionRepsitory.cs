@@ -16,38 +16,43 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         }
         public async Task<List<Permission>> GetAllPermissionsAsync()
         {
-            return await _context.Permissions.ToListAsync();
+            return await _context.Permissions
+                     .Include(p => p.Resource)
+                     .AsNoTracking()
+                     .ToListAsync();
         }
         public async Task<Permission?> GetPermissionByIdAsync(int id)
         {
-            return await _context.Permissions.FindAsync(id);
+            return await _context.Permissions
+                                 .Include(p => p.Resource)
+                                 .FirstOrDefaultAsync(p => p.PermissionId == id);
         }
-        public async Task<OperationResult> AddPermissionAsync(int resId, string action)
+        public async Task<OperationResult> AddPermissionAsync(PermissionDto dto)
         {
-            var existed = await _context.Resources.AnyAsync(r => r.ResourceId == resId);
-            if (!existed)
+            var resourceExists = await _context.Resources.AnyAsync(r => r.ResourceId == dto.ResourceId);
+            if (!resourceExists)
             {
                 return new OperationResult
                 {
                     Success = false,
-                    Message = MessageProvider.GetContent("MSG55", resId)
+                    Message = MessageProvider.GetContent("MSG55", dto.ResourceId)
                 };
             }
             using var tx = await _context.Database.BeginTransactionAsync();
             try
             {
-                if (await _context.Permissions.AnyAsync(p => p.ResourceId == resId && p.Action == action))
-                    return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG76", action, resId) };
+                if (await _context.Permissions.AnyAsync(p => p.ResourceId == dto.ResourceId && p.Action == dto.Action))
+                    return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG76", dto.Action, dto.ResourceId) };
 
                 var permission = new Permission
                 {
-                    ResourceId = resId,
-                    Action = action
+                    ResourceId = dto.ResourceId,
+                    Action = dto.Action
                 };
                 _context.Permissions.Add(permission);
                 await _context.SaveChangesAsync();
 
-                var role = await _context.Roles.Where(r => r.Name == "Admin").FirstOrDefaultAsync();
+                var role = await _context.Roles.Include(r => r.Permissions).Where(r => r.Name == "Admin").FirstOrDefaultAsync();
                 if (role != null)
                 {
                     role.Permissions.Add(permission);
@@ -57,7 +62,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 return new OperationResult
                 {
                     Success = true,
-                    Message = MessageProvider.GetContent("MSG60", resId)
+                    Message = MessageProvider.GetContent("MSG60", dto.ResourceId)
                 };
             }
             catch (Exception ex)
@@ -91,7 +96,9 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 };
 
             }
-            if (await _context.Permissions.AnyAsync(p => p.ResourceId == per.ResourceId && p.Action == per.Action))
+            if (await _context.Permissions.AnyAsync(p => p.ResourceId == per.ResourceId
+                                                        && p.Action == per.Action 
+                                                        && p.PermissionId != per.PermissionId))
                 return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG76", per.Action, per.ResourceId) };
 
             permission.ResourceId = per.ResourceId;
@@ -108,25 +115,32 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         }
         public async Task<OperationResult> DeletePermissionAsync(int id)
         {
-            var permission = await _context.Permissions.Include(p => p.Roles)
-                        .FirstOrDefaultAsync(p => p.PermissionId == id);
-            if (permission == null)
+            using var tx = await _context.Database.BeginTransactionAsync();
+            try
             {
-                return new OperationResult
+                var permission = await _context.Permissions.Include(p => p.Roles)
+                                         .FirstOrDefaultAsync(p => p.PermissionId == id);
+                if (permission == null)
                 {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG59", id)
-                };
+                    return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG59", id) };
+                }
+
+                // Xóa mối quan hệ với Role trước (Bảng trung gian)
+                permission.Roles.Clear();
+                await _context.SaveChangesAsync();
+
+                // Xóa Permission
+                _context.Permissions.Remove(permission);
+                await _context.SaveChangesAsync();
+
+                await tx.CommitAsync();
+                return new OperationResult { Success = true, Message = MessageProvider.GetContent("MSG62", id) };
             }
-            permission.Roles.Clear();
-            await _context.SaveChangesAsync();
-            _context.Permissions.Remove(permission);
-            await _context.SaveChangesAsync();
-            return new OperationResult
+            catch (Exception ex)
             {
-                Success = true,
-                Message = MessageProvider.GetContent("MSG62", id)
-            };
+                await tx.RollbackAsync();
+                return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG00", ex.Message) };
+            }
         }
         public async Task<OperationResult> AddRoleToPermissionAsync(int permissionId, int roleId)
         {

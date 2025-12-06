@@ -223,6 +223,24 @@
                                     <i class="fa fa-user-shield me-2 text-muted"></i> Nhóm quyền
                                 </a>
                             </li>
+                            <li>
+                                <a class="dropdown-item @IsActive("Resources")"
+                                   asp-controller="Resources" asp-action="Index">
+                                    <i class="fa fa-calendar-check me-2 text-muted"></i> Tài nguyên
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item @IsActive("Permissions")"
+                                   asp-controller="Permissions" asp-action="Index">
+                                    <i class="fa fa-id-card me-2 text-muted"></i> Quyền hạn
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item @IsActive("Roles")"
+                                   asp-controller="Roles" asp-action="Index">
+                                    <i class="fa fa-id-card me-2 text-muted"></i> Chức vụ
+                                </a>
+                            </li>
 
                             <li><hr class="dropdown-divider" /></li>
 
