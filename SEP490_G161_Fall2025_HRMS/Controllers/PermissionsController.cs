@@ -40,15 +40,26 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     .Select(x => x.Key)
                     .ToList();
                 string fields = string.Join(", ", invalidFields);
-
-                return BadRequest(MessageProvider.GetContent("MSG30", fields));
+                return BadRequest(new
+                {
+                    success = false,
+                    message = ""
+                });
             }
-            var result = await _service.AddPermissionAsync(per.ResourceId, per.Action);
+            var result = await _service.AddPermissionAsync( per);
             if (result.Success)
             {
-                return Ok(result);
+                return Ok(new
+                {
+                    success = true,
+                    message = ""
+                });
             }
-            return BadRequest(result);
+            return BadRequest(new
+            {
+                success = false,
+                message = MessageProvider.GetContent("Có lỗi sảy ra")
+            });
         }
         [HttpPut("update-permission")]
         public async Task<IActionResult> UpdatePermission([FromForm] PermissionUpdateDto per)
@@ -60,14 +71,26 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     .Select(x => x.Key)
                     .ToList();
                 string fields = string.Join(", ", invalidFields);
-                return BadRequest(MessageProvider.GetContent("MSG30", fields));
+                return BadRequest(new
+                {
+                    success = false,
+                    message = MessageProvider.GetContent("MSG30", fields)
+                });
             }
             var result = await _service.UpdatePermissionAsync(per);
             if (result.Success)
             {
-                return Ok(result);
+                return Ok(new
+                {
+                    success = true,
+                    message = ""
+                });
             }
-            return BadRequest(result);
+            return BadRequest(new
+            {
+                success = false,
+                message = MessageProvider.GetContent("Có lỗi sảy ra")
+            });
         }
         [HttpDelete("delete-permission/{id}")]
         public async Task<IActionResult> DeletePermission([FromRoute] int id)
@@ -75,9 +98,17 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _service.DeletePermissionAsync(id);
             if (result.Success)
             {
-                return Ok(result);
+                return Ok(new
+                {
+                    success = true,
+                    message = ""
+                });
             }
-            return BadRequest(result);
+            return BadRequest(new
+            {
+                success = false,
+                message = MessageProvider.GetContent("Có lỗi sảy ra")
+            });
         }
         [HttpPost("add-role-to-permission")]
         public async Task<IActionResult> AddRoleToPermission([FromForm] int permissionId, [FromForm] int roleId)
@@ -85,9 +116,17 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _service.AddRoleToPermissionAsync(permissionId, roleId);
             if (result.Success)
             {
-                return Ok(result);
+                return Ok(new
+                {
+                    success = true,
+                    message = ""
+                });
             }
-            return BadRequest(result);
+            return BadRequest(new
+            {
+                success = false,
+                message = MessageProvider.GetContent("Có lỗi sảy ra")
+            });
         }
         [HttpPost("remove-role-from-permission")]
         public async Task<IActionResult> RemoveRoleFromPermission([FromForm] int permissionId, [FromForm] int roleId)
@@ -95,9 +134,17 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _service.RemoveRoleFromPermissionAsync(permissionId, roleId);
             if (result.Success)
             {
-                return Ok(result);
+                return Ok(new
+                {
+                    success = true,
+                    message = ""
+                });
             }
-            return BadRequest(result);
+            return BadRequest(new
+            {
+                success = false,
+                message = MessageProvider.GetContent("Có lỗi sảy ra")
+            });
         }
     }
 }
