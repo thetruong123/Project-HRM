@@ -81,11 +81,20 @@ Layout = "_Layout_Admin";
         </div>
     </div>
     <div class="col-lg-6">
-        <div class="card card-ghost p-3">
-            <div class="fw-semibold mb-2">Chi phí lương 12 tháng</div>
-            <div class="chart-box"><canvas id="payrollBar"></canvas></div>
+        <div class="col-lg-6">
+            <div class="card card-ghost h-100 p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="fw-semibold">Lịch OT hôm nay</div>
+                    <span class="badge bg-soft-primary text-primary" id="otCountBadge">0 người</span>
+                </div>
+
+                <div class="list-group list-group-flush scrollable-list" id="otListContainer" style="max-height: 300px; overflow-y: auto;">
+                    <div class="text-center text-muted small py-4">Đang tải dữ liệu...</div>
+                </div>
+            </div>
         </div>
     </div>
+
 </div>
 
 <!-- 📋 Bảng Top nghỉ phép -->
@@ -120,82 +129,139 @@ Layout = "_Layout_Admin";
     <script>
         const API_BASE = "https://localhost:7193/api/AdminDashboard";
 
-        async function loadDashboard() {
+                  async function loadDashboard() {
             try {
-                const [statsRes, topLeaveRes, deptRes, payrollRes] = await Promise.all([
+                const [statsRes, topLeaveRes, deptRes, todayOtRes] = await Promise.all([
                     fetch(`${API_BASE}/stats`),
                     fetch(`${API_BASE}/top-leaves`),
                     fetch(`${API_BASE}/departments`),
-                    fetch(`${API_BASE}/payroll`)
+                    fetch("https://localhost:7193/api/OvertimeRecord/today")
                 ]);
 
                 const stats = await statsRes.json();
                 const topLeaves = await topLeaveRes.json();
                 const departments = await deptRes.json();
-                const payrolls = await payrollRes.json();
+                const todayOt = await todayOtRes.json();
 
-                // 🧮 Cập nhật thống kê
+                // 1. Cập nhật thống kê (Giữ nguyên)
                 document.getElementById("totalEmployees").innerText = stats.totalEmployees ?? 0;
                 document.getElementById("onLeave").innerText = stats.onLeave ?? 0;
                 document.getElementById("newHires").innerText = stats.newHires ?? 0;
                 document.getElementById("totalDepartments").innerText = stats.totalDepartments ?? 0;
                 document.getElementById("lateReports").innerText = stats.lateReports ?? 0;
 
-                // 📋 Top nghỉ phép
-                const tbody = document.querySelector("#tableTopLeave tbody");
-                tbody.innerHTML = topLeaves.map(item => `
-                    <tr>
-                        <td>${item.employeeName}</td>
-                        <td>${item.department}</td>
-                        <td>${item.days}</td>
-                    </tr>
-                `).join("");
+                // 2. Top nghỉ phép (Giữ nguyên)
+                renderTopLeaves(topLeaves);
 
-                // 🥧 Biểu đồ phòng ban có % label
-                      // 🥧 Biểu đồ phòng ban có % label và màu riêng
-                // 🥧 Biểu đồ phòng ban có % label và màu riêng, loại bỏ phòng ban 0 nhân viên
-        const deptCtx = document.getElementById('deptPie').getContext('2d');
-        if (departments?.length) {
-            // Chỉ lấy phòng ban có employeeCount > 0
-            const filtered = departments.filter(d => (d.employeeCount ?? d.count ?? 0) > 0);
+                // 3. Biểu đồ phòng ban (Giữ nguyên logic cũ của bạn)
+                renderDeptChart(departments);
 
-            const labels = filtered.map(d => d.name ?? d.departmentName ?? "Không rõ");
-            const counts = filtered.map(d => d.employeeCount ?? d.count ?? 0);
-
-            // Sinh màu riêng cho từng phòng ban
-            const colors = labels.map((_, i) => `hsl(${Math.floor(i * 360 / labels.length)}, 70%, 50%)`);
-
-            new Chart(deptCtx, {
-                type: 'pie',
-                data: {
-                    labels,
-                    datasets: [{
-                        data: counts,
-                        backgroundColor: colors
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: { position: 'bottom' },
-                        datalabels: {
-                            color: '#fff',
-                            font: { weight: 'bold', size: 13 },
-                            formatter: (value, ctx) => {
-                                if (value === 0) return ''; // 0% không hiện, mặc dù đã lọc thì vẫn an toàn
-                                const total = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
-                                const percent = ((value / total) * 100).toFixed(1);
-                                return `${percent}%`;
-                            }
-                        }
-                    }
-                },
-                plugins: [ChartDataLabels]
-            });
-        }
+                // ✅ 4. RENDER DANH SÁCH OT MỚI (Thay thế Chart cũ)
+                renderOtList(todayOt);
 
             } catch (err) {
                 console.error("❌ Lỗi tải dashboard:", err);
+            }
+        }
+
+        // --- Hàm render danh sách OT dạng thẻ ---
+        function renderOtList(data) {
+            const container = document.getElementById('otListContainer');
+            const badge = document.getElementById('otCountBadge');
+
+            // Cập nhật số lượng
+            badge.innerText = `${data ? data.length : 0} người`;
+
+            if (!data || data.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-4">
+                        <i class="fa fa-mug-hot fa-2x text-muted mb-2"></i>
+                        <div class="text-muted small">Hôm nay không có ai OT</div>
+                    </div>`;
+                return;
+            }
+
+            // Tạo HTML cho từng nhân viên
+            const html = data.map(item => {
+                // Lấy chữ cái đầu của tên để làm Avatar
+                const name = item.fullName ?? "Nhân viên";
+                const firstLetter = name.charAt(0).toUpperCase();
+                const hours = item.hours ?? 0;
+
+                // Giả lập giờ bắt đầu là 17:30 (nếu API chưa có trường này)
+                // Tính giờ kết thúc: 17.5 + hours
+                const endTimeVal = 17.5 + hours;
+                const endH = Math.floor(endTimeVal);
+                const endM = (endTimeVal - endH) * 60;
+                const timeString = `17:30 - ${endH}:${endM === 0 ? '00' : endM}`;
+
+                // Đổi màu badge theo số giờ (OT nhiều thì màu đỏ cảnh báo)
+                const badgeColor = hours > 2 ? 'bg-soft-danger text-danger' : 'bg-soft-success text-success';
+
+                return `
+                <div class="list-group-item px-0 border-bottom-0 d-flex align-items-center justify-content-between mb-2">
+                    <div class="d-flex align-items-center">
+                        <div class="avatar-circle me-3 d-flex justify-content-center align-items-center bg-light text-primary fw-bold rounded-circle"
+                             style="width: 40px; height: 40px; font-size: 16px;">
+                            ${firstLetter}
+                        </div>
+                        <div>
+                            <div class="fw-bold text-dark">${name}</div>
+                            <div class="small text-muted"><i class="fa fa-clock me-1"></i>${timeString}</div>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge ${badgeColor} mb-1">${hours} giờ</span>
+                        <div class="small text-muted" style="font-size: 0.75rem;">${item.department ?? 'Phòng ban'}</div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            container.innerHTML = html;
+        }
+
+        // --- Các hàm hỗ trợ cũ (Tách ra cho gọn) ---
+        function renderTopLeaves(data) {
+             const tbody = document.querySelector("#tableTopLeave tbody");
+             tbody.innerHTML = data.map(item => `
+                <tr>
+                    <td>${item.employeeName}</td>
+                    <td>${item.department}</td>
+                    <td>${item.days}</td>
+                </tr>
+            `).join("");
+        }
+
+        function renderDeptChart(departments) {
+            // ... (Code vẽ biểu đồ tròn giữ nguyên như cũ) ...
+            const deptCtx = document.getElementById('deptPie').getContext('2d');
+            if (departments?.length) {
+                const filtered = departments.filter(d => (d.employeeCount ?? d.count ?? 0) > 0);
+                const labels = filtered.map(d => d.name ?? d.departmentName ?? "Không rõ");
+                const counts = filtered.map(d => d.employeeCount ?? d.count ?? 0);
+                const colors = labels.map((_, i) => `hsl(${Math.floor(i * 360 / labels.length)}, 70%, 50%)`);
+
+                new Chart(deptCtx, {
+                    type: 'pie',
+                    data: { labels, datasets: [{ data: counts, backgroundColor: colors }] },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false, // Thêm dòng này để chart không bị phình to
+                        plugins: {
+                            legend: { position: 'right', labels: { boxWidth: 12 } }, // Chuyển legend sang phải cho gọn
+                            datalabels: {
+                                color: '#fff',
+                                font: { weight: 'bold', size: 11 },
+                                formatter: (value, ctx) => {
+                                    if (value === 0) return '';
+                                    const total = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                                    return ((value / total) * 100).toFixed(0) + '%';
+                                }
+                            }
+                        }
+                    },
+                    plugins: [ChartDataLabels]
+                });
             }
         }
 

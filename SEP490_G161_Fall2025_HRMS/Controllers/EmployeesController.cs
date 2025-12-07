@@ -76,6 +76,44 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var employees = await _service.GetAllEmployees();
             return Ok(employees);
         }
+
+
+        [HttpGet("dept-heads")]
+        public async Task<IActionResult> GetAllDeptHeads()
+        {
+            try
+            {
+                var heads = await _service.GetAllDeptHeads();
+                return Ok(heads);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        // GET: api/Employees/dept-heads/{deptId}
+        [HttpGet("dept-heads/by-dept/{deptId}")]
+        public async Task<IActionResult> GetDeptHeadsByDeptId(int deptId)
+        {
+            try
+            {
+                var heads = await _service.GetDeptHeadsByDeptId(deptId);
+                return Ok(heads);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpGet("inactive-employee")]
+        //[Authorize(Policy = ("Perm-Employee-View"))]
+        public async Task<IActionResult> GetInactiveEmployees()
+        {
+            var employees = await _service.GetInacitveEmployees();
+            return Ok(employees);
+        }
         [HttpPost("add-new-employee")]
         //[Authorize(Policy = ("Perm-Employee-Create"))]
         public async Task<IActionResult> AddNewEmployee(EmployeeCreateDto emp)

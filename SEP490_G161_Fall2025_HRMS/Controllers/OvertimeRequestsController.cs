@@ -25,22 +25,41 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 			_repository = repository;
 			_overtimeRecordRepository = overtimeRecordRepository;
 		}
+        [HttpGet("by-dept-head")]
+        public async Task<ActionResult<IEnumerable<OvertimeRequestResponseDto>>> GetByDeptHead(Guid currentEmpId)
+        {
+            
+            try
+            {
+                var requests = await _repository.GetRequestsByDeptHead(currentEmpId);
+                return Ok(requests);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Forbid(ex.Message);
+            }
+        }
 
-		/// <summary>
-		/// Lấy danh sách tất cả yêu cầu tăng ca
-		/// </summary>
-		[HttpGet("list-overtime-requests")]
-		[Authorize]
-		public async Task<IActionResult> GetAllOvertimeRequests()
-		{
-			var requests = await _repository.GetAllAsync();
-			return Ok(requests);
-		}
+        [HttpGet("by-parent-dept-head/{departId}")]
+        public async Task<ActionResult<IEnumerable<OvertimeRequestResponseDto>>> GetByParentDeptHead(int departId, Guid currentEmpId)
+        {
+           
+            var requests = await _repository.GetRequestsByParentDeptHead(departId, currentEmpId);
+            return Ok(requests);
+        }
 
-		/// <summary>
-		/// Gửi yêu cầu tăng ca (Nhân viên gửi)
-		/// </summary>
-		[HttpPost("add-overtime-request")]
+        [HttpGet("for-director")]
+        public async Task<ActionResult<IEnumerable<OvertimeRequestResponseDto>>> GetForDirector()
+        {
+            var requests = await _repository.GetRequestsForDirector();
+            return Ok(requests);
+        }
+
+
+        /// <summary>
+        /// Gửi yêu cầu tăng ca (Nhân viên gửi)
+        /// </summary>
+        [HttpPost("add-overtime-request")]
 		[Authorize]
 		public async Task<IActionResult> AddOvertimeRequest([FromBody] OvertimeRequestCreateDto dto)
 		{
@@ -112,19 +131,10 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 				if (request == null)
 					return NotFound(new { message = MessageProvider.GetContent("MSG48") });
 
-				// 3️⃣ Tạo record sang bảng tính công (OvertimeRecord)
-				var overtimeRecord = new OvertimeRecord
-				{
-					EmpId = request.EmpId,
-					Otdate = request.Otdate, // Lấy ngày từ request gốc
-					Hours = dto.Hours,       // Lấy giờ duyệt thực tế
-					Rate = dto.Rate,         // Lấy hệ số lương
-					Amount = dto.Hours * dto.Rate, // Tạm tính amount (nếu cần logic phức tạp hơn thì để null)
-					PayrollId = null
-				};
+				
 
 				// 4️⃣ Lưu record mới
-				await _overtimeRecordRepository.AddAsync(overtimeRecord);
+				
 
 				return Ok(new { message = "Duyệt yêu cầu thành công và đã ghi nhận công." });
 			}
@@ -139,7 +149,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 		/// </summary>
 		[HttpPost("create-manual-record")]
 		[Authorize]
-		public async Task<IActionResult> CreateManualRecord([FromBody] OvertimeRecordManualCreateDto dto)
+		public async Task<IActionResult> CreateManualRecord([FromBody] AddOvertimeRecord dto)
 		{
 			// Kiểm tra validate (vd: giờ < 0, rate < 0)
 			if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -147,15 +157,14 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 			try
 			{
 				// Tạo thẳng vào bảng Record
-				var newRecord = new OvertimeRecord
+				var newRecord = new AddOvertimeRecord
 				{
 					EmpId = dto.EmpId,
-					Otdate = dto.OtDate,
+					Otdate = dto.Otdate,
 					Hours = dto.Hours,
 					Rate = dto.Rate,
-					Amount = dto.Hours * dto.Rate, // Tạm tính
-					PayrollId = null
-				};
+                    ApproveId = dto.ApproveId
+                };
 
 				await _overtimeRecordRepository.AddAsync(newRecord);
 

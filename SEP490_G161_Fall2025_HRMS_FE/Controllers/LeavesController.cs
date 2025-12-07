@@ -51,8 +51,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 TempData["error"] = "Không xác định được nhân viên!";
                 return RedirectToAction("Login", "Account");
             }
+
             var client = GetAuthorizedClient();
-            // Lấy deptId của nhân viên từ API
             int? deptId = null;
             try
             {
@@ -66,25 +66,97 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            // Gọi API lấy danh sách đơn nghỉ dành cho manager
             List<LeaveViewModel>? leaves;
             try
             {
                 var url = $"api/leaves/by-dept-for-manager?deptId={deptId}&empId={empId}";
-                leaves = await client.GetFromJsonAsync<List<LeaveViewModel>>(url);
+                var response = await client.GetAsync(url);
+                if (response.IsSuccessStatusCode)
+                {
+                    leaves = await response.Content.ReadFromJsonAsync<List<LeaveViewModel>>();
+                    TempData["success"] = "Lấy danh sách đơn nghỉ thành công!";
+                }
+                else
+                {
+                    var apiMsg = await response.Content.ReadFromJsonAsync<ApiMessage>();
+                    TempData["error"] = apiMsg?.message ?? "Lỗi khi lấy dữ liệu từ API!";
+                    leaves = new List<LeaveViewModel>();
+                }
             }
-            catch
+            catch (Exception ex)
             {
+                TempData["error"] = "Lỗi khi gọi API: " + ex.Message;
                 leaves = new List<LeaveViewModel>();
             }
 
-            // Sắp xếp theo ngày bắt đầu giảm dần
-            var result = leaves
-                .OrderByDescending(l => l.StartDate)
-                .ToList();
-
+            var result = leaves.OrderByDescending(l => l.StartDate).ToList();
             return View(result);
         }
+
+
+        [HttpGet]
+        public async Task<IActionResult> ParentDepartment()
+        {
+            var empIdStr = User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value;
+            if (string.IsNullOrEmpty(empIdStr) || !Guid.TryParse(empIdStr, out Guid empId))
+            {
+                TempData["error"] = "Không xác định được nhân viên!";
+                return RedirectToAction("Login", "Account");
+            }
+
+            var client = GetAuthorizedClient();
+            int? deptId = null;
+            try
+            {
+                var employee = await client.GetFromJsonAsync<EmployeeDto>($"api/Employees/get-employee/{empId}");
+                if (employee != null)
+                    deptId = employee.DeptId;
+            }
+            catch
+            {
+                TempData["error"] = "Không lấy được thông tin phòng ban!";
+                return RedirectToAction("Index", "Home");
+            }
+
+            List<LeaveViewModel>? leaves;
+            try
+            {
+                var url = $"api/leaves/child-head-leaves/{deptId}";
+                var response = await client.GetAsync(url);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    leaves = await response.Content.ReadFromJsonAsync<List<LeaveViewModel>>();
+                    TempData["success"] = "Lấy danh sách đơn nghỉ thành công!";
+                }
+                else
+                {
+                    var content = await response.Content.ReadAsStringAsync();
+
+                    try
+                    {
+                        var apiMsg = System.Text.Json.JsonSerializer.Deserialize<ApiMessage>(content);
+                        TempData["error"] = apiMsg?.message ?? "Lỗi khi lấy dữ liệu từ API!";
+                    }
+                    catch
+                    {
+                        TempData["error"] = "Lỗi khi lấy dữ liệu từ API: " + content;
+                    }
+
+                    leaves = new List<LeaveViewModel>();
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["error"] = "Lỗi khi gọi API: " + ex.Message;
+                leaves = new List<LeaveViewModel>();
+            }
+
+
+            var result = leaves.OrderByDescending(l => l.StartDate).ToList();
+            return View(result);
+        }
+
 
 
         // ======================================================

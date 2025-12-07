@@ -2,16 +2,39 @@
 
 @{
     ViewData["Title"] = "Quản lý Duyệt Tăng Ca";
-    Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    Layout = "~/Views/Shared/_Layout_Employee.cshtml";
 }
 
 <div class="container-fluid py-4">
+    @* Hiển thị thông báo từ ViewBag *@
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            @ViewBag.Error
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (ViewBag.Message != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill"></i>
+            @ViewBag.Message
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="fw-bold text-primary"><i class="bi bi-check-circle-fill"></i> Quản lý Yêu Cầu Tăng Ca</h2>
 
         <button class="btn btn-success" onclick="openManualCreateModal()">
             <i class="bi bi-plus-lg"></i> Tạo công thủ công
         </button>
+        <div class="mb-3">
+            <a href="@Url.Action("OvertimesRecord", "Overtimes")" class="btn btn-primary">
+                <i class="bi bi-list-ul"></i> Danh sách bản ghi tăng ca
+            </a>
+        </div>
+
     </div>
 
     <div class="card shadow-sm border-0">
@@ -84,6 +107,50 @@
     </div>
 </div>
 
+<!-- Modal Tạo công thủ công -->
+<div class="modal fade" id="manualCreateModal" tabindex="-1" aria-labelledby="manualCreateModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="manualCreateModalLabel">Tạo công thủ công</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="manualCreateForm">
+                    <div class="mb-3">
+                        <label for="m-empid" class="form-label">Nhân viên</label>
+                        <select id="m-empid" name="empId" class="form-select" required>
+                            <option value="">Chọn nhân viên</option>
+                            @* Bind từ Model.Employees *@
+                            @foreach (var emp in ViewBag.Employees as List<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDto>)
+                            {
+                                <option value="@emp.EmpId">@emp.FullName (@emp.EmpNo)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="m-date" class="form-label">Ngày OT</label>
+                        <input type="date" id="m-date" name="otDate" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="m-hours" class="form-label">Số giờ</label>
+                        <input type="number" id="m-hours" name="hours" class="form-control" step="0.5" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="m-rate" class="form-label">Rate</label>
+                        <input type="number" id="m-rate" name="rate" class="form-control" step="0.1" value="1.5" required />
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-success" onclick="submitManualCreate()">Tạo ngay</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
@@ -147,37 +214,33 @@
         })
     }
 
-    // 3. Hàm tạo thủ công (Manual Create)
-    function openManualCreateModal() {
-        Swal.fire({
-            title: 'Tạo công thủ công (Manual)',
-            html:
-                '<input id="m-empid" class="swal2-input" placeholder="Nhập ID Nhân viên (Guid)">' +
-                '<input id="m-date" type="date" class="swal2-input">' +
-                '<input id="m-hours" type="number" class="swal2-input" placeholder="Số giờ">' +
-                '<input id="m-rate" type="number" class="swal2-input" value="1.5" placeholder="Rate">',
-            showCancelButton: true,
-            confirmButtonText: 'Tạo ngay',
-            preConfirm: () => {
-                return {
-                    empId: document.getElementById('m-empid').value,
-                    otDate: document.getElementById('m-date').value,
-                    hours: document.getElementById('m-hours').value,
-                    rate: document.getElementById('m-rate').value
-                }
-            }
-        }).then((result) => {
-            if (result.isConfirmed) {
-                 $.post('/Overtimes/CreateManualRecord', result.value, function(res) {
-                    if(res.success) {
-                        Swal.fire('Thành công', res.message, 'success');
-                    } else {
-                        Swal.fire('Lỗi', res.message, 'error');
-                    }
-                });
-            }
-        })
+        function openManualCreateModal() {
+        var modal = new bootstrap.Modal(document.getElementById('manualCreateModal'));
+        modal.show();
     }
+    function submitManualCreate() {
+        var form = document.getElementById('manualCreateForm');
+        var formData = {
+            empId: form.empId.value,
+            otDate: form.otDate.value,
+            hours: form.hours.value,
+            rate: form.rate.value
+        };
+
+        if (!formData.empId || !formData.otDate || !formData.hours || !formData.rate) {
+            Swal.fire('Lỗi', 'Vui lòng điền đầy đủ thông tin', 'error');
+            return;
+        }
+
+        $.post('/Overtimes/CreateManualRecord', formData, function(res) {
+            if(res.success) {
+                Swal.fire('Thành công', res.message, 'success').then(() => location.reload());
+            } else {
+                Swal.fire('Lỗi', res.message, 'error');
+            }
+        });
+    }
+
 
         const tableBody = document.querySelector('table tbody');
     const allRows = Array.from(tableBody.querySelectorAll('tr'));

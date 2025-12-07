@@ -33,6 +33,7 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
     {
         public int RequestId { get; set; }
 
+
         public Guid ApproverId { get; set; }
 
         // Có thể dùng cho tracking khi reject (optional)

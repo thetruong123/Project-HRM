@@ -9,5 +9,9 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
         Task<bool> Exist(string username);
         Task SetRole(int userId, int roleId);
         Task<User>? GetUserById(int? userId);
+
+        Task<IEnumerable<User>> GetUsers(string? status = null);
+
+        Task<User?> DisableUserById(int userId);
     }
 }

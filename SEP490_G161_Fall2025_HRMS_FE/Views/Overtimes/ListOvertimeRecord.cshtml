@@ -1,0 +1,355 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.OvertimeRecordDto>
+
+@{
+    ViewData["Title"] = "Quản lý tăng ca";
+    Layout = "_Layout_Employee";
+}
+
+<style>
+    /* Custom CSS để làm đẹp giao diện */
+    .card-custom {
+        border: none;
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.05);
+        border-radius: 12px;
+    }
+
+    .card-header-custom {
+        background-color: #fff;
+        border-bottom: 1px solid #f0f0f0;
+        padding: 1.5rem;
+        border-radius: 12px 12px 0 0;
+    }
+
+    .table thead th {
+        background-color: #f8f9fa;
+        color: #6c757d;
+        font-weight: 600;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        border-bottom: 2px solid #e9ecef;
+        vertical-align: middle;
+    }
+
+    .table tbody td {
+        vertical-align: middle;
+        font-size: 0.95rem;
+        color: #333;
+    }
+
+    .text-amount {
+        font-weight: bold;
+        color: #198754; /* Màu xanh lá cho tiền */
+    }
+
+    .status-badge {
+        font-size: 0.8rem;
+        padding: 0.4em 0.8em;
+        border-radius: 20px;
+    }
+
+    .filter-icon {
+        position: absolute;
+        right: 15px;
+        top: 10px;
+        color: #adb5bd;
+    }
+
+    .empty-state {
+        padding: 40px;
+        text-align: center;
+        color: #adb5bd;
+    }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            display: block;
+        }
+</style>
+
+<div class="container-fluid py-4">
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @ViewBag.Error
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="card card-custom">
+        <div class="card-header-custom">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="mb-0 fw-bold text-primary"><i class="bi bi-clock-history me-2"></i>Danh sách tăng ca</h4>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-3 position-relative">
+                    <label class="form-label small text-muted">Tìm kiếm nhân viên</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
+                        <input type="text" id="searchEmpNo" class="form-control border-start-0 bg-light" placeholder="Nhập mã nhân viên...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">Ngày làm việc</label>
+                    <input type="date" id="filterDate" class="form-control">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">Phòng ban</label>
+                    <select id="filterDept" class="form-select">
+                        <option value="">-- Tất cả phòng ban --</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button id="btnFilter" class="btn btn-primary w-100">
+                        <i class="bi bi-funnel-fill me-1"></i> Lọc dữ liệu
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="otTable">
+                    <thead>
+                        <tr>
+                            <th class="text-center" width="50">#</th>
+                            <th>Thông tin nhân viên</th>
+                            <th>Phòng ban</th>
+                            <th>Ngày OT</th>
+                            <th class="text-center">Giờ</th>
+                            <th class="text-end">Rate</th>
+                            <th class="text-end">Thành tiền</th>
+                            <th>Người duyệt</th>
+                            <th>Ngày cập nhật</th>
+                            <th class="text-center" width="120">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="10">
+                                    <div class="empty-state">
+                                        <i class="bi bi-inbox"></i>
+                                        <p>Không tìm thấy dữ liệu tăng ca nào.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            int index = 1;
+                            foreach (var item in Model)
+                            {
+                                <tr data-empno="@item.EmpNo" data-dept="@item.DeptName" data-otdate="@item.Otdate?.ToString("yyyy-MM-dd")" data-recordid="@item.RecordId" data-payroll="@item.PayrollId">
+                                    <td class="text-center text-muted">@index</td>
+                                    <td>
+                                        <div class="fw-bold">@item.FullName</div>
+                                        <div class="small text-muted">@item.EmpNo</div>
+                                    </td>
+                                    <td><span class="badge bg-light text-dark border">@item.DeptName</span></td>
+                                    <td>@item.Otdate?.ToString("dd/MM/yyyy")</td>
+                                    <td class="text-center"><span class="badge bg-info text-dark">@item.Hours h</span></td>
+                                    <td class="text-end rate">@item.Rate</td>
+                                    <td class="text-end amount text-amount">@item.Amount?.ToString("N0")</td>
+                                    <td>
+                                        <div class="small">Tạo: @item.ApproveName</div>
+                                        <div class="small text-muted">Sửa: @(item.UpdateName ?? "-")</div>
+                                    </td>
+                                    <td class="small text-muted">@item.UpdatedAt?.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td class="text-center">
+                                        @if (item.PayrollId == null)
+                                        {
+                                            <button class="btn btn-sm btn-outline-primary btn-edit" title="Chỉnh sửa">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </button>
+                                            <div class="action-buttons d-none">
+                                                <button class="btn btn-sm btn-success btn-save" title="Lưu">
+                                                    <i class="bi bi-check-lg"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-danger btn-cancel" title="Hủy">
+                                                    <i class="bi bi-x-lg"></i>
+                                                </button>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success"><i class="bi bi-lock-fill"></i> Đã chốt lương</span>
+                                        }
+                                    </td>
+                                </tr>
+                                index++;
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="reasonModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold"><i class="bi bi-chat-left-text me-2"></i>Lý do thay đổi</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label text-muted">Vui lòng nhập lý do chỉnh sửa:</label>
+                    <textarea id="changeReason" class="form-control" rows="4" placeholder="Ví dụ: Sai hệ số lương, điều chỉnh giờ..."></textarea>
+                </div>
+                <div class="alert alert-warning small mb-0">
+                    <i class="bi bi-info-circle me-1"></i> Hành động này sẽ được lưu lại lịch sử chỉnh sửa.
+                </div>
+            </div>
+            <div class="modal-footer border-top-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" id="confirmSave" class="btn btn-primary px-4">Xác nhận lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            let currentRow;
+            const currentEmpId = '@(User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value ?? "")';
+            const jwtToken = sessionStorage.getItem('JwtToken');
+
+            // 🔹 Lấy danh sách phòng ban
+            $.ajax({
+                url: 'https://localhost:7193/api/Departments/list-department',
+                type: 'GET',
+                headers: { 'Authorization': 'Bearer ' + jwtToken },
+                success: function(data) {
+                    if(data && data.length > 0){
+                        data.forEach(function(dept) {
+                            $('#filterDept').append(`<option value="${dept.name}">${dept.name}</option>`);
+                        });
+                    }
+                },
+                error: function(err) { console.error("Error loading depts", err); }
+            });
+
+            // 🔹 Filter Logic
+            $('#btnFilter').click(function() {
+                const empNo = $('#searchEmpNo').val().toLowerCase();
+                const date = $('#filterDate').val();
+                const dept = $('#filterDept').val().toLowerCase();
+
+                $('#otTable tbody tr').each(function() {
+                    const tr = $(this);
+                    // Bỏ qua row empty state nếu có
+                    if(tr.find('td').length === 1) return;
+
+                    const trEmpNo = String(tr.data('empno')).toLowerCase();
+                    const trDept = String(tr.data('dept')).toLowerCase();
+                    const trDate = tr.data('otdate');
+
+                    const show = (empNo === "" || trEmpNo.includes(empNo)) &&
+                                 (dept === "" || trDept.includes(dept)) &&
+                                 (date === "" || trDate === date);
+                    tr.toggle(show);
+                });
+            });
+
+            // 🔹 Edit UI Logic
+            $(document).on('click', '.btn-edit', function() {
+                currentRow = $(this).closest('tr');
+                const rateTd = currentRow.find('.rate');
+                const amountTd = currentRow.find('.amount');
+
+                // Lưu giá trị cũ
+                currentRow.data('oldRate', rateTd.text());
+                currentRow.data('oldAmount', amountTd.text().replace(/,/g, '')); // Remove format dấu phẩy nếu có
+
+                // Chuyển sang input
+                rateTd.html(`<input type="number" class="form-control form-control-sm text-end input-rate" value="${currentRow.data('oldRate')}" step="0.01">`);
+                amountTd.html(`<input type="number" class="form-control form-control-sm text-end input-amount" value="${currentRow.data('oldAmount')}" step="0.01">`);
+
+                // Toggle nút
+                $(this).addClass('d-none');
+                currentRow.find('.action-buttons').removeClass('d-none').addClass('d-inline-flex gap-1');
+            });
+
+            // 🔹 Cancel Edit
+            $(document).on('click', '.btn-cancel', function() {
+                const tr = $(this).closest('tr');
+                const oldRate = tr.data('oldRate');
+                // Format lại tiền tệ khi cancel (tuỳ chọn)
+                const oldAmount = parseFloat(tr.data('oldAmount')).toLocaleString('en-US');
+
+                tr.find('.rate').text(oldRate);
+                tr.find('.amount').text(oldAmount);
+
+                tr.find('.action-buttons').addClass('d-none').removeClass('d-inline-flex');
+                tr.find('.btn-edit').removeClass('d-none');
+            });
+
+            // 🔹 Pre-Save (Open Modal)
+            $(document).on('click', '.btn-save', function() {
+                currentRow = $(this).closest('tr');
+                $('#changeReason').val('');
+                $('#reasonModal').modal('show');
+            });
+
+            // 🔹 Confirm Save API
+            $('#confirmSave').click(async function() {
+                const btnConfirm = $(this);
+                btnConfirm.prop('disabled', true).text('Đang lưu...');
+
+                const recordId = currentRow.data('recordid');
+                const rate = parseFloat(currentRow.find('.input-rate').val());
+                const amount = parseFloat(currentRow.find('.input-amount').val());
+                const reason = $('#changeReason').val().trim();
+
+                if(!reason) {
+                    alert('Vui lòng nhập lý do thay đổi.');
+                    btnConfirm.prop('disabled', false).text('Xác nhận lưu');
+                    return;
+                }
+
+                try {
+                    const res = await fetch('https://localhost:7193/api/OvertimeRecord/update-rate-amount/', {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': 'Bearer ' + jwtToken
+                        },
+                        body: JSON.stringify({
+                            recordId: recordId,
+                            rate: rate,
+                            amount: amount,
+                            reason: reason,
+                            updatedBy: currentEmpId
+                        })
+                    });
+
+                    if(res.ok) {
+                        // Update UI sau khi thành công
+                        currentRow.find('.rate').text(rate.toFixed(2));
+                        currentRow.find('.amount').text(amount.toLocaleString('en-US')); // Format lại tiền
+
+                        currentRow.find('.action-buttons').addClass('d-none').removeClass('d-inline-flex');
+                        currentRow.find('.btn-edit').removeClass('d-none');
+
+                        $('#reasonModal').modal('hide');
+                        alert('Cập nhật thành công!');
+                    } else {
+                        const errText = await res.text();
+                        alert('Lỗi cập nhật: ' + errText);
+                    }
+                } catch(err) {
+                    alert('Lỗi kết nối: ' + err);
+                } finally {
+                    btnConfirm.prop('disabled', false).text('Xác nhận lưu');
+                }
+            });
+        });
+    </script>
+}

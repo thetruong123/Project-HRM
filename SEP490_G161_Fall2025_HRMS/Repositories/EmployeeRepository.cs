@@ -100,14 +100,70 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
         public async Task<List<Employee?>> GetEmployeeByDeptId(int depId)
         {
-            return await _context.Employees.Where(e => e.DeptId == depId).ToListAsync();
+            return await _context.Employees.Where(e => e.DeptId == depId && e.Status == "Active").ToListAsync();
 
         }
+
+        public async Task<List<EmployeeDetailsDto>> GetAllDeptHeads()
+        {
+            var deptHeads = await _context.Departments
+                .Where(d => d.HeadEmpId != null) // chỉ lấy những phòng có trưởng
+                .Include(d => d.HeadEmp)
+                .Select(d => new EmployeeDetailsDto
+                {
+                    EmpId = d.HeadEmp.EmpId,
+                    FirstName = d.HeadEmp.FirstName,
+                    Dob = d.HeadEmp.Dob,
+                    HireDate = d.HeadEmp.HireDate,
+                    LastName = d.HeadEmp.LastName,
+                    EmpNo = d.HeadEmp.EmpNo,
+                    DeptId = d.DeptId,
+                    DepartmentName = d.Name
+                })
+                .ToListAsync();
+
+            return deptHeads;
+        }
+
+        public async Task<List<EmployeeDetailsDto>> GetDeptHeadsByDeptId(int deptId)
+        {
+            // Lấy tất cả phòng con của deptId
+            var childDepts = await _context.Departments
+                .Where(d => d.ParentId == deptId && d.HeadEmpId != null)
+                .Include(d => d.HeadEmp)
+                .ToListAsync();
+
+            var deptHeads = childDepts
+                .Select(d => new EmployeeDetailsDto
+                {
+                    EmpId = d.HeadEmp.EmpId,
+                    FirstName = d.HeadEmp.FirstName,
+                    Dob = d.HeadEmp.Dob,
+                    HireDate = d.HeadEmp.HireDate,
+                    LastName = d.HeadEmp.LastName,
+                    EmpNo = d.HeadEmp.EmpNo,
+                    DeptId = d.DeptId,
+                    DepartmentName = d.Name
+                })
+                .ToList();
+
+            return deptHeads;
+        }
+
         public async Task<List<Employee>> GetAllEmployees()
         {
             return await _context.Employees
-                                 .Where(e => e.Status == "Active")
-                                 .ToListAsync();
+                .Where(e => e.Status == "Active" &&
+                            !e.User.Roles.Any(r => r.RoleId == 1))
+                .ToListAsync();
+        }
+
+        public async Task<List<Employee>> GetInacitveEmployees()
+        {
+            return await _context.Employees
+                .Where(e => e.Status == "Inactive" &&
+                            !e.User.Roles.Any(r => r.RoleId == 1))
+                .ToListAsync();
         }
 
         public async Task AddNewEmp(Employee emp)
@@ -297,7 +353,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
         public async Task UpdateEmp(Guid empId, Employee emp)
         {
-            var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId == empId);
+            var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId == empId && e.Status == "Active");
             if (existingEmp == null)
                 throw new Exception(MessageProvider.GetContent("MSG18", empId));
 
@@ -356,14 +412,23 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         }
         public async Task<Employee?> DisableEmp(Guid empId)
         {
-            var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(empId));
+            // Lấy Employee
+            var existingEmp = await _context.Employees
+                .FirstOrDefaultAsync(e => e.EmpId == empId);
+
             if (existingEmp == null)
                 throw new Exception(MessageProvider.GetContent("MSG18", empId));
+
+            // Disable Employee
             existingEmp.Status = "Inactive";
             _context.Employees.Update(existingEmp);
+
+            
+
             await _context.SaveChangesAsync();
             return existingEmp;
         }
+
         public async Task<Employee?> EnableEmp(Guid empId)
         {
             var existingEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId.Equals(empId));
@@ -513,6 +578,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 LastName = emp.LastName,
                 Dob = emp.Dob,
                 DeptId = emp.DeptId,
+                Status = emp.Status,
                 DeptName = emp.Dept?.Name,
                 Email = emp.User?.Email,
                 Gender = emp.Gender,

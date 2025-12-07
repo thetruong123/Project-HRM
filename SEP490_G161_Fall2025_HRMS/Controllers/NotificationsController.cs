@@ -100,5 +100,12 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             return NoContent();
         }
 
+        [HttpGet("BySender/{senderId}")]
+        public async Task<IActionResult> GetBySender(Guid senderId)
+        {
+            var list = await _repo.GetBySenderIdAsync(senderId);
+            return Ok(list);
+        }
+
     }
 }

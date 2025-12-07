@@ -16,8 +16,8 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
     {
         private readonly HrmContext _context;
         private readonly Cloudinary _cloudinary;
-
-        public EmployeeCertificationRawRepository(HrmContext context, IOptions<CloudinarySettings> config)
+        private readonly EmailHelper _emailHelper;
+        public EmployeeCertificationRawRepository(HrmContext context, IOptions<CloudinarySettings> config, EmailHelper emailHelper)
         {
             _context = context;
 
@@ -27,6 +27,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 config.Value.API_Secret
             );
             _cloudinary = new Cloudinary(acc);
+            _emailHelper = emailHelper;
         }
 
         // ============================ CREATE REQUEST ============================
@@ -96,6 +97,36 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
             _context.EmployeeCertificationRaws.Add(raw);
             await _context.SaveChangesAsync();
+            // Sau khi lưu request thành công → gửi email
+            try
+            {
+                var emails = await GetNotificationEmailsAsync();
+                if (emails.Any())
+                {
+                    string subject = $"Yêu cầu {action} chứng chỉ mới từ {emp.FirstName} {emp.LastName}";
+                    string body =
+            $@"Nhân viên: {emp.FirstName} {emp.LastName}
+Mã NV: {emp.EmpNo}
+
+Đã gửi yêu cầu: {action}
+Tên chứng chỉ: {certificationName}
+Tổ chức cấp: {issuingOrganization}
+Ngày cấp: {issueDate}
+
+Vui lòng vào hệ thống HRMS để phê duyệt.";
+
+                    foreach (var toEmail in emails)
+                    {
+                        await _emailHelper.SendEmailAsync(toEmail, subject, body);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log nếu cần, nhưng KHÔNG throw để không làm hỏng flow tạo request
+                Console.WriteLine("Email error: " + ex.Message);
+            }
+
 
             // Giả sử bạn có 1 method lấy message theo code
             string message = action == "Delete"
@@ -206,7 +237,10 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         // ============================ REVIEW REQUEST ============================
         public async Task<bool> ReviewAsync(int rawId, string status, string? comment, Guid reviewerId)
         {
-            var raw = await _context.EmployeeCertificationRaws.FirstOrDefaultAsync(x => x.Id == rawId);
+            var raw = await _context.EmployeeCertificationRaws
+                .Include(x => x.Emp)
+                .FirstOrDefaultAsync(x => x.Id == rawId);
+
             if (raw == null) return false;
 
             raw.ReviewerId = reviewerId;
@@ -215,6 +249,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             raw.UpdatedAt = DateTime.Now;
             raw.IsLocked = true;
 
+            // ============================ APPLY ACTION ============================
             if (status == "Approved")
             {
                 if (raw.Action == "Create")
@@ -255,8 +290,44 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             }
 
             await _context.SaveChangesAsync();
+
+            // ============================ SEND EMAIL ============================
+            try
+            {
+                var emp = raw.Emp;
+                if (emp?.Email != null)
+                {
+                    string subject = "";
+
+                    if (status == "Approved")
+                        subject = $"Yêu cầu {raw.Action} chứng chỉ của bạn đã được phê duyệt";
+                    else
+                        subject = $"Yêu cầu {raw.Action} chứng chỉ của bạn đã bị từ chối";
+
+                    string body =
+        $@"Xin chào {emp.FirstName} {emp.LastName},
+
+Yêu cầu: {raw.Action}
+Tên chứng chỉ: {raw.CertificationName}
+Ngày tạo yêu cầu: {raw.CreatedAt:dd/MM/yyyy}
+
+Trạng thái: {status}
+Ghi chú: {(string.IsNullOrWhiteSpace(comment) ? "Không có" : comment)}
+
+Vui lòng truy cập HRMS để xem chi tiết.";
+
+                    await _emailHelper.SendEmailAsync(emp.Email, subject, body);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Send email after review error: " + ex.Message);
+                // không throw lỗi để tránh làm hỏng flow
+            }
+
             return true;
         }
+
 
 
         // ============================ LIST RAW BY EMPLOYEE ============================
@@ -328,30 +399,21 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             };
         }
 
-
-        private EmployeeCertificationRawDto MapToDto(EmployeeCertificationRaw cert)
+        private async Task<List<string>> GetNotificationEmailsAsync()
         {
-            return new EmployeeCertificationRawDto
-            {
-                Id = cert.Id,
-                EmpId = cert.EmpId,
-               ReviewerId = cert.ReviewerId,
+            var allowedRoles = new List<int> { 1 }; // Admin, Manager
 
-                CertificationName = cert.CertificationName,
-                Type = cert.Type,
-                IssuingOrganization = cert.IssuingOrganization,
-                IssueDate = cert.IssueDate,
-                ExpirationDate = cert.ExpirationDate,
-                Description = cert.Description,
-                CredentialUrl = cert.CredentialUrl,
-                Action = cert.Action,
-                CreatedAt = cert.CreatedAt,
-                UpdatedAt = cert.UpdatedAt,
-                Status = cert.Status ,
-                ReviewComment = cert.ReviewComment,
-                IsLocked = cert.IsLocked,
-                TargetCertificationId = cert.TargetCertificationId
-            };
+            var emails = await _context.Employees
+                .Where(emp => emp.Status == "Active"
+                              && emp.Email != null
+                              && emp.User != null
+                              && emp.User.Roles.Any(r => allowedRoles.Contains(r.RoleId)))
+                .Select(emp => emp.Email)
+                .Distinct()
+                .ToListAsync();
+
+            return emails;
         }
+       
     }
 }

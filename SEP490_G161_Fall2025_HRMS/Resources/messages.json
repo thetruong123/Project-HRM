@@ -584,6 +584,18 @@
     {
       "Code": "MSG145",
       "Content": "Không tìm thấy yêu cầu nghỉ phép."
+    },
+    {
+      "Code": "MSG146",
+      "Content": "Không được duyệt OT cho chính mình. Vui lòng để cấp trên duyệt."
+    },
+    {
+      "Code": "MSG147",
+      "Content": "Bạn không phải trưởng phòng hoặc không phụ trách phòng nào."
+    },
+    {
+      "Code": "MSG148",
+      "Content": "Bản ghi OT đã được tính lương, không thể sửa."
     }
   ]
 }

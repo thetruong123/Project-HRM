@@ -13,7 +13,10 @@
 		public decimal? Days { get; set; }
 		public string Reason { get; set; }
 		public string Status { get; set; }
-	}
+
+		public string? ApproverName { get; set; }
+
+    }
     public class LeaveCreateViewModel
     {
         public Guid EmpId { get; set; }

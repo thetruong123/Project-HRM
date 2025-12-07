@@ -7,7 +7,9 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
 	public interface ILeaveRepository
 	{
        Task<IEnumerable<LeaveDto>> GetByDepartForManager(int? deptId, Guid? empId);
-        
+        Task<IEnumerable<LeaveDto>> GetLeavesOfParentDeptAndChildHeads(int parentDeptId);
+
+
         Task<IEnumerable<LeaveDto>> GetForDirector();
 
         Task<LeaveDto?> GetByIdAsync(int id);
