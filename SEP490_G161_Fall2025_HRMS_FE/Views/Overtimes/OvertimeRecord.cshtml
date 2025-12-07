@@ -1,0 +1,79 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.OvertimeRecordDto>
+
+@using System.Security.Claims
+@{
+    var roles = User.Claims.Where(c => c.Type == ClaimTypes.Role).Select(c => c.Value).ToList();
+    if (roles.Contains("Employee")) { Layout = "~/Views/Shared/_Layout_Employee.cshtml"; }
+    else if (roles.Contains("Admin")) { Layout = "~/Views/Shared/_Layout_Admin.cshtml"; }
+    else { Layout = "~/Views/Shared/_Layout_Employee.cshtml"; }
+
+    ViewData["Title"] = "Chi tiết bản ghi đã duyệt ";
+}
+
+<h2>@ViewData["Title"]</h2>
+
+<div class="mb-3 d-flex gap-2">
+    <input type="text" id="searchName" class="form-control" placeholder="Tìm theo tên nhân viên">
+    <input type="date" id="startDate" class="form-control">
+    <input type="date" id="endDate" class="form-control">
+    <button id="clearFilters" class="btn btn-secondary">Xóa lọc</button>
+</div>
+
+<table class="table table-hover">
+    <thead>
+        <tr>
+            <th>Nhân viên</th>
+            <th>Mã NV</th>
+            <th>Phòng ban</th>
+            <th>Ngày OT</th>
+            <th>Giờ</th>
+            <th>Rate</th>
+            <th>Amount</th>
+            <th>Người duyệt</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var r in Model)
+        {
+            <tr>
+                <td>@r.FullName</td>
+                <td>@r.EmpNo</td>
+                <td>@r.DeptName</td>
+                <td>@r.Otdate?.ToString("dd/MM/yyyy")</td>
+                <td>@r.Hours</td>
+                <td>@r.Rate</td>
+                <td>@r.Amount</td>
+                <td>@r.ApproveName</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<script>
+    const rows = Array.from(document.querySelectorAll('table tbody tr'));
+
+    document.getElementById('searchName').addEventListener('input', filterTable);
+    document.getElementById('startDate').addEventListener('change', filterTable);
+    document.getElementById('endDate').addEventListener('change', filterTable);
+    document.getElementById('clearFilters').addEventListener('click', () => {
+        document.getElementById('searchName').value = '';
+        document.getElementById('startDate').value = '';
+        document.getElementById('endDate').value = '';
+        filterTable();
+    });
+
+    function filterTable() {
+        const search = document.getElementById('searchName').value.toLowerCase();
+        const start = document.getElementById('startDate').value;
+        const end = document.getElementById('endDate').value;
+
+        rows.forEach(row => {
+            const name = row.children[0].textContent.toLowerCase();
+            const otDate = row.children[3].textContent.split('/').reverse().join('-'); // dd/MM/yyyy → yyyy-MM-dd
+            const matchName = !search || name.includes(search);
+            const matchStart = !start || otDate >= start;
+            const matchEnd = !end || otDate <= end;
+            row.style.display = matchName && matchStart && matchEnd ? '' : 'none';
+        });
+    }
+</script>

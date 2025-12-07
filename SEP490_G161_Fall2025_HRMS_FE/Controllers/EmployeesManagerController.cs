@@ -83,6 +83,53 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         }
 
         [HttpGet]
+        public async Task<IActionResult> InactiveEmployee()
+        {
+            var client = GetAuthorizedClient();
+            List<DepartmentViewModel> allDepartments = new();
+            List<EmployeeDto> employees = new();
+
+            try
+            {
+                var deptResponse = await client.GetAsync("api/departments/list-department?choice=1");
+                if (deptResponse.StatusCode == System.Net.HttpStatusCode.Forbidden ||
+                    deptResponse.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                    return RedirectToAction("AccessDenied", "Auth");
+
+                if (deptResponse.IsSuccessStatusCode)
+                {
+                    var deptJson = await deptResponse.Content.ReadAsStringAsync();
+                    allDepartments = JsonSerializer.Deserialize<List<DepartmentViewModel>>(deptJson,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<DepartmentViewModel>();
+
+                    ViewBag.ParentDepartments = allDepartments;
+                }
+
+                var empResponse = await client.GetAsync("api/Employees/inactive-employee");
+                if (empResponse.IsSuccessStatusCode)
+                {
+                    var empJson = await empResponse.Content.ReadAsStringAsync();
+                    employees = JsonSerializer.Deserialize<List<EmployeeDto>>(empJson,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<EmployeeDto>();
+                }
+
+                // Gán tên phòng ban
+                foreach (var emp in employees)
+                {
+                    emp.DepartmentName = emp.DeptId != 0
+                        ? allDepartments.FirstOrDefault(d => d.DeptID == emp.DeptId)?.Name ?? "Không có"
+                        : "Không có";
+                }
+            }
+            catch
+            {
+                ViewBag.Error = "Không thể tải dữ liệu từ server.";
+            }
+
+            return View(employees);
+        }
+
+        [HttpGet]
         public IActionResult AddEmployees()
         {
             TempData.Remove("Message");
@@ -282,6 +329,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 PhoneNumber = apiEmp.PhoneNumber,
                 Address = apiEmp.Address,
                 PhotoUrl = apiEmp.PhotoUrl,
+                Status = apiEmp.Status,
                 Deptname = apiEmp.DeptId != null
                             ? allDepartments.FirstOrDefault(d => d.DeptID == apiEmp.DeptId)?.Name ?? "Chưa có"
                             : "Chưa có",
@@ -295,6 +343,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 Major = apiEmp.Major,
                 Email = apiEmp.Email,
                 TrainingType = apiEmp.TrainingType
+               
             };
 
             ViewBag.AllDepartments = allDepartments;

@@ -8,6 +8,7 @@ using Microsoft.OpenApi.Models;
 using SEP490_G161_Fall2025_HRMS.AI;
 using SEP490_G161_Fall2025_HRMS.Authorization;
 using SEP490_G161_Fall2025_HRMS.Dtos;
+using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.IServices;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Services;
@@ -75,6 +76,9 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddScoped<INotificationsRepository, NotificationsRepository>();
             builder.Services.AddHostedService<NotificationBackgroundService>();
             builder.Services.AddHostedService<ResetLeaveDaysBackgroundService>();
+            builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
+            builder.Services.AddScoped<EmailHelper>();
+
 
 
 

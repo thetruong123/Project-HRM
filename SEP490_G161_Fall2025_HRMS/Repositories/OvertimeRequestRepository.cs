@@ -3,6 +3,7 @@ using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Models;
+using System.Linq;
 
 namespace SEP490_G161_Fall2025_HRMS.Repositories
 {
@@ -14,28 +15,98 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         {
             _context = context;
         }
-        public async Task<IEnumerable<OvertimeRequestResponseDto>> GetAllAsync()
+        public async Task<IEnumerable<OvertimeRequestResponseDto>> GetRequestsByDeptHead(Guid currentEmpId)
         {
+            var dept = await _context.Departments
+                .FirstOrDefaultAsync(d => d.HeadEmpId == currentEmpId);
+
+            if (dept == null)
+                throw new UnauthorizedAccessException(MessageProvider.GetContent("MSG147"));
+
             return await _context.OvertimeRequests
-                .OrderByDescending(o => o.RequestDate)
-                .Select(o => new OvertimeRequestResponseDto
+                .Where(r => r.Emp.DeptId == dept.DeptId && r.EmpId != currentEmpId)
+                .OrderByDescending(r => r.RequestDate)
+                .Select(r => new OvertimeRequestResponseDto
                 {
-                    Otid = o.Otid,
-
-                    // Ghép tên có khoảng trắng – dùng null-check an toàn
-                    EmployeeName =
-                        (o.Emp.LastName ?? "")
-                        + " "
-                        + (o.Emp.FirstName ?? ""),
-
-                    RequestDate = o.RequestDate,
-                    Otdate = o.Otdate,
-                    Reason = o.Reason,
-                    Status = o.Status,
-                    EmployeeNo = o.Emp.EmpNo
+                    Otid = r.Otid,
+                    EmployeeName = (r.Emp.LastName ?? "") + " " + (r.Emp.FirstName ?? ""),
+                    EmployeeNo = r.Emp.EmpNo,
+                    RequestDate = r.RequestDate,
+                    Otdate = r.Otdate,
+                    Reason = r.Reason,
+                    Status = r.Status,
+                  
+                    ApproverName = r.Approver != null
+                        ? (r.Approver.LastName ?? "") + " " + (r.Approver.FirstName ?? "")
+                        : null,
+                    RejectReason = r.RejectReason
                 })
                 .ToListAsync();
         }
+
+        public async Task<IEnumerable<OvertimeRequestResponseDto>> GetRequestsByParentDeptHead(int parentDeptId, Guid currentEmpId)
+        {
+            // Lấy các phòng con của trưởng phòng cha
+            var childDepts = await _context.Departments
+                .Where(d => d.ParentId == parentDeptId)
+                .Select(d => new { d.DeptId, d.HeadEmpId })
+                .ToListAsync();
+
+            var childDeptIds = childDepts.Select(d => d.DeptId).ToList();
+            var childHeadIds = childDepts.Select(d => d.HeadEmpId).ToList();
+
+            // Lấy request của các trưởng phòng con
+            return await _context.OvertimeRequests
+                .Where(r => childDeptIds.Contains(r.Emp.DeptId.Value)
+                            && childHeadIds.Contains(r.Emp.EmpId)) // chỉ lấy trưởng phòng
+                .OrderByDescending(r => r.RequestDate)
+                .Select(r => new OvertimeRequestResponseDto
+                {
+                    Otid = r.Otid,
+                    EmployeeName = (r.Emp.LastName ?? "") + " " + (r.Emp.FirstName ?? ""),
+                    EmployeeNo = r.Emp.EmpNo,
+                    RequestDate = r.RequestDate,
+                    Otdate = r.Otdate,
+                    Reason = r.Reason,
+                    ApproverName = r.Approver != null
+                        ? (r.Approver.LastName ?? "") + " " + (r.Approver.FirstName ?? "")
+                        : null,
+                    Status = r.Status
+                })
+                .ToListAsync();
+        }
+
+
+
+        public async Task<IEnumerable<OvertimeRequestResponseDto>> GetRequestsForDirector()
+        {
+            // 1. Lấy danh sách EmpId của tất cả trưởng phòng từ Department
+            var headEmpIds = await _context.Departments
+                .Where(d => d.HeadEmpId.HasValue)   // chỉ lấy các phòng có trưởng phòng
+                .Select(d => d.HeadEmpId.Value)     // lấy giá trị Guid
+                .ToListAsync();
+
+            // 2. Lấy request của những trưởng phòng này
+            return await _context.OvertimeRequests
+                .Where(r => headEmpIds.Contains(r.EmpId.Value))   // lọc theo danh sách trưởng phòng
+                .OrderByDescending(r => r.RequestDate)
+                .Select(r => new OvertimeRequestResponseDto
+                {
+                    Otid = r.Otid,
+                    EmployeeName = (r.Emp.LastName ?? "") + " " + (r.Emp.FirstName ?? ""),
+                    EmployeeNo = r.Emp.EmpNo,
+                    RequestDate = r.RequestDate,
+                    Otdate = r.Otdate,
+                    Reason = r.Reason,
+                    ApproverName = r.Approver != null
+                        ? (r.Approver.LastName ?? "") + " " + (r.Approver.FirstName ?? "")
+                        : null,
+                    Status = r.Status
+                })
+                .ToListAsync();
+        }
+
+
 
         public async Task<IEnumerable<OvertimeRequestResponseDto>> GetPendingAsync()
         {
@@ -175,8 +246,19 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             request.ApproverId = dto.ApproverId;
             request.ApprovedAt = DateTime.Now;
             request.RejectReason = null;
-
+            // 3️⃣ Tạo record sang bảng tính công (OvertimeRecord)
+            var overtimeRecord = new OvertimeRecord
+            {
+                EmpId = request.EmpId,
+                Otdate = request.Otdate, // Lấy ngày từ request gốc
+                Hours = dto.Hours,       // Lấy giờ duyệt thực tế
+                Rate = dto.Rate,         // Lấy hệ số lương
+                Amount = null, // Tạm tính amount (nếu cần logic phức tạp hơn thì để null)
+                PayrollId = null,
+                ApproveId = dto.ApproverId
+            };
             _context.OvertimeRequests.Update(request);
+            _context.OvertimeRecords.Add(overtimeRecord);
             await _context.SaveChangesAsync();
         }
 

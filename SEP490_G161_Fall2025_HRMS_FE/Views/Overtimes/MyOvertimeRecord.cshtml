@@ -1,0 +1,54 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.OvertimeRecordDto>
+
+@{
+    ViewData["Title"] = "My Overtime Records";
+    Layout = "_Layout_Employee";
+}
+
+<div class="card card-ghost p-3">
+    <div class="fw-semibold mb-2">Danh sách tăng ca của tôi</div>
+
+    @if (!string.IsNullOrEmpty(ViewBag.Error))
+    {
+        <div class="alert alert-danger">@ViewBag.Error</div>
+    }
+
+    <div class="table-wrap">
+        <input type="text" id="qsearch" class="form-control form-control-sm mb-2 w-auto" placeholder="Tìm nhanh...">
+        <table class="table table-sm align-middle" id="tableMyOT">
+            <thead class="table-light">
+                <tr>
+                    <th>Ngày OT</th>
+                    <th>Số giờ</th>
+                    <th>Hệ số</th>
+                    <th>Tổng tiền</th>
+                    <th>Người duyệt </th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td>@r.Otdate?.ToString("dd/MM/yyyy")</td>
+                        <td>@r.Hours</td>
+                        <td>@r.Rate</td>
+                        <td>@r.Amount</td>
+                        <td>@r.ApproveName</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Tìm nhanh trong bảng
+        document.getElementById('qsearch')?.addEventListener('input', e => {
+            const q = e.target.value.toLowerCase();
+            document.querySelectorAll('#tableMyOT tbody tr').forEach(tr => {
+                tr.style.display = tr.innerText.toLowerCase().includes(q) ? '' : 'none';
+            });
+        });
+    </script>
+}

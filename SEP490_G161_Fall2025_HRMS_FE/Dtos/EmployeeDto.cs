@@ -18,9 +18,10 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
 
         public int? remainingLeaveDays { get; set; }
 
+        public string? Status { get; set; }
         public DateOnly Dob { get; set; }
         public DateOnly HireDate { get; set; }
-        public string? Status { get; set; }
+        
         public int? DeptId { get; set; }
         public string FullName => $"{LastName} {FirstName}";
         public string? DepartmentName { get; set; }
@@ -74,7 +75,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
         public DateOnly? Dob { get; set; }
         public DateOnly? HireDate { get; set; }
         public string? CitizenIdNumber { get; set; }
-        public string Status { get; set; }
+        public string? Status { get; set; }
         public int? DeptId { get; set; }
 
         public Guid? ManagerId { get; set; } // cần có setter
@@ -150,7 +151,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Dtos
         public string? Gender { get; set; }
         public string? PhotoUrl { get; set; }
 
-
+        public string? Status { get; set; }
         public string? Deptname { get; set; }
 
         public string? Email { get; set; }

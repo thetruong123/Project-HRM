@@ -1,0 +1,242 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Models.ViewModels.LeaveViewModel>
+@{
+    ViewData["Title"] = "Xử lý đơn nghỉ phòng ban tổng";
+    Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+}
+
+<div class="container py-4">
+    <h3 class="mb-4 fw-bold text-primary">Xử lý đơn nghỉ - Quản lý</h3>
+    @if (TempData["success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    <!-- Bộ lọc -->
+    <form id="filterForm" class="row g-3 mb-4" onsubmit="return false;">
+        <div class="col-md-4">
+            <input type="text" id="keyword" class="form-control" placeholder="Tìm theo tên nhân viên...">
+        </div>
+        <div class="col-md-3">
+            <select id="status" class="form-select">
+                <option value="">-- Chọn trạng thái --</option>
+                <option value="Pending">Chờ duyệt</option>
+                <option value="Approved">Đã duyệt</option>
+                <option value="Rejected">Đã từ chối</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="button" id="btnFilter" class="btn btn-primary w-100">Tìm kiếm</button>
+        </div>
+    </form>
+
+    <!-- Bảng danh sách -->
+    <div class="table-responsive shadow-sm rounded">
+        <table class="table table-bordered table-hover align-middle text-center mb-0" id="leaveTable">
+            <thead class="table-light">
+                <tr>
+                    <th>STT</th>
+                    <th>Nhân viên</th>
+                    <th>Phòng ban</th>
+                    <th>Loại nghỉ</th>
+                    <th>Từ ngày</th>
+                    <th>Đến ngày</th>
+                    <th>Số ngày</th>
+                    <th>Trạng thái</th>
+                    <th>Người duyệt</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody id="leaveBody">
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="9" class="text-muted">Không có dữ liệu phù hợp</td>
+                    </tr>
+                }
+                else
+                {
+                    int i = 1;
+                    foreach (var item in Model)
+                    {
+                        var badgeClass = item.Status == "Pending" ? "bg-warning text-dark"
+                        : item.Status == "Approved" ? "bg-success" : "bg-danger";
+                        var badgeText = item.Status == "Pending" ? "Chờ duyệt"
+                        : item.Status == "Approved" ? "Đã duyệt" : "Từ chối";
+                        <tr>
+                            <td>@i</td>
+                            <td>@item.EmployeeName</td>
+                            <td>@item.Department</td>
+                            <td>@item.Type</td>
+                            <td>@item.StartDate.ToString("dd/MM/yyyy")</td>
+                            <td>@item.EndDate.ToString("dd/MM/yyyy")</td>
+                            <td>@item.Days</td>
+                            <td><span class="badge @badgeClass">@badgeText</span></td>
+                            <td>@item.ApproverName</td>
+                            <td>
+                                @if (item.Status == "Pending")
+                                {
+                                    <button class="btn btn-success btn-sm me-1" data-bs-toggle="modal" data-bs-target="#approveModal" data-id="@item.LeaveId">Duyệt</button>
+                                    <button class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#rejectModal" data-id="@item.LeaveId">Từ chối</button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-outline-secondary btn-sm" disabled>Đã xử lý</button>
+                                }
+                            </td>
+                            
+                        </tr>
+                        i++;
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<!-- Modal Duyệt -->
+<div class="modal fade" id="approveModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">Xác nhận duyệt đơn</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                Bạn có chắc muốn <strong>duyệt đơn nghỉ</strong> này không?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-success" id="confirmApprove">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Từ chối -->
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Từ chối đơn nghỉ</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <label for="rejectReason" class="form-label">Nhập lý do từ chối:</label>
+                <textarea id="rejectReason" class="form-control" rows="3"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-danger" id="confirmReject">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        let selectedLeaveId = null;
+        const approveModal = new bootstrap.Modal(document.getElementById('approveModal'));
+        const rejectModal = new bootstrap.Modal(document.getElementById('rejectModal'));
+
+        // ApproverId lấy từ Razor
+        const approverId = '@User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value';
+        if (!approverId) { alert("Không xác định ApproverId!"); return; }
+
+        // Gán leaveId khi mở modal
+        document.querySelectorAll('button[data-bs-target="#approveModal"]').forEach(btn => {
+            btn.addEventListener('click', e => selectedLeaveId = e.currentTarget.getAttribute('data-id'));
+        });
+        document.querySelectorAll('button[data-bs-target="#rejectModal"]').forEach(btn => {
+            btn.addEventListener('click', e => selectedLeaveId = e.currentTarget.getAttribute('data-id'));
+        });
+
+        // URL API backend
+        const API_BASE = "https://localhost:7193/api/leaves";
+
+        // Duyệt
+        document.getElementById('confirmApprove').addEventListener('click', async () => {
+            if (!selectedLeaveId) { alert("Không xác định đơn nghỉ."); return; }
+
+            try {
+                const res = await fetch(`${API_BASE}/approve/${selectedLeaveId}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ ApproverId: approverId })
+                });
+
+                if (res.ok) {
+                    alert("✅ Đã duyệt đơn!");
+                    location.reload();
+                } else {
+                    const msg = await res.text();
+                    alert("❌ Lỗi: " + msg);
+                }
+            } catch (e) {
+                alert("❌ Lỗi: " + e.message);
+            } finally {
+                approveModal.hide();
+            }
+        });
+
+        // Từ chối
+           document.getElementById('confirmReject').addEventListener('click', async () => {
+        if (!selectedLeaveId) { alert("Không xác định đơn nghỉ."); return; }
+
+        const reason = document.getElementById('rejectReason').value.trim();
+        if (!reason) { alert("⚠️ Vui lòng nhập lý do từ chối!"); return; }
+
+        const payload = {
+            ApproverId: approverId,
+            RejectReason: reason
+        };
+
+        try {
+            const res = await fetch(`${API_BASE}/reject/${selectedLeaveId}`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                alert("❌ Đã từ chối đơn!");
+                location.reload();
+            } else {
+                const msg = await res.text();
+                alert("❌ Lỗi: " + msg);
+            }
+        } catch (e) {
+            alert("❌ Lỗi: " + e.message);
+        } finally {
+            rejectModal.hide();
+        }
+    });
+
+
+        // Filter bảng
+        document.getElementById("btnFilter").addEventListener("click", () => {
+            const keyword = document.getElementById("keyword").value.toLowerCase();
+            const status = document.getElementById("status").value;
+            const rows = document.querySelectorAll("#leaveBody tr");
+
+            const statusMap = { "Pending": "Chờ duyệt", "Approved": "Đã duyệt", "Rejected": "Từ chối" };
+
+            rows.forEach(r => {
+                const name = r.cells[1]?.innerText.toLowerCase() || "";
+                const rowStatus = r.cells[7]?.innerText || "";
+                const match = (!keyword || name.includes(keyword)) && (!status || rowStatus === statusMap[status]);
+                r.style.display = match ? "" : "none";
+            });
+        });
+    });
+</script>

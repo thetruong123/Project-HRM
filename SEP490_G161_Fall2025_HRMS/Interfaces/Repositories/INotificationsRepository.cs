@@ -21,5 +21,7 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
 
         Task<NotificationDetailDto?> GetDetailViewAsync(int id, Guid? empId = null);
 
+        Task<List<NotificationDto>> GetBySenderIdAsync(Guid senderId);
+
     }
 }

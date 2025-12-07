@@ -2,6 +2,7 @@
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
+using SEP490_G161_Fall2025_HRMS.Repositories;
 using System.Threading.Tasks;
 
 namespace SEP490_G161_Fall2025_HRMS.Controllers
@@ -40,6 +41,16 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             return Ok(data);
         }
 
+        [HttpGet("child-head-leaves/{parentDeptId}")]
+        public async Task<IActionResult> GetLeavesOfChildHeads(int parentDeptId)
+        {
+            if (parentDeptId <= 0)
+                return BadRequest(new { message = "Id phòng cha không hợp lệ." });
+
+            var leaves = await _repo.GetLeavesOfParentDeptAndChildHeads(parentDeptId);
+
+            return Ok(leaves);
+        }
 
         [HttpGet("by-emp/{empId}")]
         public async Task<IActionResult> GetByEmpId(Guid empId)
