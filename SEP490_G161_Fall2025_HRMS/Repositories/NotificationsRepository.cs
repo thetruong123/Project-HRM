@@ -199,6 +199,36 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             return companyNotifications;
         }
 
+        public async Task<List<NotificationDto>> GetBySenderIdAsync(Guid senderId)
+        {
+            var now = DateTime.Now;
+
+            return await _context.Notifications
+                .Where(n => n.SenderId == senderId && n.Status == "Active" && (n.EndDate == null || n.EndDate >= now))
+                .OrderByDescending(n => n.CreateAt)
+                .Select(n => new NotificationDto
+                {
+                    NotiId = n.NotiId,
+                    SenderId = n.SenderId,
+                    ReceiverId = n.ReceiverId,
+                    DeptId = n.DeptId,
+                    Content = n.Content,
+                    Description = n.Description,
+                    CreateAt = n.CreateAt,
+                    UpdateAt = n.UpdateAt,
+                    StartDate = n.StartDate,
+                    EndDate = n.EndDate,
+                    Prority = n.Prority,
+                    Status = n.Status,
+                    SenderName = n.Sender != null
+                        ? (n.Sender.FirstName + " " + n.Sender.LastName).Trim()
+                        : "Hệ thống",
+                    SenderAvatar = n.Sender.PhotoUrl
+                })
+                .ToListAsync();
+        }
+
+
 
         // Lấy tất cả thông báo cho user
         public async Task<List<NotificationReceiver>> GetNotificationsForUserAsync(Guid empId)

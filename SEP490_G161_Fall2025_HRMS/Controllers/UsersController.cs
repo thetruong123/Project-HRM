@@ -84,8 +84,6 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
 
-
-
         [HttpPost("logout")]
         [Authorize]
         public IActionResult Logout()
@@ -125,6 +123,20 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             {
                 return BadRequest(ex.Message);
             }
+        }
+
+        [HttpGet("users")]
+        public async Task<IActionResult> GetUsers([FromQuery] string? status)
+        {
+            var users = await _service.GetUsers(status);
+            return Ok(users);
+        }
+
+        [HttpPut("Disable")]
+        public async Task<IActionResult> DisableUsers(int id)
+        {
+            var users = await _service.DisableUserById(id);
+            return Ok(users);
         }
     }
 }

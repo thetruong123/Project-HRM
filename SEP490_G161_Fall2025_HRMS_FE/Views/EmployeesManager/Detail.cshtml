@@ -265,7 +265,8 @@
                 <div class="d-flex justify-content-between align-items-start mb-4">
                     <h5 class="fw-bold text-dark"><i class="fa fa-briefcase me-2 text-primary"></i>Thông tin công việc</h5>
 
-                    @if (!string.IsNullOrEmpty(Model.Deptname) && Model.Deptname != "Chưa có")
+                    @* Ẩn nút điều chuyển nếu Status == Inactive *@
+                    @if (!string.IsNullOrEmpty(Model.Deptname) && Model.Deptname != "Chưa có" && Model.Status == "Active")
                     {
                         <button class="btn btn-sm btn-outline-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#transferModal">
                             <i class="fa fa-exchange-alt me-1"></i> Điều chuyển
@@ -273,41 +274,45 @@
                     }
                 </div>
 
-                <div class="bg-light p-3 rounded-3 border">
-                    <div class="row align-items-center">
-                        <div class="col-md-6 mb-3 mb-md-0">
-                            <label class="small text-muted fw-bold text-uppercase">Phòng ban hiện tại</label>
-                            @if (string.IsNullOrEmpty(Model.Deptname) || Model.Deptname == "Chưa có")
-                            {
-                                <div class="d-flex align-items-center mt-1">
-                                    <span class="text-danger fw-bold me-2"><i class="fa fa-exclamation-circle"></i> Chưa phân bổ</span>
-                                </div>
-                            }
-                            else
-                            {
-                                <div class="fs-5 fw-bold text-primary mt-1">@Model.Deptname</div>
-                            }
-                        </div>
-                        <div class="col-md-6">
-                            @if (string.IsNullOrEmpty(Model.Deptname) || Model.Deptname == "Chưa có")
-                            {
-                                <form asp-action="AssignDepartment" asp-controller="EmployeesManager" method="post" class="d-flex gap-2">
-                                    <input type="hidden" name="empId" value="@Model.EmpId" />
-                                    <select name="deptId" class="form-select form-select-sm" required>
-                                        <option value="">-- Chọn phòng ban --</option>
-                                        @foreach (var dept in ViewBag.AllDepartments as List<DepartmentViewModel>)
-                                        {
-                                            <option value="@dept.DeptID">@dept.Name</option>
-                                        }
-                                    </select>
-                                    <button type="submit" class="btn btn-sm btn-primary text-nowrap">Lưu</button>
-                                </form>
-                            }
+                @if (Model.Status == "Active")
+                {
+                    <div class="bg-light p-3 rounded-3 border">
+                        <div class="row align-items-center">
+                            <div class="col-md-6 mb-3 mb-md-0">
+                                <label class="small text-muted fw-bold text-uppercase">Phòng ban hiện tại</label>
+                                @if (string.IsNullOrEmpty(Model.Deptname) || Model.Deptname == "Chưa có")
+                                {
+                                    <div class="d-flex align-items-center mt-1">
+                                        <span class="text-danger fw-bold me-2"><i class="fa fa-exclamation-circle"></i> Chưa phân bổ</span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="fs-5 fw-bold text-primary mt-1">@Model.Deptname</div>
+                                }
+                            </div>
+                            <div class="col-md-6">
+                                @if (string.IsNullOrEmpty(Model.Deptname) || Model.Deptname == "Chưa có")
+                                {
+                                    <form asp-action="AssignDepartment" asp-controller="EmployeesManager" method="post" class="d-flex gap-2">
+                                        <input type="hidden" name="empId" value="@Model.EmpId" />
+                                        <select name="deptId" class="form-select form-select-sm" required>
+                                            <option value="">-- Chọn phòng ban --</option>
+                                            @foreach (var dept in ViewBag.AllDepartments as List<DepartmentViewModel>)
+                                            {
+                                                <option value="@dept.DeptID">@dept.Name</option>
+                                            }
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-primary text-nowrap">Lưu</button>
+                                    </form>
+                                }
+                            </div>
                         </div>
                     </div>
-                </div>
+                }
             </div>
         </div>
+
 
         <div class="card-modern mb-4">
             <div class="card-header bg-transparent border-bottom p-4 pb-0 border-0">

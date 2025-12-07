@@ -44,14 +44,17 @@
 
 	public class OvertimeRequestRejectDto
 	{
-		public int RequestId { get; set; }
+        public Guid ApproverId { get; set; }
+        public int RequestId { get; set; }
 		public string RejectReason { get; set; } = string.Empty;
 	}
 
 	public class OvertimeRecordManualCreateDto
 	{
 		public Guid EmpId { get; set; }
-		public DateOnly OtDate { get; set; }
+
+        public Guid ApproveId { get; set; }
+        public DateOnly OtDate { get; set; }
 		public decimal Hours { get; set; }
 		public decimal Rate { get; set; }
 	}

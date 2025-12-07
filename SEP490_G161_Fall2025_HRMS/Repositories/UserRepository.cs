@@ -18,13 +18,18 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         public async Task<User?> Login([Required] string email, [Required] string password)
         {
             var passwordHash = HashPasswordSHA512(password);
+
             return await _context.Users
                 .Include(u => u.Roles)
                     .ThenInclude(r => r.Permissions)
-                        .ThenInclude(p => p.Resource) // thêm include Resource
+                        .ThenInclude(p => p.Resource)
                 .Include(u => u.Groups)
-                .FirstOrDefaultAsync(u => u.Email == email && u.PasswordHash == passwordHash);
+                .FirstOrDefaultAsync(u =>
+                    u.Email == email
+                    && u.PasswordHash == passwordHash
+                    && u.Status == "Active"); // chỉ allow Active
         }
+
 
 
 
@@ -89,6 +94,22 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             }
         }
 
+        public async Task<IEnumerable<User>> GetUsers(string? status = null)
+        {
+            IQueryable<User> query = _context.Users;
+
+            // Nếu status = "Active" hoặc "Inactive" thì lọc
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                query = query.Where(u => u.Status == status);
+            }
+
+            return await query
+                .OrderByDescending(u => u.CreatedAt)
+                .ToListAsync();
+        }
+
+
         public async Task<User?> GetUserById(int? userId)
         {
             if(userId == null)
@@ -102,6 +123,25 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             }
             return user;
         }
+
+        public async Task<User?> DisableUserById(int userId)
+        {
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == userId);
+
+            if (user == null)
+            {
+                throw new Exception(MessageProvider.GetContent("MSG06", userId)); // MSG06 là "User không tồn tại"
+            }
+
+            // Cập nhật trạng thái
+            user.Status = "Inactive";
+           
+
+            await _context.SaveChangesAsync();
+
+            return user;
+        }
+
 
         // SHA-512 Standard Encryption
         private string HashPasswordSHA512(string password)

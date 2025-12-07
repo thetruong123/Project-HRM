@@ -5,7 +5,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
-
+using SEP490_G161_Fall2025_HRMS_FE.Dtos;
 namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 {
     public class MyNotificationController : Controller
@@ -68,6 +68,81 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             return View(noti);
         }
+
+        [HttpGet]
+        public async Task<IActionResult> MyNotification()
+        {
+            var client = GetAuthorizedClient();
+
+            // 🔹 Lấy EmpId từ Claim
+            var empClaim = User?.Claims?.FirstOrDefault(c =>
+                c.Type.Equals("EmpId", StringComparison.OrdinalIgnoreCase))?.Value;
+
+            if (!Guid.TryParse(empClaim, out var empId))
+            {
+                TempData["Error"] = "Không xác định được nhân viên!";
+                return View();
+            }
+
+            // 🔹 Gọi API lấy thông tin nhân viên
+            var empRes = await client.GetAsync($"api/employees/get-employee/{empId}");
+            if (!empRes.IsSuccessStatusCode)
+            {
+                TempData["Error"] = "Không thể lấy thông tin nhân viên!";
+                return View();
+            }
+
+            var empJson = await empRes.Content.ReadAsStringAsync();
+            var employee = JsonSerializer.Deserialize<EmployeeDto>(empJson,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+            if (employee == null)
+            {
+                TempData["Error"] = "Không tìm thấy dữ liệu nhân viên!";
+                return View();
+            }
+
+            if (employee.DeptId == null)
+            {
+                TempData["Error"] = "Nhân viên không thuộc phòng ban nào!";
+                return View();
+            }
+
+            int deptId = employee.DeptId.Value;
+            ViewBag.DeptId = deptId;
+
+            // ✅ 🔥 Chỉ lấy đúng 1 phòng ban của nhân viên
+            DepartmentViewModel? department = null;
+            var deptResponse = await client.GetAsync($"api/departments/get-department/{deptId}");
+
+            if (deptResponse.IsSuccessStatusCode)
+            {
+                var deptJson = await deptResponse.Content.ReadAsStringAsync();
+                department = JsonSerializer.Deserialize<DepartmentViewModel>(deptJson,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            }
+
+            // ViewBag chỉ chứa 1 phòng ban duy nhất
+            ViewBag.Departments = department != null
+                ? new List<DepartmentViewModel> { department }
+                : new List<DepartmentViewModel>();
+
+            // 🔹 Lấy danh sách nhân viên trong phòng ban
+            List<EmployeeDto> employees = new();
+            var empListRes = await client.GetAsync($"api/employees/get-employee-by-dep/{deptId}");
+
+            if (empListRes.IsSuccessStatusCode)
+            {
+                var empListJson = await empListRes.Content.ReadAsStringAsync();
+                employees = JsonSerializer.Deserialize<List<EmployeeDto>>(empListJson,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+            }
+
+            ViewBag.Employees = employees;
+
+            return View();
+        }
+
 
     }
 }

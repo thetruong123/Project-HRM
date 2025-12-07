@@ -1,0 +1,292 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDto>
+
+@{
+    ViewData["Title"] = "Quản lý nhân viên";
+    Layout = "_Layout_Admin";
+}
+
+<style>
+    :root {
+        --primary-color: #4e73df;
+        --secondary-color: #858796;
+    }
+
+    .page-header {
+        background: #fff;
+        padding: 1.5rem;
+        border-radius: 15px;
+        box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1);
+        margin-bottom: 2rem;
+    }
+
+    .table-card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1);
+        overflow: hidden;
+    }
+
+    .table thead th {
+        background-color: #f8f9fc;
+        color: #4e73df;
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        border-bottom: 2px solid #e3e6f0;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+
+    .avatar-wrapper {
+        position: relative;
+        width: 45px;
+        height: 45px;
+        margin: 0 auto;
+    }
+
+    .emp-photo {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+
+        .emp-photo:hover {
+            transform: scale(1.2);
+            z-index: 10;
+        }
+
+    .action-dropdown .dropdown-toggle::after {
+        display: none; /* Ẩn mũi tên mặc định */
+    }
+
+    .action-btn-circle {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f8f9fa;
+        color: #6c757d;
+        transition: all 0.2s;
+        border: 1px solid #e3e6f0;
+    }
+
+        .action-btn-circle:hover {
+            background-color: #eaecf4;
+            color: var(--primary-color);
+        }
+
+    .badge-dept {
+        background-color: #e7f1ff;
+        color: #0d6efd;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-radius: 30px;
+    }
+</style>
+
+<div class="container-fluid px-4 mt-4">
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800 fw-bold border-start border-5 border-primary ps-3">Quản lý nhân viên</h1>
+            <p class="text-muted small ms-4 mb-0">Quản lý hồ sơ nhân viên đã nghỉ</p>
+        </div>
+
+       
+    </div>
+
+    @if (TempData["Message"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show border-0 border-start border-success border-4 shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["Message"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card table-card mb-4">
+        <div class="card-header bg-white py-3 border-bottom">
+            <div class="row align-items-center">
+                <div class="col-md-5">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="searchInput" class="form-control bg-light border-start-0 small" placeholder="Tìm theo tên, mã nhân viên..." aria-label="Search">
+                    </div>
+                </div>
+                <div class="col-md-3 me-2">
+                    <select id="deptFilter" class="form-select form-select-sm">
+                        <option value="">— Tất cả phòng ban —</option>
+                        @foreach (var dept in ViewBag.ParentDepartments ?? new List<DepartmentViewModel>())
+                        {
+                            <option value="@dept.Name">@dept.Name</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-7 text-end text-muted small">
+                    <span class="me-2"><i class="bi bi-people-fill me-1"></i> Tổng số: <strong>@(Model?.Count() ?? 0)</strong> nhân viên</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="employeeTable">
+                    <thead>
+                        <tr>
+                            <th class="text-center" width="5%">#</th>
+                            <th class="text-center" width="8%">Ảnh</th>
+                            <th width="20%">Họ và tên</th>
+                            <th width="10%">Mã NV</th>
+                            <th>Phòng ban</th>
+                            <th>Thông tin</th>
+                            <th>Ngày vào</th>
+                            <th class="text-center" width="5%">Khác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            int index = 1;
+                            foreach (var emp in Model)
+                            {
+                                <tr>
+                                    <td class="text-center text-muted">@index</td>
+                                    <td class="text-center">
+                                        <div class="avatar-wrapper">
+                                            @if (!string.IsNullOrEmpty(emp.PhotoUrl))
+                                            {
+                                                <img src="@emp.PhotoUrl" class="emp-photo"
+                                                     data-photo="@emp.PhotoUrl" data-name="@emp.FullName"
+                                                     alt="@emp.FullName" title="Xem ảnh lớn" />
+                                            }
+                                            else
+                                            {
+                                                <div class="emp-photo d-flex align-items-center justify-content-center bg-light text-secondary fw-bold" style="font-size: 14px;">
+                                                    @(string.IsNullOrEmpty(emp.FullName) ? "??" : emp.FullName.Substring(0, 1))
+                                                </div>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold text-dark">@emp.FullName</div>
+                                        <div class="small text-muted"><i class="bi bi-gender-@(emp.Gender == "Male" ? "male" : (emp.Gender == "Female" ? "female" : "ambiguous"))"></i> @emp.Gender</div>
+                                    </td>
+                                    <td><span class="font-monospace text-primary">@emp.EmpNo</span></td>
+                                    <td>
+                                        <span class="badge-dept">@emp.DepartmentName</span>
+                                    </td>
+                                    <td class="small text-muted">
+                                        <div><i class="bi bi-telephone me-1"></i> @emp.PhoneNumber</div>
+                                        <div class="text-truncate" style="max-width: 150px;" title="@emp.Address"><i class="bi bi-geo-alt me-1"></i> @emp.Address</div>
+                                    </td>
+                                    <td class="small">@emp.HireDate.ToString("dd/MM/yyyy")</td>
+
+                                    
+
+                                    <td class="text-center action-dropdown">
+                                        <div class="dropdown">
+                                            <button class="btn action-btn-circle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                                <i class="bi bi-three-dots-vertical"></i>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                                <li><h6 class="dropdown-header text-uppercase small">Hành động</h6></li>
+                                                <li>
+                                                    <a class="dropdown-item" href="@Url.Action("Detail", "EmployeesManager", new { empId = emp.EmpId })">
+                                                        <i class="bi bi-person-lines-fill me-2 text-info"></i> Xem chi tiết
+                                                    </a>
+                                                </li>
+                                                
+                                                <li>
+                                                    <a class="dropdown-item" href="@Url.Action("Index", "EmployeeCertification", new { empId = emp.EmpId })">
+                                                        <i class="bi bi-award me-2 text-warning"></i> Chứng chỉ & Bằng cấp
+                                                    </a>
+                                                </li>
+                                                <li><hr class="dropdown-divider"></li>
+                                               
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                                index++;
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="9" class="text-center py-5">
+                                    <div class="text-muted">
+                                        <i class="bi bi-folder-x display-4"></i>
+                                        <p class="mt-2">Không tìm thấy dữ liệu nhân viên.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="photoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-transparent border-0">
+            <div class="modal-body text-center position-relative p-0">
+                <img id="photoModalImg" class="img-fluid rounded-3 shadow-lg" style="max-height:85vh; border: 4px solid white;" />
+                <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3 p-2 bg-dark rounded-circle opacity-75" data-bs-dismiss="modal"></button>
+                <div class="mt-3"><span id="photoModalName" class="badge bg-dark fs-6 shadow"></span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+@section Scripts {
+    <script>
+                function filterTable() {
+            const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
+            const selectedDept = document.getElementById("deptFilter").value.trim().toLowerCase();
+
+            document.querySelectorAll("#employeeTable tbody tr").forEach(row => {
+                if(row.cells.length > 1) {
+                    const name = row.cells[2]?.innerText.toLowerCase();
+                    const empNo = row.cells[3]?.innerText.toLowerCase();
+                    const phone = row.cells[5]?.innerText.toLowerCase();
+                    const deptName = row.cells[4]?.innerText.toLowerCase().trim();
+
+                    const matchesSearch = name.includes(keyword) || empNo.includes(keyword) || phone.includes(keyword);
+                    const matchesDept = !selectedDept || deptName === selectedDept;
+
+                    row.style.display = matchesSearch && matchesDept ? "" : "none";
+                }
+            });
+        }
+
+        document.getElementById("searchInput").addEventListener("keyup", filterTable);
+        document.getElementById("deptFilter").addEventListener("change", filterTable);
+
+
+        
+
+        // --- 8. PHOTO MODAL ---
+        const photoModal = new bootstrap.Modal(document.getElementById("photoModal"));
+        document.querySelectorAll(".emp-photo").forEach(img => {
+            img.addEventListener("click", () => {
+                document.getElementById("photoModalImg").src = img.dataset.photo;
+                document.getElementById("photoModalName").innerText = img.dataset.name;
+                photoModal.show();
+            });
+        });
+
+      
+
+    </script>
+}

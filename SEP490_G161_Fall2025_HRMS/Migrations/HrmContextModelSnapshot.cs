@@ -1108,6 +1108,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<decimal?>("Amount")
                         .HasColumnType("decimal(18, 2)");
 
+                    b.Property<Guid?>("ApproveId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("EmpId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("EmpID");
@@ -1126,12 +1129,25 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<decimal?>("Rate")
                         .HasColumnType("decimal(5, 2)");
 
+                    b.Property<string>("Reason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("RecordId")
                         .HasName("PK__Overtime__FBDF78C9C9688673");
+
+                    b.HasIndex("ApproveId");
 
                     b.HasIndex("EmpId");
 
                     b.HasIndex("PayrollId");
+
+                    b.HasIndex("UpdatedBy");
 
                     b.ToTable("OvertimeRecords");
                 });
@@ -1823,6 +1839,11 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.OvertimeRecord", b =>
                 {
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Approver")
+                        .WithMany()
+                        .HasForeignKey("ApproveId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Emp")
                         .WithMany("OvertimeRecords")
                         .HasForeignKey("EmpId")
@@ -1833,9 +1854,18 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasForeignKey("PayrollId")
                         .HasConstraintName("FK__OvertimeR__Payro__6FE99F9F");
 
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Updater")
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Approver");
+
                     b.Navigation("Emp");
 
                     b.Navigation("Payroll");
+
+                    b.Navigation("Updater");
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.OvertimeRequest", b =>

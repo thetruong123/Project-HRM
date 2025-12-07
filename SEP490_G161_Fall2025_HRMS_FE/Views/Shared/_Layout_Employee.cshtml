@@ -1,5 +1,4 @@
 @using System.Security.Claims;
-
 @{
     var roles = User.Claims
         .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
@@ -7,49 +6,52 @@
         .Distinct()
         .ToList();
     var empId = User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value;
+
+    // Hàm kiểm tra Active menu
     string IsActive(string controller, string action = null)
     {
         var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
         var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
-
         if (action != null)
             return (currentController == controller && currentAction == action) ? "active" : "";
-
         return (currentController == controller) ? "active" : "";
     }
+
+    // Kiểm tra quyền quản lý chung
+    bool isManager = roles.Contains("Manager") || roles.Contains("Admin") || roles.Contains("Director") || roles.Contains("Checker");
 }
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - HRMS Employee</title>
+    <title>@ViewData["Title"] - HRMS Portal</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 
     <style>
         :root {
-            /* Light Theme Variables */
             --primary-color: #0d6efd;
-            --primary-hover: #0b5ed7;
             --bg-body: #f8fafc;
             --nav-height: 64px;
             --text-main: #334155;
             --nav-bg: #ffffff;
             --border-color: #e2e8f0;
             --card-bg: #ffffff;
+            --hover-bg: #f1f5f9;
         }
 
-        /* Dark Theme Variables */
         .dark {
             --bg-body: #0f172a;
             --nav-bg: #1e293b;
             --text-main: #f8fafc;
             --border-color: #334155;
             --card-bg: #1e293b;
+            --hover-bg: #334155;
         }
 
         body {
@@ -60,311 +62,295 @@
             transition: background-color 0.3s, color 0.3s;
         }
 
-        /* Navbar Styles */
+        /* Navbar & Menu */
         .navbar-custom {
             background-color: var(--nav-bg);
             border-bottom: 1px solid var(--border-color);
             height: var(--nav-height);
-            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-            transition: background-color 0.3s, border-color 0.3s;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
         }
 
         .navbar-brand {
             font-weight: 700;
-            font-size: 1.25rem;
-            color: var(--text-main);
-            display: flex;
-            align-items: center;
-        }
-
-        .dark .navbar-brand {
-            color: var(--text-main);
+            color: var(--text-main) !important;
         }
 
         .nav-link {
             font-weight: 500;
             color: #64748b;
-            padding: 0.5rem 1rem !important;
+            padding: 0.5rem 0.8rem !important;
             border-radius: 6px;
             transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            gap: 6px;
+            margin: 0 2px;
         }
 
         .dark .nav-link {
             color: #94a3b8;
         }
 
-        .nav-link:hover, .nav-link.active, .nav-link.show {
+        .nav-link:hover, .nav-link.active {
             color: var(--primary-color) !important;
             background-color: rgba(13, 110, 253, 0.08);
         }
 
-        /* Dropdown Menu */
+        /* Dropdown refinements */
         .dropdown-menu {
             border: 1px solid var(--border-color);
             box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-            border-radius: 8px;
-            margin-top: 10px;
+            border-radius: 10px;
             background-color: var(--nav-bg);
+            padding: 0.5rem;
         }
 
         .dropdown-item {
-            padding: 8px 16px;
-            font-size: 0.95rem;
             color: var(--text-main);
+            border-radius: 6px;
+            padding: 8px 16px;
+            font-size: 0.9rem;
         }
 
             .dropdown-item:hover {
-                background-color: rgba(0, 0, 0, 0.05);
+                background-color: var(--hover-bg);
             }
 
         .dark .dropdown-item:hover {
             background-color: rgba(255, 255, 255, 0.1);
         }
 
-        .dropdown-item:active {
-            background-color: var(--primary-color);
-            color: white;
+        .dropdown-header {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 700;
+            color: #94a3b8;
         }
+
+        /* Notification Panel */
+        .notification-dropdown-menu {
+            width: 350px;
+            padding: 0;
+            max-height: 80vh;
+            overflow: hidden;
+            right: 0;
+            left: auto;
+        }
+
+        .notification-header {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+        }
+
+        .notification-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .notification-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background 0.2s;
+            display: block;
+            text-decoration: none;
+            color: var(--text-main);
+        }
+
+            .notification-item:hover {
+                background-color: var(--hover-bg);
+            }
+
+            .notification-item.unread {
+                background-color: rgba(13, 110, 253, 0.05);
+                border-left: 3px solid var(--primary-color);
+            }
+
+        .notification-time {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+
+        /* Icon Buttons */
+        .btn-icon {
+            color: var(--text-main);
+            padding: 0.5rem;
+            border-radius: 50%;
+            transition: 0.2s;
+            position: relative;
+            background: transparent;
+            border: none;
+        }
+
+            .btn-icon:hover {
+                background-color: var(--hover-bg);
+            }
 
         /* Main Container */
         .main-container {
             max-width: 1400px;
             margin: 0 auto;
             padding: 2rem 1.5rem;
-            animation: fadeIn 0.5s ease-in-out;
             min-height: calc(100vh - var(--nav-height) - 60px);
         }
 
-        @@keyframes fadeIn {
-            from
-
-        {
-            opacity: 0;
-            transform: translateY(10px);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        }
-
-        /* User Profile & Actions */
-        .user-profile {
-            cursor: pointer;
-            padding: 4px 8px;
-            border-radius: 8px;
-            transition: background 0.2s;
-        }
-
-            .user-profile:hover {
-                background-color: rgba(0,0,0,0.05);
-            }
-
-        .dark .user-profile:hover {
-            background-color: rgba(255,255,255,0.1);
-        }
-
         .user-avatar {
-            width: 36px;
-            height: 36px;
+            width: 32px;
+            height: 32px;
             border-radius: 50%;
             object-fit: cover;
-            border: 2px solid var(--border-color);
-        }
-
-        /* Theme Toggle Button */
-        .theme-toggle {
-            background: none;
-            border: none;
-            color: var(--text-main);
-            font-size: 1.2rem;
-            padding: 0.5rem;
-            border-radius: 50%;
-            transition: 0.2s;
-            cursor: pointer;
-        }
-
-            .theme-toggle:hover {
-                background-color: rgba(0,0,0,0.05);
-            }
-
-        .dark .theme-toggle:hover {
-            background-color: rgba(255,255,255,0.1);
-        }
-
-        /* Notification Icon Color Fix in Dark Mode */
-        .dark .text-dark {
-            color: #f8fafc !important;
-        }
-
-        /* Footer */
-        footer {
-            background-color: var(--nav-bg);
-            border-top: 1px solid var(--border-color);
-            transition: background-color 0.3s, border-color 0.3s;
-        }
-
-        /* Mobile Fix */
-        @@media (max-width: 991px) {
-            .navbar-collapse
-
-        {
-            background: var(--nav-bg);
-            padding: 1rem;
-            border-radius: 0 0 12px 12px;
-            border: 1px solid var(--border-color);
-            border-top: none;
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
-        }
-
         }
     </style>
 </head>
 
 <body>
-
     <nav class="navbar navbar-expand-lg navbar-custom fixed-top">
         <div class="container-fluid px-4">
             <a class="navbar-brand me-4" asp-controller="EmployeeDashboard" asp-action="Index">
                 <i class="bi bi-exclude me-2 text-primary"></i>
-                <span>HRMS</span><span class="text-primary ms-1">E-PORTAL</span>
+                <span>HRMS</span><span class="text-primary ms-1">PORTAL</span>
             </a>
 
             <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
-                <span class="navbar-toggler-icon" style="filter: var(--text-main) == '#f8fafc' ? invert(1) : invert(0);"></span>
-                <i class="bi bi-list fs-1" style="color: var(--text-main);"></i>
+                <i class="bi bi-list fs-2" style="color: var(--text-main);"></i>
             </button>
 
             <div class="collapse navbar-collapse" id="navbarContent">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
 
-
                     <li class="nav-item">
                         <a class="nav-link @IsActive("EmployeeDashboard")" asp-controller="EmployeeDashboard" asp-action="Index">
-                            <i class="bi bi-speedometer2"></i> Dashboard
+                            <i class="bi bi-grid me-1"></i> Dashboard
                         </a>
                     </li>
 
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle @(IsActive("Profile") + IsActive("MyCertification") + IsActive("EmployeeSalary"))" href="#" role="button" data-bs-toggle="dropdown">
-                            <i class="bi bi-person-circle"></i> Hồ sơ
+                        <a class="nav-link dropdown-toggle @(IsActive("Profile") + IsActive("MyCertification") + IsActive("EmployeeSalary") + IsActive("Overtimes", "MyOvertimeRecord"))" href="#" data-bs-toggle="dropdown">
+                            <i class="bi bi-person me-1"></i> Cá nhân
                         </a>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item @IsActive("Profile")" asp-controller="Profile" asp-action="MyProfile"><i class="bi bi-person me-2 text-muted"></i>Thông tin cá nhân</a></li>
-                            <li><a class="dropdown-item @IsActive("MyCertification")" asp-controller="MyCertification" asp-action="Index"><i class="bi bi-award me-2 text-muted"></i>Chứng chỉ & Bằng cấp</a></li>
+                            <li><h6 class="dropdown-header">Hồ sơ & Tài chính</h6></li>
+                            <li><a class="dropdown-item @IsActive("Profile")" asp-controller="Profile" asp-action="MyProfile"><i class="bi bi-person-vcard me-2"></i>Thông tin cá nhân</a></li>
+                            <li><a class="dropdown-item @IsActive("MyCertification")" asp-controller="MyCertification" asp-action="Index"><i class="bi bi-award me-2"></i>Chứng chỉ & Bằng cấp</a></li>
+                            <li><a class="dropdown-item @IsActive("EmployeeSalary")" asp-controller="EmployeeSalary" asp-action="Index"><i class="bi bi-cash-coin me-2"></i>Lương thưởng</a></li>
+
                             <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item @IsActive("EmployeeSalary")" asp-controller="EmployeeSalary" asp-action="Index"><i class="bi bi-cash-coin me-2 text-muted"></i>Lương thưởng</a></li>
+                            <li><h6 class="dropdown-header">Lịch sử hoạt động</h6></li>
+                            <li><a class="dropdown-item @IsActive("Attendance")" asp-controller="Attendance" asp-action="MyAttendance"><i class="bi bi-calendar-check me-2"></i>Lịch sử điểm danh</a></li>
+                            <li><a class="dropdown-item @IsActive("Overtimes", "MyOvertimeRecord")" asp-controller="Overtimes" asp-action="MyOvertimeRecord"><i class="bi bi-clock-history me-2"></i>Lịch sử tăng ca</a></li>
+                            <li>
+                                <a class="dropdown-item @IsActive("Leaves", "MyLeavesRequest")" asp-controller="Leaves" asp-action="MyLeavesRequest">
+                                    <i class="bi bi-calendar-check me-2"></i>Lịch sử gửi đơn nghỉ phép
+                                </a>
+                            </li>
+                            <li><a class="dropdown-item @IsActive("Overtimes", "OvertimeRecord")" asp-controller="Overtimes" asp-action="OvertimeRecord"><i class="bi bi-list-check me-2"></i>Phiếu OT đã tạo(trưởng phòng)</a></li>
                         </ul>
                     </li>
 
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle @(IsActive("Attendance", "Index") + IsActive("Overtimes") + IsActive("EmployeeRequest"))" href="#" role="button" data-bs-toggle="dropdown">
-                            <i class="bi bi-briefcase"></i> Công việc
+                        <a class="nav-link dropdown-toggle @(IsActive("Overtimes", "OvertimesRequest") + IsActive("EmployeeRequest") + IsActive("HelpDesk") + IsActive("TicketManager", "ProcessTicket"))" href="#" data-bs-toggle="dropdown">
+                            <i class="bi bi-briefcase me-1"></i> Công việc
                         </a>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item @IsActive("Attendance")" asp-controller="Attendance" asp-action="MyAttendance"><i class="bi bi-calendar-check me-2 text-muted"></i> Điểm danh của tôi</a></li>
-                            <li>
-                                @if (roles.Contains("Manager") || roles.Contains("Admin") || roles.Contains("Checker"))
-                                {
-                                    <a class="dropdown-item @IsActive("Attendance")" asp-controller="Attendance" asp-action="Index"><i class="bi bi-person"></i> Bảng chấm công</a>
-                                }
-                            </li>
-                            <li><a class="dropdown-item @IsActive("Overtimes")" asp-controller="Overtimes" asp-action="OvertimesRequest"><i class="bi bi-clock-history me-2 text-muted"></i>Đăng ký tăng ca (OT)</a></li>
-                            <li>
-                                <a asp-controller="Leaves" asp-action="SendRequest"
-                                   class="nav-link @IsActive("EmployeeRequest")">
-                                    <i class="bi bi-journal-text"></i> Đơn từ
-                                </a>
-                            </li>
-                          
-                            <li>
-                                <a class="dropdown-item @IsActive("TicketManager")"
-                                   asp-controller="TicketManager" asp-action="ProcessTicket">
-                                    <i class="fa fa-tools me-2 text-muted"></i> Xử lí yêu cầu IT
-                                </a>
-                            </li>
+                            <li><h6 class="dropdown-header">Đăng ký & Đơn từ</h6></li>
+                            <li><a class="dropdown-item @IsActive("Leaves")" asp-controller="Leaves" asp-action="SendRequest"><i class="bi bi-send me-2"></i>Gửi đơn nghỉ phép</a></li>
+                            <li><a class="dropdown-item @IsActive("Overtimes", "OvertimesRequest")" asp-controller="Overtimes" asp-action="OvertimesRequest"><i class="bi bi-plus-circle me-2"></i>Đăng ký tăng ca</a></li>
+
+                            <li><hr class="dropdown-divider"></li>
+                            <li><h6 class="dropdown-header">Hỗ trợ kỹ thuật</h6></li>
+                            <li><a class="dropdown-item @IsActive("HelpDesk")" asp-controller="HelpDesk" asp-action="Index"><i class="bi bi-headset me-2"></i>Gửi yêu cầu IT</a></li>
+                            <li><a class="dropdown-item @IsActive("TicketManager", "ProcessTicket")" asp-controller="TicketManager" asp-action="ProcessTicket"><i class="bi bi-ticket-perforated me-2"></i>Xử lý yêu cầu IT(Hỗ trợ kĩ thuật)</a></li>
                         </ul>
                     </li>
 
-                    @if (roles.Contains("Manager") || roles.Contains("Admin") || roles.Contains("Director"))
-                    {
+                    
+                    
                         <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle @(IsActive("Attendance", "Summary") + IsActive("Attendance", "DeptSummary"))" href="#" role="button" data-bs-toggle="dropdown">
-                                <i class="bi bi-graph-up-arrow"></i> Quản lý
+                            <a class="nav-link dropdown-toggle @(IsActive("Attendance", "Summary") + IsActive("Attendance", "DeptSummary") + IsActive("Leaves", "Manager") + IsActive("Overtimes", "ManagerOvertimeList"))" href="#" data-bs-toggle="dropdown">
+                                <i class="bi bi-graph-up-arrow me-1"></i> Quản lý
                             </a>
                             <ul class="dropdown-menu">
-                                @if (roles.Contains("Manager") || roles.Contains("Admin"))
+                                <li><h6 class="dropdown-header">Nhân sự & Chấm công</h6></li>
+                                @if (roles.Contains("Manager") || roles.Contains("Admin") || roles.Contains("Checker"))
                                 {
-                                    <a class="dropdown-item @IsActive("Attendance")"  asp-controller="Attendance" asp-action="Summary"><i class="bi bi-journal-text"></i> Báo cáo Công</a>
+                                    <li><a class="dropdown-item" asp-controller="Attendance" asp-action="Index"><i class="bi bi-table me-2"></i>Bảng chấm công</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Attendance" asp-action="Summary"><i class="bi bi-file-earmark-bar-graph me-2"></i>Báo cáo công</a></li>
                                 }
                                 @if (roles.Contains("Director") || roles.Contains("Admin"))
                                 {
-                                    <a class="dropdown-item @IsActive("Attendance")"  asp-controller="Attendance" asp-action="DeptSummary"><i class="bi bi-journal-text"></i> Tổng hợp Công</a>
+                                    <li><a class="dropdown-item" asp-controller="Attendance" asp-action="DeptSummary"><i class="bi bi-building me-2"></i>Tổng hợp công</a></li>
                                 }
 
+                                <li><hr class="dropdown-divider"></li>
+
+                                <li><h6 class="dropdown-header">Duyệt & Xử lý</h6></li>
                                 <li>
-                                    <a class="dropdown-item @IsActive("TicketManager")"
-                                       asp-controller="TicketManager" asp-action="Index">
-                                        <i class="fa fa-tools me-2 text-muted"></i> Quản lí yêu cầu IT (cho trưởng phòng HTKT)
+                                    <a class="dropdown-item @IsActive("Leaves", "Manager")" asp-controller="Leaves" asp-action="Manager">
+                                        <i class="bi bi-person-check me-2"></i>Duyệt nghỉ phép cấp dưới (trưởng phòng)
                                     </a>
                                 </li>
 
                                 <li>
-                                    <a class="dropdown-item @IsActive("Leaves")"
-                                       asp-controller="Leaves" asp-action="Manager">
-                                        <i class="fa fa-tools me-2 text-muted"></i> Quản lí nghỉ phép (cho trưởng phòng)
+                                    <a class="dropdown-item @IsActive("Leaves", "ParentDepartment")" asp-controller="Leaves" asp-action="ParentDepartment">
+                                        <i class="bi bi-diagram-3 me-2"></i>Duyệt nghỉ phép phòng ban trực thuộc (phó tổng phòng ban cha)
                                     </a>
                                 </li>
+
+
+                                <li><a class="dropdown-item" asp-controller="MyNotification" asp-action="MyNotification"><i class="bi bi-bell me-2"></i>Quản lý thông báo(trưởng phòng)</a></li>
+                                <li><a class="dropdown-item" asp-controller="Overtimes" asp-action="ParentOvertimeList"><i class="bi bi-clock me-2"></i>Duyệt OT (Phòng ban trực thuộc phó tổng)</a></li>
+                                <li><a class="dropdown-item" asp-controller="Overtimes" asp-action="ManagerOvertimeList"><i class="bi bi-diagram-3 me-2"></i>Duyệt OT (Cấp dưới)(trưởng phòng)</a></li>
+                                <li><a class="dropdown-item" asp-controller="Overtimes" asp-action="ListOvertimeRecord"><i class="bi bi-currency-dollar me-2"></i>Kế toán OT(kế toán)</a></li>
+
+                                @if (roles.Contains("Admin") || roles.Contains("Manager"))
+                                {
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><h6 class="dropdown-header">Hệ thống</h6></li>
+                                    <li><a class="dropdown-item @IsActive("TicketManager", "Index")" asp-controller="TicketManager" asp-action="Index"><i class="bi bi-tools me-2"></i>Quản lý Ticket IT(trưởng phòng hỗ trợ kĩ thuật)</a></li>
+                                    <li><a class="dropdown-item @IsActive("Users")" asp-controller="Users" asp-action="Index"><i class="bi bi-people me-2"></i>Quản lý Người dùng(phòng hỗ trọ kĩ thuật)</a></li>
+                                }
                             </ul>
-
-
                         </li>
-
-                        
-                    }
-                   
-                    <li class="nav-item">
-                        <a class="nav-link @IsActive("HelpDesk")" asp-controller="HelpDesk" asp-action="Index">
-                            <i class="bi bi-headset"></i> Hỗ trợ IT
-                        </a>
-                    </li>
+                    
                 </ul>
 
-                <div class="d-flex align-items-center gap-3">
+                <div class="d-flex align-items-center gap-2">
 
-                    <button class="theme-toggle" id="themeToggle" title="Chế độ tối/sáng">
+                    <button class="btn-icon" id="themeToggle" title="Chế độ Tối/Sáng">
                         <i class="bi bi-moon-fill"></i>
                     </button>
 
-                    <a href="/MyNotification/Index" class="nav-link position-relative px-2 text-dark" id="notificationIcon">
-                        <i class="bi bi-bell fs-5" style="color: var(--text-main);"></i>
-                        <span id="unreadCountBadge" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" style="display:none;">
-                            <span class="visually-hidden">New alerts</span>
-                        </span>
-                    </a>
-                    <div id="notificationPopup" style="display:none; position:absolute; top:60px; right:20px; width:320px; max-height:400px; overflow-y:auto; background-color:var(--card-bg); border:1px solid var(--border-color); border-radius:8px; box-shadow:0 5px 15px rgba(0,0,0,0.2); z-index:9999;">
-                        <ul id="notificationList" class="list-group list-group-flush"></ul>
+                    <div class="dropdown">
+                        <button class="btn-icon" data-bs-toggle="dropdown" aria-expanded="false" id="btnNoti">
+                            <i class="bi bi-bell fs-5"></i>
+                            <span id="unreadCountBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-light p-1" style="display:none; font-size: 0.65rem;">
+                                <span class="visually-hidden">New alerts</span>
+                            </span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end notification-dropdown-menu">
+                            <div class="notification-header d-flex justify-content-between align-items-center">
+                                <span>Thông báo</span>
+                                <a href="/MyNotification/MyNotification" class="small text-decoration-none">Xem tất cả</a>
+                            </div>
+                            <div id="notificationList" class="notification-list">
+                                <div class="text-center p-3 text-muted small">Đang tải...</div>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="vr h-50 mx-1 d-none d-lg-block" style="color: var(--text-main)"></div>
+                    <div class="vr h-50 mx-2 d-none d-lg-block" style="color: var(--border-color)"></div>
 
                     <div class="dropdown">
-                        <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle hide-arrow user-profile" data-bs-toggle="dropdown">
+                        <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle hide-arrow p-1 rounded hover-bg" data-bs-toggle="dropdown">
                             <div class="text-end me-2 d-none d-lg-block">
                                 <span class="d-block fw-bold small text-truncate" style="max-width: 100px; color: var(--text-main);">User</span>
-                                <span class="d-block text-muted" style="font-size: 11px;">Nhân viên</span>
+                                <span class="d-block text-muted" style="font-size: 11px;">@roles.FirstOrDefault()</span>
                             </div>
                             <img src="https://ui-avatars.com/api/?name=User&background=0d6efd&color=fff" class="user-avatar" alt="User">
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><h6 class="dropdown-header">Tài khoản</h6></li>
-                            <li><a class="dropdown-item" href="/Profile/MyProfile"><i class="bi bi-person me-2 text-muted"></i>Hồ sơ cá nhân</a></li>
-                            <li><a class="dropdown-item" href="#"><i class="bi bi-gear me-2 text-muted"></i>Cài đặt</a></li>
+                            <li><a class="dropdown-item" href="/Profile/MyProfile"><i class="bi bi-person me-2"></i>Hồ sơ cá nhân</a></li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
                                 <form method="post" action="/Auth/Logout">
@@ -375,6 +361,7 @@
                             </li>
                         </ul>
                     </div>
+
                 </div>
             </div>
         </div>
@@ -384,179 +371,105 @@
         @RenderBody()
     </main>
 
-    <footer class="text-center py-4 text-muted small">
+    <footer class="text-center py-4 text-muted small mt-auto">
         &copy; @DateTime.Now.Year VMED HRMS. Powered by ASP.NET Core
     </footer>
 
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
     <script>
+        // --- 1. Theme Logic ---
         $(document).ready(function() {
             const themeToggle = $('#themeToggle');
             const icon = themeToggle.find('i');
 
-            // Check LocalStorage on Load
-            if (localStorage.getItem('theme') === 'dark') {
-                $('html').addClass('dark');
-                icon.removeClass('bi-moon-fill').addClass('bi-sun-fill');
+            function setTheme(isDark) {
+                if (isDark) {
+                    $('html').addClass('dark');
+                    icon.removeClass('bi-moon-fill').addClass('bi-sun-fill');
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    $('html').removeClass('dark');
+                    icon.removeClass('bi-sun-fill').addClass('bi-moon-fill');
+                    localStorage.setItem('theme', 'light');
+                }
             }
 
-            // Toggle Click Event
+            if (localStorage.getItem('theme') === 'dark') setTheme(true);
+
             themeToggle.click(function() {
-                $('html').toggleClass('dark');
-                if ($('html').hasClass('dark')) {
-                    localStorage.setItem('theme', 'dark');
-                    icon.removeClass('bi-moon-fill').addClass('bi-sun-fill');
+                setTheme(!$('html').hasClass('dark'));
+            });
+        });
+
+        // --- 2. Notification Logic (Consolidated) ---
+        const empId = '@empId';
+        const apiBase = 'https://localhost:7193/api/Notifications';
+
+        $(document).ready(function() {
+            const badge = $('#unreadCountBadge');
+            const listContainer = $('#notificationList');
+
+            function loadNotifications() {
+                if(!empId) return;
+
+                // 2.1 Get Unread Count
+                $.get(`${apiBase}/Unread/${empId}`, function(count) {
+                    if (count > 0) {
+                        badge.text(count).show();
+                    } else {
+                        badge.hide();
+                    }
+                });
+
+                // 2.2 Get List (Chỉ load khi user mở dropdown để tối ưu, hoặc load định kỳ)
+                // Ở đây ta load luôn để user thấy ngay
+                $.get(`${apiBase}/ForUser/${empId}`, function(data) {
+                    listContainer.empty();
+                    if(!data || data.length === 0) {
+                        listContainer.html('<div class="text-center p-3 text-muted small">Không có thông báo mới</div>');
+                        return;
+                    }
+
+                    data.forEach(item => {
+                        const noti = item.notification;
+                        const isRead = item.isRead;
+                        const timeStr = new Date(noti.createAt).toLocaleString('vi-VN');
+
+                        const html = `
+                            <div class="notification-item ${!isRead ? 'unread' : ''}" data-id="${item.notiId}" data-read="${isRead}">
+                                <div class="small fw-semibold text-wrap">${noti.content}</div>
+                                <div class="notification-time"><i class="bi bi-clock"></i> ${timeStr}</div>
+                            </div>
+                        `;
+                        listContainer.append(html);
+                    });
+                });
+            }
+
+            // Click vào notification item
+            $(document).on('click', '.notification-item', function(e) {
+                e.preventDefault();
+                const notiId = $(this).data('id');
+                const isRead = $(this).data('read');
+
+                if (!isRead) {
+                    // Mark read
+                    $.post(`${apiBase}/MarkRead/${notiId}?empId=${empId}`)
+                        .done(() => window.location.href = `/MyNotification/Index/${notiId}`)
+                        .fail(() => console.error("Lỗi đánh dấu đã đọc"));
                 } else {
-                    localStorage.setItem('theme', 'light');
-                    icon.removeClass('bi-sun-fill').addClass('bi-moon-fill');
+                    window.location.href = `/MyNotification/Index/${notiId}`;
                 }
             });
+
+            // Init & Polling
+            loadNotifications();
+            setInterval(loadNotifications, 30000); // 30s check 1 lần
         });
     </script>
 
     @RenderSection("Scripts", required: false)
 </body>
 </html>
-<script>
-    var empId = '@empId'; // biến JS có EmpId
-    $(document).ready(function() {
-        const badge = $('#unreadCountBadge');
-
-        function fetchUnread() {
-            if(!empId) return;
-            $.ajax({
-                url: 'https://localhost:7193/api/Notifications/Unread/' + empId,
-                type: 'GET',
-                success: function(count) {
-                    badge.text(count);
-                    if(count > 0) badge.show();
-                    else badge.hide();
-                },
-                error: function(err) {
-                    console.error('Error fetching unread notifications', err);
-                }
-            });
-        }
-
-        fetchUnread();
-        setInterval(fetchUnread, 30000);
-    });
-</script>
-
-<script>
-    var empId = '@empId';
-
-    $(document).ready(function() {
-        const badge = $('#unreadCountBadge');
-        const icon = $('#notificationIcon');
-        const popup = $('#notificationPopup');
-        const list = $('#notificationList');
-
-        // --- Fetch số lượng unread ---
-        function fetchUnreadCount() {
-            if(!empId) return;
-            $.ajax({
-                url: 'https://localhost:7193/api/Notifications/Unread/' + empId,
-                type: 'GET',
-                success: function(count) {
-                    updateBadge(count);
-                },
-                error: function(err) {
-                    console.error('Error fetching unread count', err);
-                }
-            });
-        }
-
-        // --- Fetch toàn bộ notifications ---
-        function fetchNotifications() {
-            if(!empId) return;
-            $.ajax({
-                url: 'https://localhost:7193/api/Notifications/ForUser/' + empId,
-                type: 'GET',
-                success: function(notifications) {
-                    list.empty();
-                    let unreadCount = 0;
-
-                    notifications.forEach(nr => {
-                        const isRead = nr.isRead;
-                        if(!isRead) unreadCount++;
-
-                        const li = $(`
-                            <li class="list-group-item ${isRead ? '' : 'fw-bold'}" style="cursor:pointer;">
-                                <div>${nr.notification.content}</div>
-                                <small class="text-muted">${new Date(nr.notification.createAt).toLocaleString()}</small>
-                            </li>
-                        `);
-
-                        // Khi click vào notification
-                        li.click(function(e) {
-                            e.preventDefault();
-                            e.stopPropagation(); // ngăn popup bị đóng
-
-                            if(!isRead){
-                                // Đánh dấu read
-                                $.ajax({
-                                    url: 'https://localhost:7193/api/Notifications/MarkRead/' + nr.notiId + '?empId=' + empId,
-                                    type: 'POST',
-                                    success: function() {
-                                        li.removeClass('fw-bold');
-                                        unreadCount--;
-                                        updateBadge(unreadCount);
-                                    },
-                                    error: function(err){
-                                        console.error('Mark read failed', err);
-                                    }
-                                });
-                            }
-
-                            // Navigate tới chi tiết notification
-                                // Chỉ navigate tới FE (Razor view)
-                            window.location.href = '/MyNotification/Index/' + encodeURIComponent(nr.notiId);
-
-                        });
-
-                        list.append(li);
-                    });
-
-                    updateBadge(unreadCount);
-                },
-                error: function(err) {
-                    console.error('Error fetching notifications', err);
-                }
-            });
-        }
-
-        // --- Cập nhật badge ---
-        function updateBadge(count) {
-            if(count > 0){
-                badge.text(count);
-                badge.show();
-            } else {
-                badge.hide();
-            }
-        }
-
-        // --- Toggle popup ---
-        icon.click(function(e){
-            e.preventDefault();
-            e.stopPropagation();
-            popup.toggle();
-        });
-
-        // --- Ẩn popup khi click ngoài ---
-        $(document).click(function(e){
-            if(!$(e.target).closest('#notificationIcon, #notificationPopup').length){
-                popup.hide();
-            }
-        });
-
-        // --- Load lần đầu ---
-        fetchUnreadCount();
-        fetchNotifications();
-
-        // --- Refresh mỗi 30s ---
-        setInterval(fetchUnreadCount, 30000);
-        setInterval(fetchNotifications, 30000);
-    });
-</script>

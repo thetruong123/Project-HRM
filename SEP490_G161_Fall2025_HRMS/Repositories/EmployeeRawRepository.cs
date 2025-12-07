@@ -12,25 +12,24 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
     public class EmployeeRawRepository : IEmployeeRawRepository
     {
         private readonly HrmContext _context;
-
-        public EmployeeRawRepository(HrmContext context)
+        private readonly EmailHelper _emailHelper;
+        public EmployeeRawRepository(HrmContext context, EmailHelper emailHelper)
         {
             _context = context;
+            _emailHelper = emailHelper;
         }
 
         // ================= CREATE =================
         public async Task<EmployeeProfileRaw> CreateAsync(EmployeeProfileRawCreateDto dto)
         {
-            // 1. Kiểm tra xem đã có request nào Pending của employee này chưa
+            // 1. Check pending
             var existingPending = await _context.EmployeeProfileRaws
                 .AnyAsync(x => x.EmpId == dto.EmpId && x.Status == "Pending");
-
+            var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId == dto.EmpId);
             if (existingPending)
-            {
                 throw new Exception(MessageProvider.GetContent("MSG111"));
-            }
 
-            // 2. Nếu không có pending -> tạo mới
+            // 2. Create new record
             var raw = new EmployeeProfileRaw
             {
                 EmpId = dto.EmpId,
@@ -58,8 +57,27 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             _context.EmployeeProfileRaws.Add(raw);
             await _context.SaveChangesAsync();
 
+            // ===========================
+            // ✉️ GỬI EMAIL CHO ADMIN/MANAGER
+            // ===========================
+            var emails = await GetNotificationEmailsAsync();  // lấy email admin + manager
+
+            if (emails.Any())
+            {
+                foreach (var email in emails)
+                {
+                    await _emailHelper.SendEmailAsync(
+                        email,
+                        "Yêu cầu cập nhật hồ sơ mới",
+                        $"Nhân viên {emp.LastName} {emp.FirstName} với mã {emp.EmpNo} nhân viên vừa gửi yêu cầu cập nhật hồ sơ. Hãy truy cập hệ thống để duyệt."
+                    );
+                }
+            }
+
             return raw;
         }
+
+
 
 
         // ================= GET BY EMPID =================
@@ -126,15 +144,17 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             raw.ReviewComment = comment;
             raw.UpdatedAt = DateTime.Now;
 
+            var emp = raw.Emp;
+            if (emp == null)
+                throw new Exception("Employee not found");
+
+            // ===========================
+            // ✔️ 1. APPROVED → Cập nhật Employee
+            // ===========================
             if (status == "Approved")
             {
                 raw.IsLocked = true;
 
-                var emp = raw.Emp;
-                if (emp == null)
-                    throw new Exception("Employee not found");
-
-                // CẬP NHẬT NHỮNG TRƯỜNG CÓ DỮ LIỆU
                 if (!string.IsNullOrEmpty(raw.FirstName)) emp.FirstName = raw.FirstName;
                 if (!string.IsNullOrEmpty(raw.LastName)) emp.LastName = raw.LastName;
                 if (raw.Dob.HasValue) emp.Dob = raw.Dob;
@@ -153,18 +173,55 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
                 _context.Employees.Update(emp);
             }
-
+            // ===========================
+            // ✔️ 2. REJECTED
+            // ===========================
             else if (status == "Rejected")
             {
                 raw.IsLocked = true;
             }
 
             await _context.SaveChangesAsync();
+
+            // ===========================
+            // ✉️ 3. Gửi EMAIL THÔNG BÁO CHO EMPLOYEE
+            // ===========================
+            if (!string.IsNullOrEmpty(emp.Email))
+            {
+                string subject = "";
+                string body = "";
+
+                if (status == "Approved")
+                {
+                    subject = "Hồ sơ của bạn đã được phê duyệt";
+                    body =
+        $@"Chào {emp.LastName} {emp.FirstName},
+
+Yêu cầu cập nhật hồ sơ của bạn đã được *phê duyệt*.
+
+Mọi thông tin trong hồ sơ đã được hệ thống cập nhật.
+
+Trân trọng.";
+                }
+                else if (status == "Rejected")
+                {
+                    subject = "Hồ sơ của bạn đã bị từ chối";
+                    body =
+        $@"Chào {emp.LastName} {emp.FirstName},
+
+Rất tiếc, yêu cầu cập nhật hồ sơ của bạn đã bị *từ chối*.
+
+Lý do: {comment}
+
+Vui lòng chỉnh sửa lại hồ sơ và gửi yêu cầu mới.
+
+Trân trọng.";
+                }
+
+                await _emailHelper.SendEmailAsync(emp.Email, subject, body);
+            }
         }
 
-
-
-       
 
         // ================= GET PENDING =================
         public async Task<IEnumerable<EmployeeProfileRawResponseDto>> GetPendingAsync()
@@ -252,6 +309,22 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             await _context.SaveChangesAsync();
             return true;
         }
+        private async Task<List<string>> GetNotificationEmailsAsync()
+        {
+            var allowedRoles = new List<int> { 1}; // Admin, Manager
+
+            var emails = await _context.Employees
+                .Where(emp => emp.Status == "Active"
+                              && emp.Email != null
+                              && emp.User != null
+                              && emp.User.Roles.Any(r => allowedRoles.Contains(r.RoleId)))
+                .Select(emp => emp.Email)
+                .Distinct()
+                .ToListAsync();
+
+            return emails;
+        }
+
 
     }
 }

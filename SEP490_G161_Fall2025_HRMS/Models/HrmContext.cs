@@ -612,7 +612,42 @@ public partial class HrmContext : DbContext
             entity.Property(e => e.Email).HasMaxLength(255);
         });
 
+        modelBuilder.Entity<OvertimeRecord>(entity =>
+        {
+            entity.HasKey(e => e.RecordId).HasName("PK__Overtime__FBDF78C9C9688673");
+
+            entity.Property(e => e.RecordId).HasColumnName("RecordID");
+            entity.Property(e => e.Amount).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.EmpId).HasColumnName("EmpID");
+            entity.Property(e => e.Hours).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.Otdate).HasColumnName("OTDate");
+            entity.Property(e => e.PayrollId).HasColumnName("PayrollID");
+            entity.Property(e => e.Rate).HasColumnType("decimal(5, 2)");
+
+            // Quan hệ với nhân viên làm OT
+            entity.HasOne(d => d.Emp).WithMany(p => p.OvertimeRecords)
+                .HasForeignKey(d => d.EmpId)
+                .HasConstraintName("FK__OvertimeR__EmpID__6EF57B66");
+
+            // Quan hệ với Approver (hiện đang thiếu)
+            entity.HasOne(d => d.Approver)
+                  .WithMany() // Employee không cần collection OvertimeApproved
+                  .HasForeignKey(d => d.ApproveId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            // Quan hệ với Payroll
+            entity.HasOne(d => d.Payroll).WithMany(p => p.OvertimeRecords)
+                .HasForeignKey(d => d.PayrollId)
+                .HasConstraintName("FK__OvertimeR__Payro__6FE99F9F");
+        });
+        modelBuilder.Entity<OvertimeRecord>()
+    .HasOne(o => o.Updater)      // navigation property
+    .WithMany()                   // Employee có thể update nhiều record
+    .HasForeignKey(o => o.UpdatedBy)
+    .OnDelete(DeleteBehavior.Restrict); // tránh xóa cascade
+
         OnModelCreatingPartial(modelBuilder);
+
     }
 
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
