@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 
 namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
@@ -136,6 +137,44 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 }
             }
             return form;
+        }
+        protected async Task<T?> PostEmptyApiDataAsync<T>(string relativePath)
+        {
+            var client = GetAuthorizedClient();
+            try
+            {
+                using var response = await client.PostAsync(relativePath, null); // Body null
+                var json = await response.Content.ReadAsStringAsync();
+                return DeserializeResponse<T>(json);
+            }
+            catch { return default; }
+        }
+        protected async Task<T?> PostJsonApiDataAsync<T>(string relativePath, object data)
+        {
+            var client = GetAuthorizedClient(); // Hàm lấy client có kèm Token đã viết trước đó
+            try
+            {
+                // 1. Serialize object data thành chuỗi JSON
+                var jsonContent = new StringContent(
+                    JsonSerializer.Serialize(data),
+                    Encoding.UTF8,
+                    "application/json"
+                );
+
+                // 2. Gửi POST
+                using var response = await client.PostAsync(relativePath, jsonContent);
+
+                // 3. Đọc kết quả trả về
+                // Lưu ý: Dù API trả về 200 hay 400, ta đều đọc content để lấy message lỗi (nếu có)
+                var jsonResponse = await response.Content.ReadAsStringAsync();
+
+                return DeserializeResponse<T>(jsonResponse);
+            }
+            catch (Exception ex)
+            {
+                // Log lỗi nếu cần
+                return default;
+            }
         }
     }
 }
