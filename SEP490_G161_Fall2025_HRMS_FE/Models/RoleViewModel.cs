@@ -31,4 +31,9 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Models
 
         public string? Description { get; set; }
     }
+    public class BulkRoleAssignmentDto
+    {
+        public int RoleId { get; set; }
+        public List<int> UserIds { get; set; } = new List<int>();
+    }
 }
