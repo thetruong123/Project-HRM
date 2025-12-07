@@ -15,6 +15,8 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
         Task<OperationResult> RemoveRoleFromGroupAsync(int roleId, int groupId);
         Task<OperationResult> AddRoleToUserAsync(int roleId, int userId);
         Task<OperationResult> RemoveRoleFromUserAsync(int roleId, int userId);
+        Task<OperationResult> AddRoleToUsersAsync(int roleId, List<int> userIds);
+        Task<OperationResult> RemoveRoleFromUsersAsync(int roleId, List<int> userIds);
 
     }
 }

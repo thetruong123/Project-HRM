@@ -16,12 +16,16 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
         public async Task<List<Role>> GetAllRolesAsync()
         {
-            return await _context.Roles.ToListAsync();
+            return await _context.Roles.AsNoTracking().ToListAsync();
         }
+
         public async Task<Role?> GetRoleByIdAsync(int id)
         {
-            return await _context.Roles.FindAsync(id);
+            return await _context.Roles
+                .Include(r => r.Permissions)
+                .FirstOrDefaultAsync(r => r.RoleId == id);
         }
+
         public async Task<OperationResult> AddRoleAsync(string name, string description)
         {
             try
@@ -29,282 +33,203 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 if (await _context.Roles.AnyAsync(r => r.Name == name))
                     return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG75", name) };
 
-                var role = new Role
-                {
-                    Name = name,
-                    Description = description
-                };
+                var role = new Role { Name = name, Description = description };
                 _context.Roles.Add(role);
                 await _context.SaveChangesAsync();
-                return new OperationResult
-                {
-                    Success = true,
-                    Message = MessageProvider.GetContent("MSG63")
-                };
-
-            } catch (Exception ex)
+                return new OperationResult { Success = true, Message = MessageProvider.GetContent("MSG63") };
+            }
+            catch (Exception ex)
             {
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG00",ex.Message)
-                };
+                return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG00", ex.Message) };
             }
         }
+
         public async Task<OperationResult> UpdateRoleAsync(RoleUpdateDto newRole)
         {
             var role = await _context.Roles.FirstOrDefaultAsync(r => r.RoleId == newRole.RoleId);
-            if (role == null)
-            {
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG07", newRole.RoleId)
-                };
-            }
+            if (role == null) return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG07", newRole.RoleId) };
+
             if (await _context.Roles.AnyAsync(r => r.Name == newRole.Name && r.RoleId != newRole.RoleId))
                 return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG75", newRole.Name) };
 
             role.Name = newRole.Name;
             role.Description = newRole.Description;
             await _context.SaveChangesAsync();
-            return new OperationResult
-            {
-                Success = true,
-                Message = MessageProvider.GetContent("MSG65", newRole.RoleId)
-            };
+            return new OperationResult { Success = true, Message = MessageProvider.GetContent("MSG65", newRole.RoleId) };
         }
+
         public async Task<OperationResult> DeleteRoleAsync(int id)
         {
             try
             {
-                var role = await _context.Roles.FirstOrDefaultAsync(r => r.RoleId == id);
-                if (role == null)
+                // Kiểm tra ràng buộc thủ công để return false trước khi để DB ném lỗi
+                var isInUse = await _context.Roles.AnyAsync(r => r.RoleId == id && (r.Users.Any() || r.Groups.Any() || r.Permissions.Any()));
+                if (isInUse)
                 {
-                    return new OperationResult
-                    {
-                        Success = false,
-                        Message = MessageProvider.GetContent("MSG07", id)
-                    };
+                    return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG64", id) };
                 }
+
+                var role = await _context.Roles.FindAsync(id);
+                if (role == null) return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG07", id) };
+
                 _context.Roles.Remove(role);
                 await _context.SaveChangesAsync();
-                return new OperationResult
-                {
-                    Success = true,
-                    Message = MessageProvider.GetContent("MSG62", id)
-                };
+                return new OperationResult { Success = true, Message = MessageProvider.GetContent("MSG62", id) };
             }
-            catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("FK_") == true ||
-                                       ex.InnerException?.Message.Contains("foreign key") == true)
+            catch (Exception)
             {
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG64", id)
-                };
-            }
-            catch (Exception ex)
-            {
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG00")
-                };
+                return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG00") };
             }
         }
+
         public async Task<OperationResult> ForceDeleteRoleAsync(int id)
         {
             using var tx = await _context.Database.BeginTransactionAsync();
             try
             {
+                // Load Role kèm các quan hệ để xóa
                 var role = await _context.Roles
                     .Include(r => r.Permissions)
                     .Include(r => r.Groups)
                     .Include(r => r.Users)
                     .FirstOrDefaultAsync(r => r.RoleId == id);
-                if (role == null)
-                {
-                    return new OperationResult
-                    {
-                        Success = false,
-                        Message = MessageProvider.GetContent("MSG07", id)
-                    };
-                }
+
+                if (role == null) return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG07", id) };
+
                 role.Permissions.Clear();
                 role.Groups.Clear();
                 role.Users.Clear();
-                await _context.SaveChangesAsync();
+                await _context.SaveChangesAsync(); // Lưu việc clear relation
+
                 _context.Roles.Remove(role);
-                await _context.SaveChangesAsync();
+                await _context.SaveChangesAsync(); // Lưu việc xóa role
+
                 await tx.CommitAsync();
-                return new OperationResult
-                {
-                    Success = true,
-                    Message = MessageProvider.GetContent("MSG63", id)
-                };
+                return new OperationResult { Success = true, Message = MessageProvider.GetContent("MSG63", id) };
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 await tx.RollbackAsync();
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG00")
-                };
+                return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG00") };
             }
         }
+
+        // --- Relationship: Group (Giữ nguyên) ---
+
         public async Task<OperationResult> AddRoleToGroupAsync(int roleId, int groupId)
         {
-            var role = await _context.Roles
-                .Include(r => r.Groups)
-                .FirstOrDefaultAsync(r => r.RoleId == roleId);
-            if (role == null)
-            {
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG07", roleId)
-                };
-            }
-            var group = await _context.Group.FirstOrDefaultAsync(g => g.GroupId == groupId);
-            if (group == null)
-            {
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG66", groupId)
-                };
-            }
+            var role = await _context.Roles.Include(r => r.Groups).FirstOrDefaultAsync(r => r.RoleId == roleId);
+            if (role == null) return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG07", roleId) };
+
+            var group = await _context.Group.FindAsync(groupId);
+            if (group == null) return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG66", groupId) };
+
             if (role.Groups.Any(g => g.GroupId == groupId))
-            {
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG67", roleId, groupId)
-                };
-            }
+                return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG67", roleId, groupId) };
+
             role.Groups.Add(group);
             await _context.SaveChangesAsync();
-            return new OperationResult
-            {
-                Success = true,
-                Message = MessageProvider.GetContent("MSG67", roleId, groupId)
-            };
+            return new OperationResult { Success = true, Message = MessageProvider.GetContent("MSG67", roleId, groupId) };
         }
+
         public async Task<OperationResult> RemoveRoleFromGroupAsync(int roleId, int groupId)
         {
-            var role = await _context.Roles
-                .Include(r => r.Groups)
-                .FirstOrDefaultAsync(r => r.RoleId == roleId);
-            if (role == null)
-            {
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG07", roleId)
-                };
-            }
+            var role = await _context.Roles.Include(r => r.Groups).FirstOrDefaultAsync(r => r.RoleId == roleId);
+            if (role == null) return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG07", roleId) };
+
             var group = role.Groups.FirstOrDefault(g => g.GroupId == groupId);
-            if (group == null)
-            {
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG66", groupId)
-                };
-            }
-            if (!role.Groups.Any(g => g.GroupId == groupId))
-            {
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG69", groupId, roleId)
-                };
-            }
+            if (group == null) return new OperationResult { Success = true, Message = "Group not in Role, treated as success" };
+
             role.Groups.Remove(group);
             await _context.SaveChangesAsync();
-            return new OperationResult
-            {
-                Success = true,
-                Message = MessageProvider.GetContent("MSG70", roleId, groupId)
-            };
+            return new OperationResult { Success = true, Message = MessageProvider.GetContent("MSG70", roleId, groupId) };
         }
+
+        // --- Relationship: User (Single) ---
+
         public async Task<OperationResult> AddRoleToUserAsync(int roleId, int userId)
         {
-            var role = await _context.Roles
-                .Include(r => r.Users)
-                .FirstOrDefaultAsync(r => r.RoleId == roleId);
-            if (role == null)
-            {
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG07", roleId)
-                };
-            }
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == userId);
-            if (user == null)
-            {
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG18", userId)
-                };
-            }
-            if (role.Users.Any(u => u.UserId == userId))
-            {
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG71", roleId, userId)
-                };
-            }
-            role.Users.Add(user);
+            // Tối ưu: Không dùng Include(r => r.Users) vì nếu Role có 1000 user sẽ rất nặng.
+            // Ta dùng cách check tồn tại trực tiếp.
+
+            var role = await _context.Roles.FindAsync(roleId);
+            if (role == null) return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG07", roleId) };
+
+            var user = await _context.Users.Include(u => u.Roles).FirstOrDefaultAsync(u => u.UserId == userId);
+            if (user == null) return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG18", userId) };
+
+            if (user.Roles.Any(r => r.RoleId == roleId))
+                return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG71", roleId, userId) };
+
+            user.Roles.Add(role); // Thêm từ phía User cũng tương tự thêm từ phía Role
             await _context.SaveChangesAsync();
-            return new OperationResult
-            {
-                Success = true,
-                Message = MessageProvider.GetContent("MSG72", roleId, userId)
-            };
+            return new OperationResult { Success = true, Message = MessageProvider.GetContent("MSG72", roleId, userId) };
         }
+
         public async Task<OperationResult> RemoveRoleFromUserAsync(int roleId, int userId)
         {
-            var role = await _context.Roles
-                .Include(r => r.Users)
-                .FirstOrDefaultAsync(r => r.RoleId == roleId);
-            if (role == null)
-            {
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG07", roleId)
-                };
-            }
-            var user = role.Users.FirstOrDefault(u => u.UserId == userId);
-            if (user == null)
-            {
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG18", userId)
-                };
-            }
-            if (!role.Users.Any(u => u.UserId == userId))
-            {
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = MessageProvider.GetContent("MSG73", userId, roleId)
-                };
-            }
-            role.Users.Remove(user);
+            var user = await _context.Users.Include(u => u.Roles).FirstOrDefaultAsync(u => u.UserId == userId);
+            if (user == null) return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG18", userId) };
+
+            var role = user.Roles.FirstOrDefault(r => r.RoleId == roleId);
+            if (role == null) return new OperationResult { Success = true, Message = "User does not have this role" };
+
+            user.Roles.Remove(role);
             await _context.SaveChangesAsync();
-            return new OperationResult
+            return new OperationResult { Success = true, Message = MessageProvider.GetContent("MSG74", roleId, userId) };
+        }
+
+        // --- Relationship: Bulk User Actions (NEW - Quan trọng) ---
+
+        public async Task<OperationResult> AddRoleToUsersAsync(int roleId, List<int> userIds)
+        {
+            var role = await _context.Roles.FindAsync(roleId);
+            if (role == null) return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG07", roleId) };
+
+            // Logic: Chỉ lấy những User chưa có Role này
+            // (Lấy những user nằm trong danh sách ID, nhưng trong danh sách Roles của họ CHƯA có roleId này)
+            var usersToAdd = await _context.Users
+                .Where(u => userIds.Contains(u.UserId) && !u.Roles.Any(r => r.RoleId == roleId))
+                .ToListAsync();
+
+            if (!usersToAdd.Any())
             {
-                Success = true,
-                Message = MessageProvider.GetContent("MSG74", roleId, userId)
-            };
+                return new OperationResult { Success = true, Message = "No eligible users to add (all selected users might already have this role)." };
+            }
+
+            foreach (var user in usersToAdd)
+            {
+                user.Roles.Add(role);
+            }
+
+            await _context.SaveChangesAsync();
+            return new OperationResult { Success = true, Message = $"Added role to {usersToAdd.Count} users." };
+        }
+
+        public async Task<OperationResult> RemoveRoleFromUsersAsync(int roleId, List<int> userIds)
+        {
+            var role = await _context.Roles.FindAsync(roleId);
+            if (role == null) return new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG07", roleId) };
+
+            // Logic: Chỉ lấy những User ĐANG có Role này
+            var usersToRemove = await _context.Users
+                .Include(u => u.Roles) // Cần include để remove khỏi collection
+                .Where(u => userIds.Contains(u.UserId) && u.Roles.Any(r => r.RoleId == roleId))
+                .ToListAsync();
+
+            if (!usersToRemove.Any())
+            {
+                return new OperationResult { Success = true, Message = "No eligible users to remove." };
+            }
+
+            foreach (var user in usersToRemove)
+            {
+                var r = user.Roles.First(x => x.RoleId == roleId);
+                user.Roles.Remove(r);
+            }
+
+            await _context.SaveChangesAsync();
+            return new OperationResult { Success = true, Message = $"Removed role from {usersToRemove.Count} users." };
         }
     }
 }

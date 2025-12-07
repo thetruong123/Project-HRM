@@ -40,13 +40,20 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     .Select(x => x.Key)
                     .ToList();
                 string fields = string.Join(", ", invalidFields);
-
-                return BadRequest(MessageProvider.GetContent("MSG30", fields));
+                return BadRequest(new
+                {
+                    success = false,
+                    message = MessageProvider.GetContent("MSG30", fields)
+                });
             }
             var result = await _service.AddRoleAsync(role.Name,role.Description);
             if(result.Success)
             {
-                return Ok(result);
+                return Ok(new
+                {
+                    success = true,
+                    message = MessageProvider.GetContent("MSG63")
+                });
             }
             return BadRequest(result);
         }
@@ -60,12 +67,20 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     .Select(x => x.Key)
                     .ToList();
                 string fields = string.Join(", ", invalidFields);
-                return BadRequest(MessageProvider.GetContent("MSG30", fields));
+                return BadRequest(new
+                {
+                    success = false,
+                    message = MessageProvider.GetContent("MSG30", fields)
+                });
             }
             var result = await _service.UpdateRoleAsync(role);
             if (result.Success)
             {
-                return Ok(result);
+                return Ok(new
+                {
+                    success = true,
+                    message = MessageProvider.GetContent("MSG65", role.RoleId)
+                });
             }
             return BadRequest(result);
         }
@@ -75,7 +90,11 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _service.DeleteRoleAsync(id);
             if (result.Success)
             {
-                return Ok(result);
+                return Ok(new
+                {
+                    success = true,
+                    message = $"Đã xóa chức vụ [{id}]"
+                });
             }
             return BadRequest(result);
         }
@@ -85,17 +104,26 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _service.ForceDeleteRoleAsync(id);
             if (result.Success)
             {
-                return Ok(result);
+                return Ok(new
+                {
+                    success = true,
+                    message = $"Đã xóa chức vụ [{id}]"
+                });
             }
             return BadRequest(result);
         }
+
         [HttpPost("add-role-to-group")]
         public async Task<IActionResult> AddRoleToGroupAsync(int roleId, int groupId)
         {
             var result = await _service.AddRoleToGroupAsync(roleId, groupId);
             if (result.Success)
             {
-                return Ok(result);
+                return Ok(new
+                {
+                    success = true,
+                    message = MessageProvider.GetContent("MSG68", roleId, groupId)
+                });
             }
             return BadRequest(result);
         }
@@ -105,7 +133,11 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _service.RemoveRoleFromGroupAsync(roleId, groupId);
             if (result.Success)
             {
-                return Ok(result);
+                return Ok(new
+                {
+                    success = true,
+                    message = MessageProvider.GetContent("MSG70", roleId, groupId)
+                });
             }
             return BadRequest(result);
         }
@@ -115,7 +147,11 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _service.AddRoleToUserAsync(roleId, userId);
             if (result.Success)
             {
-                return Ok(result);
+                return Ok(new
+                {
+                    success = true,
+                    message = MessageProvider.GetContent("MSG72", roleId, userId)
+                });
             }
             return BadRequest(result);
         }
@@ -125,9 +161,42 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _service.RemoveRoleFromUserAsync(roleId, userId);
             if (result.Success)
             {
-                return Ok(result);
+                return Ok(new
+                {
+                    success = true,
+                    message = MessageProvider.GetContent("MSG74", roleId, userId)
+                });
             }
             return BadRequest(result);
+        }
+        //API : Thêm Role cho nheièu User cùng lúc
+        // Client gửi JSON: { "roleId": 1, "userIds": [10, 15, 20] }
+        [HttpPost("add-role-to-users-bulk")]
+        public async Task<IActionResult> AddRoleToUsersBulk([FromBody] BulkRoleAssignmentDto dto)
+        {
+            if (dto.UserIds == null || !dto.UserIds.Any())
+            {
+                return BadRequest(MessageProvider.GetContent("MSG30", "UserIds list is empty"));
+            }
+
+            var result = await _service.AddRoleToUsersAsync(dto.RoleId, dto.UserIds);
+
+            return result.Success ? Ok(result) : BadRequest(result);
+        }
+
+        // API: Xóa Role khỏi nhiều User cùng lúc
+        // Dùng HttpPost thay vì HttpDelete để gửi Body an toàn hơn trên một số server
+        [HttpPost("remove-role-from-users-bulk")]
+        public async Task<IActionResult> RemoveRoleFromUsersBulk([FromBody] BulkRoleAssignmentDto dto)
+        {
+            if (dto.UserIds == null || !dto.UserIds.Any())
+            {
+                return BadRequest(MessageProvider.GetContent("MSG30", "UserIds list is empty"));
+            }
+
+            var result = await _service.RemoveRoleFromUsersAsync(dto.RoleId, dto.UserIds);
+
+            return result.Success ? Ok(result) : BadRequest(result);
         }
 
     }

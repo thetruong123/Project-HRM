@@ -1,0 +1,290 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Models.PermissionViewModel>
+
+@{
+    ViewData["Title"] = "Quản lý Quyền hạn";
+    Layout = "_Layout_Admin";
+    var resources = ViewBag.Resources as List<SEP490_G161_Fall2025_HRMS_FE.Models.ResourceViewModel>;
+}
+
+@section Styles {
+    <style>
+        /* CSS dùng chung (Copy từ Resource) */
+        :root {
+            --primary-color: #4e73df;
+        }
+
+        .page-header {
+            background: #fff;
+            padding: 1.5rem;
+            border-radius: 15px;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1);
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .table-card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1);
+            overflow: hidden;
+            background: #fff;
+            padding: 1rem;
+        }
+
+        .table thead th {
+            background-color: #f8f9fc;
+            color: #4e73df;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            border-bottom: 2px solid #e3e6f0;
+            white-space: nowrap;
+        }
+
+        .action-btn-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f8f9fa;
+            color: #6c757d;
+            border: 1px solid #e3e6f0;
+            cursor: pointer;
+            margin: 0 2px;
+        }
+
+            .action-btn-circle:hover {
+                background-color: #eaecf4;
+                color: var(--primary-color);
+            }
+
+        .badge-perm {
+            background-color: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+    </style>
+}
+
+<!-- 1. Header -->
+<div class="page-header">
+    <h4 class="mb-0 text-gray-800 font-weight-bold">Danh sách Quyền hạn (Permissions)</h4>
+    <button type="button" class="btn btn-primary" onclick="openCreateModal()">
+        <i class="fa fa-plus-circle me-2"></i>Thêm mới
+    </button>
+</div>
+
+<!-- 2. Table -->
+<div class="card table-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Tài Nguyên (Resource)</th>
+                    <th>Hành động (Action)</th>
+                    <th>Mã Quyền (Code)</th>
+                    <th class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var item in Model)
+                    {
+                        var resName = item.Resource?.ResourceName ?? "Unknown";
+                        // Giả lập mã quyền để hiển thị cho đẹp
+                        var code = $"Per-{resName.Replace(" ", "")}-{item.Action}";
+                        <tr>
+                            <td>@item.PermissionId</td>
+                            <td><span class="fw-bold">@resName</span></td>
+                            <td>@item.Action</td>
+                            <td><span class="badge-perm">@code</span></td>
+                            <td class="text-center">
+                                <a class="action-btn-circle" title="Sửa"
+                                   onclick="openUpdateModal(@item.PermissionId, @item.ResourceId, '@item.Action')">
+                                    <i class="fas fa-pen"></i>
+                                </a>
+                                <a class="action-btn-circle text-danger" title="Xóa"
+                                   onclick="deletePermission(@item.PermissionId)">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">Chưa có dữ liệu</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 3. Modal Create -->
+<div class="modal fade" id="createModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Thêm Quyền Mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formCreate">
+                    <div class="mb-3">
+                        <label class="form-label">Chọn Tài Nguyên <span class="text-danger">*</span></label>
+                        <select class="form-select" name="ResourceId" required>
+                            <option value="">-- Chọn Resource --</option>
+                            @if (resources != null)
+                            {
+                                foreach (var res in resources)
+                                {
+                                    <option value="@res.ResourceId">@res.ResourceName (@res.ResourcePath)</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Hành động (Action) <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="Action" placeholder="VD: View, Create, Delete..." required>
+                    </div>
+                </form>
+                <div id="createError" class="alert alert-danger d-none mt-2"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary" onclick="submitCreate()">Lưu lại</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 4. Modal Update -->
+<div class="modal fade" id="updateModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Cập nhật Quyền</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formUpdate">
+                    <input type="hidden" name="PermissionId" id="upd_PermissionId">
+
+                    <div class="mb-3">
+                        <label class="form-label">Chọn Tài Nguyên <span class="text-danger">*</span></label>
+                        <select class="form-select" name="ResourceId" id="upd_ResourceId" required>
+                            <option value="">-- Chọn Resource --</option>
+                            @if (resources != null)
+                            {
+                                foreach (var res in resources)
+                                {
+                                    <option value="@res.ResourceId">@res.ResourceName</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Hành động (Action) <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="Action" id="upd_Action" required>
+                    </div>
+                </form>
+                <div id="updateError" class="alert alert-danger d-none mt-2"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary" onclick="submitUpdate()">Cập nhật</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // --- CREATE ---
+        function openCreateModal() {
+            document.getElementById("formCreate").reset();
+            $('#createError').addClass('d-none');
+            new bootstrap.Modal(document.getElementById('createModal')).show();
+        }
+
+        function submitCreate() {
+            var formData = new FormData(document.getElementById('formCreate'));
+            $.ajax({
+                url: '/Permissions/Create',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (res) {
+                    if (res.success) {
+                        alert(res.message);
+                        window.location.reload();
+                    }
+                },
+                error: function (xhr) {
+                    let res; try { res = JSON.parse(xhr.responseText); } catch {}
+                    $('#createError').text(res?.message || "Lỗi hệ thống").removeClass('d-none');
+                }
+            });
+        }
+
+        // --- UPDATE ---
+        function openUpdateModal(id, resId, action) {
+            $('#upd_PermissionId').val(id);
+            $('#upd_ResourceId').val(resId); // Tự động select đúng option
+            $('#upd_Action').val(action);
+
+            $('#updateError').addClass('d-none');
+            new bootstrap.Modal(document.getElementById('updateModal')).show();
+        }
+
+        function submitUpdate() {
+            var formData = new FormData(document.getElementById('formUpdate'));
+            $.ajax({
+                url: '/Permissions/Update',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (res) {
+                    alert(res.message || "Cập nhật thành công");
+                    window.location.reload();
+                },
+                error: function (xhr) {
+                    let res; try { res = JSON.parse(xhr.responseText); } catch {}
+                    $('#updateError').text(res?.message || "Lỗi hệ thống").removeClass('d-none');
+                }
+            });
+        }
+
+        // --- DELETE ---
+        function deletePermission(id) {
+            if (!confirm('Bạn có chắc muốn xóa quyền này?')) return;
+
+            $.ajax({
+                url: '/Permissions/Delete',
+                type: 'POST',
+                data: { id: id },
+                success: function (res) {
+                    if (res.success) {
+                        alert(res.message || "Xóa thành công");
+                        window.location.reload();
+                    }
+                },
+                error: function (xhr) {
+                    let res; try { res = JSON.parse(xhr.responseText); } catch {}
+                    alert("Lỗi: " + (res?.message || "Không thể xóa quyền này"));
+                }
+            });
+        }
+    </script>
+}
