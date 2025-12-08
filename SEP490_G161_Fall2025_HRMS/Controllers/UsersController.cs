@@ -206,5 +206,38 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 message = result.Message
             });
         }
+
+        //[Authorize]
+        [HttpPut("ChangePassword")]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
+        {
+            // Validate cơ bản
+            if (string.IsNullOrEmpty(dto.CurrentPassword) || string.IsNullOrEmpty(dto.NewPassword))
+            {
+                return BadRequest(new { success = false, message = MessageProvider.GetContent("MSG151") });
+            }
+
+            if (dto.CurrentPassword == dto.NewPassword)
+            {
+                return BadRequest(new { success = false, message = MessageProvider.GetContent("MSG152") });
+            }
+
+            try
+            {
+                await _service.ChangePassword(dto.UserId, dto.CurrentPassword, dto.NewPassword);
+
+                // QUAN TRỌNG: Trả về object JSON có thuộc tính success = true
+                return Ok(new { success = true, message = MessageProvider.GetContent("MSG153") });
+            }
+            catch (Exception ex)
+            {
+                // Trả về object JSON có message lỗi
+                return BadRequest(new { success = false, message = ex.Message });
+            }
+        }
+
+
+
+        
     }
 }

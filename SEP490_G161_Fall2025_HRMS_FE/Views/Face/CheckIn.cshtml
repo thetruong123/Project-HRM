@@ -2,234 +2,274 @@
     Layout = "_LayoutFace";
     ViewData["Title"] = "Chấm công vào";
 }
-<style>
-    body {
-        background: linear-gradient(to right, #4facfe, #00f2fe);
-        min-height: 100vh;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        font-family: 'Segoe UI', sans-serif;
-    }
 
-    .card {
-        backdrop-filter: blur(10px);
-        box-shadow: 0 8px 25px rgba(0,0,0,0.25);
-        padding: 2rem;
-        max-width: 480px;
-        margin: auto;
-    }
-
-    input#empNo {
-        border-radius: 10px;
-        border: 2px solid rgba(255,255,255,0.8);
-        background: rgba(255,255,255,0.25);
-        color: #000; /* <-- chữ đen dễ đọc hơn */
-        backdrop-filter: blur(5px);
-        text-align: center;
-        font-weight: 500;
-        padding: 10px;
-        transition: all 0.3s ease;
-    }
-
-        input#empNo::placeholder {
-            color: rgba(0,0,0,0.5); /* placeholder xám đậm hơn */
+@section Styles {
+    <style>
+        /* Tùy biến input cho nền tối */
+        .glass-input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border-radius: 12px;
+            padding: 12px 15px;
+            font-size: 1.1rem;
+            text-align: center;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
         }
 
-        input#empNo:focus {
-            outline: none;
-            border-color: #fff;
-            background: rgba(255,255,255,0.4);
-            box-shadow: 0 0 8px rgba(255,255,255,0.6);
+            .glass-input:focus {
+                background: rgba(255, 255, 255, 0.15);
+                border-color: var(--primary-color);
+                box-shadow: 0 0 15px rgba(79, 70, 229, 0.3);
+                outline: none;
+                color: #fff;
+            }
+
+            .glass-input::placeholder {
+                color: rgba(255, 255, 255, 0.4);
+            }
+
+        /* Nút bấm hiện đại */
+        .btn-action {
+            border-radius: 12px;
+            padding: 10px 20px;
+            font-weight: 600;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
         }
 
-
-    h2 {
-        text-shadow: 1px 1px 5px rgba(0,0,0,0.3);
-    }
-
-    #message span {
-        padding: 5px 10px;
-        border-radius: 8px;
-    }
-
-    /* Nút gradient */
-    .btn-gradient-primary {
-        background: linear-gradient(to right, #667eea, #764ba2);
-        color: white;
-        border: none;
-        transition: transform 0.2s, box-shadow 0.2s;
-    }
-
-        .btn-gradient-primary:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+        .btn-capture {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.4);
         }
 
-    .btn-gradient-success {
-        background: linear-gradient(to right, #43e97b, #38f9d7);
-        color: white;
-        border: none;
-        transition: transform 0.2s, box-shadow 0.2s;
-    }
-
-        .btn-gradient-success:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+        .btn-submit {
+            background: linear-gradient(135deg, #10b981, #059669); /* Emerald */
+            color: white;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
         }
 
-    video, canvas {
-        transition: transform 0.2s;
-        border-radius: 10px;
-    }
-
-        video:hover, canvas:hover {
-            transform: scale(1.02);
+        .btn-retry {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.2);
         }
-</style>
 
-<div class="container text-center py-5">
-    <h2 class="mb-4 text-primary fw-bold">Chấm công vào</h2>
+        .btn-action:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none;
+        }
 
-    <div class="card">
-        <div class="mb-3">
-            <label class="form-label">Mã nhân viên:</label>
-            <input type="text" id="empNo" class="form-control" placeholder="VD: EMP001" />
-        </div>
+        .btn-action:hover:not(:disabled) {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
 
-        <div class="text-center mb-3">
-            <video id="camera" width="320" height="240" autoplay class="border rounded"></video>
-            <canvas id="photoCanvas" width="320" height="240" class="d-none"></canvas>
-        </div>
+        /* Status message styling */
+        .status-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(4px);
+            margin-top: 15px;
+            font-size: 0.9rem;
+        }
+    </style>
+}
 
-        <div class="d-flex justify-content-center gap-2 mb-3">
-            <button class="btn btn-gradient-primary" id="captureBtn" disabled>📷 Chụp ảnh</button>
-            <button class="btn btn-gradient-success" id="submitBtn" disabled>✅ Xác nhận chấm công</button>
-            <button class="btn btn-secondary d-none" id="retryBtn">🔁 Chụp lại</button>
-        </div>
+<div class="glass-card">
+    <h2 class="page-title">
+        <i class="bi bi-box-arrow-in-right me-2"></i>Chấm công vào
+    </h2>
+    <p class="text-white-50 mb-4">Vui lòng nhập mã và nhìn thẳng vào camera</p>
 
-        <div id="message" class="text-center mt-2"></div>
-
-        <div class="text-center mt-4">
-            <a href="/Face/Index" class="text-decoration-none">&larr; Quay lại</a>
+    <div class="mb-4 px-3">
+        <div class="position-relative">
+            <span class="position-absolute top-50 start-0 translate-middle-y ms-3 text-white-50">
+                <i class="bi bi-person-badge"></i>
+            </span>
+            <input type="text" id="empNo" class="form-control glass-input ps-5" placeholder="Nhập mã nhân viên (VD: EMP001)" autocomplete="off" />
         </div>
     </div>
+
+    <div class="video-container mx-auto" style="max-width: 400px;">
+        <div id="scanLine" class="scan-line"></div>
+
+        <video id="camera" autoplay playsinline></video>
+        <canvas id="photoCanvas" class="d-none"></canvas>
+    </div>
+
+    <div class="d-flex justify-content-center gap-3 mb-3">
+        <button class="btn-action btn-capture" id="captureBtn" disabled>
+            <i class="bi bi-camera-fill"></i> Chụp ảnh
+        </button>
+
+        <button class="btn-action btn-submit d-none" id="submitBtn">
+            <i class="bi bi-cloud-upload-fill"></i> Xác nhận
+        </button>
+
+        <button class="btn-action btn-retry d-none" id="retryBtn">
+            <i class="bi bi-arrow-counterclockwise"></i> Chụp lại
+        </button>
+    </div>
+
+    <div id="message"></div>
 </div>
 
-<script>
-    const video = document.getElementById('camera');
-    const canvas = document.getElementById('photoCanvas');
-    const captureBtn = document.getElementById('captureBtn');
-    const retryBtn = document.getElementById('retryBtn');
-    const submitBtn = document.getElementById('submitBtn');
-    const empNoInput = document.getElementById('empNo');
-    const message = document.getElementById('message');
-    let stream = null;
-    let captured = false;
+@section Scripts {
+    <script>
+        const video = document.getElementById('camera');
+        const canvas = document.getElementById('photoCanvas');
+        const scanLine = document.getElementById('scanLine');
+        const captureBtn = document.getElementById('captureBtn');
+        const retryBtn = document.getElementById('retryBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const empNoInput = document.getElementById('empNo');
+        const message = document.getElementById('message');
 
-    // Bắt đầu camera
-    async function startCamera() {
-        try {
-            stream = await navigator.mediaDevices.getUserMedia({ video: true });
-            video.srcObject = stream;
-        } catch (err) {
-            message.innerHTML = `<span class="text-danger">❌ Không thể truy cập camera! Hãy cấp quyền cho trình duyệt.</span>`;
-        }
-    }
+        let stream = null;
+        let capturedBlob = null;
 
-    // Dừng camera
-    function stopCamera() {
-        if (stream) {
-            stream.getTracks().forEach(track => track.stop());
-            video.srcObject = null;
-        }
-    }
+        // 1. Khởi động Camera
+        async function startCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+                video.srcObject = stream;
+                // Reset UI trạng thái
+                video.classList.remove('d-none');
+                canvas.classList.add('d-none');
+                scanLine.style.display = 'block'; // Hiện tia quét
 
-    // Enable nút chụp khi nhập mã nhân viên
-    empNoInput.addEventListener('input', () => {
-        captureBtn.disabled = empNoInput.value.trim() === '';
-    });
+                captureBtn.classList.remove('d-none');
+                submitBtn.classList.add('d-none');
+                retryBtn.classList.add('d-none');
 
-    // Chụp ảnh
-    captureBtn.addEventListener('click', () => {
-        const empNo = empNoInput.value.trim();
-        if (!empNo) {
-            message.innerHTML = `<span class="text-danger">⚠️ Vui lòng nhập mã nhân viên trước khi chụp!</span>`;
-            return;
+                checkInput(); // Kiểm tra lại nút chụp
+            } catch (err) {
+                showMessage(`❌ Không thể truy cập camera: ${err.message}`, 'text-danger');
+            }
         }
 
-        const ctx = canvas.getContext('2d');
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        ctx.drawImage(video, 0, 0);
-        canvas.classList.remove('d-none');
-        video.classList.add('d-none');
-        retryBtn.classList.remove('d-none');
-        captureBtn.classList.add('d-none');
-        submitBtn.disabled = false;
-        stopCamera();
-        captured = true;
-    });
-
-    // Chụp lại
-    retryBtn.addEventListener('click', () => {
-        canvas.classList.add('d-none');
-        video.classList.remove('d-none');
-        retryBtn.classList.add('d-none');
-        captureBtn.classList.remove('d-none');
-        submitBtn.disabled = true;
-        startCamera();
-        captured = false;
-    });
-
-    // Gửi dữ liệu Check In
-            submitBtn.addEventListener('click', async () => {
-        if (!captured) return;
-        const empNo = empNoInput.value.trim();
-        if (!empNo) {
-            message.innerHTML = `<span class="text-danger">⚠️ Vui lòng nhập mã nhân viên!</span>`;
-            return;
+        // 2. Dừng Camera
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                video.srcObject = null;
+            }
         }
 
-        message.innerHTML = `<span class="text-info">Đang gửi dữ liệu...</span>`;
+        // 3. Xử lý Input
+        function checkInput() {
+            // Chỉ cho phép chụp khi có nhập mã
+            captureBtn.disabled = empNoInput.value.trim() === '';
+        }
 
-        canvas.toBlob(async blob => {
+        empNoInput.addEventListener('input', checkInput);
+
+        // 4. Chụp ảnh
+        captureBtn.addEventListener('click', () => {
+            if (!empNoInput.value.trim()) {
+                showMessage('⚠️ Vui lòng nhập mã nhân viên!', 'text-warning');
+                return;
+            }
+
+            const ctx = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            // Vẽ ảnh từ video sang canvas
+            // Lưu ý: Do CSS có transform: scaleX(-1), canvas cũng cần vẽ lật ngược để ảnh output đúng chiều
+            ctx.save();
+            ctx.scale(-1, 1);
+            ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
+            ctx.restore();
+
+            // Chuyển đổi UI
+            video.classList.add('d-none');
+            canvas.classList.remove('d-none');
+            scanLine.style.display = 'none'; // Ẩn tia quét khi đã chụp
+
+            captureBtn.classList.add('d-none');
+            submitBtn.classList.remove('d-none');
+            retryBtn.classList.remove('d-none');
+
+            stopCamera();
+
+            // Tạo blob sẵn sàng gửi
+            canvas.toBlob(blob => {
+                capturedBlob = blob;
+            }, 'image/jpeg', 0.9);
+
+            showMessage('📸 Đã chụp ảnh. Nhấn Xác nhận để chấm công.', 'text-info');
+        });
+
+        // 5. Chụp lại
+        retryBtn.addEventListener('click', () => {
+            message.innerHTML = '';
+            capturedBlob = null;
+            startCamera();
+        });
+
+        // 6. Gửi dữ liệu (Sử dụng Loading Overlay của Layout)
+        submitBtn.addEventListener('click', async () => {
+            const empNo = empNoInput.value.trim();
+            if (!capturedBlob || !empNo) return;
+
+            // Gọi hàm loading từ Layout
+            if (typeof showLoading === 'function') showLoading(true);
+
             const formData = new FormData();
             formData.append("EmpNo", empNo);
-            formData.append("Image", blob, "photo.jpg");
+            formData.append("Image", capturedBlob, "checkin.jpg");
 
             try {
+                // Thay đổi URL API cho phù hợp với môi trường của bạn
                 const res = await fetch('https://localhost:7193/api/Face/check-in', {
                     method: 'POST',
                     body: formData
                 });
 
-                // Đọc body duy nhất 1 lần dưới dạng text
                 const rawText = await res.text();
-
                 let apiMessage = rawText;
-
-                // Thử parse JSON từ text
                 try {
                     const data = JSON.parse(rawText);
                     apiMessage = data.message || data.error || data.Response || rawText;
-                } catch {
-                    // Nếu không phải JSON, apiMessage giữ nguyên rawText
-                }
+                } catch {}
 
                 if (res.ok) {
-                    message.innerHTML = `<span class="text-success">✅ ${apiMessage}</span>`;
+                    showMessage(`✅ ${apiMessage}`, 'text-success fw-bold');
+                    // Tùy chọn: Reset form sau khi thành công
+                    setTimeout(() => {
+                        empNoInput.value = '';
+                        retryBtn.click(); // Reset camera
+                    }, 3000);
                 } else {
-                    message.innerHTML = `<span class="text-danger">❌ ${apiMessage}</span>`;
+                    showMessage(`❌ ${apiMessage}`, 'text-danger fw-bold');
                 }
 
             } catch (err) {
-                message.innerHTML = `<span class="text-danger">❌ Lỗi kết nối hoặc server: ${err.message}</span>`;
+                showMessage(`❌ Lỗi kết nối: ${err.message}`, 'text-danger');
+            } finally {
+                // Tắt loading
+                if (typeof showLoading === 'function') showLoading(false);
             }
-        }, 'image/jpeg');
-    });
+        });
 
+        // Helper: Hiển thị thông báo đẹp hơn
+        function showMessage(msg, cssClass) {
+            message.innerHTML = `<div class="status-badge ${cssClass}">${msg}</div>`;
+        }
 
-    // Khởi động camera khi load trang
-    startCamera();
-</script>
+        // Start
+        startCamera();
+    </script>
+}
