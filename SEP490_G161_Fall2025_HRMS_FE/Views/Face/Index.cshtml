@@ -1,75 +1,235 @@
 ﻿@{
     Layout = "_LayoutFace";
-    ViewData["Title"] = "Chấm công bằng khuôn mặt";
+    ViewData["Title"] = "Cổng Chấm Công";
 }
 
-<div class="container text-center py-5">
+<div class="glass-card p-4 p-md-5 fade-in-up">
 
-    <!-- Logo tròn nhỏ -->
-    <div>
-        <img src="~/Resources/Images/Logo.jpg" alt="HRMS Logo" />
+    <div class="mb-4">
+        <div class="logo-container mb-3">
+            <img src="~/Resources/Images/Logo.jpg" alt="Logo" class="logo-img" />
+            <div class="logo-glow"></div>
+        </div>
+
+        <h1 class="page-title display-6">Chấm Công Khuôn Mặt</h1>
+        <p class="text-white-50">Hệ thống ghi nhận thời gian làm việc tự động</p>
     </div>
 
-    <!-- Tiêu đề -->
-    <h1 class="fw-bold mb-3 text-white">Hệ thống Chấm công khuôn mặt</h1>
-    <p class="text-light mb-5 fs-5">Vui lòng chọn thao tác bên dưới:</p>
-
-    <!-- Nút thao tác -->
-    <div class="row justify-content-center">
-        <div class="col-md-3 mb-3">
-            <a href="/Face/CheckIn" class="btn btn-success btn-lg w-100 shadow-lg" style="transition: transform 0.2s;">
-                ✅ Check In
-            </a>
-        </div>
-        <div class="col-md-3 mb-3">
-            <a href="/Face/CheckOut" class="btn btn-danger btn-lg w-100 shadow-lg" style="transition: transform 0.2s;">
-                🚪 Check Out
-            </a>
-        </div>
-        
+    <div class="clock-container mb-5">
+        <div id="digitalClock" class="display-4 fw-bold text-white">00:00:00</div>
+        <div id="dateToday" class="text-info small text-uppercase letter-spacing-2">Đang tải ngày...</div>
     </div>
 
+    <div class="row g-3 justify-content-center">
+        <div class="col-6 col-md-5">
+            <a href="/Face/CheckIn" class="action-card btn-checkin">
+                <div class="icon-wrapper">
+                    <i class="bi bi-box-arrow-in-right"></i>
+                </div>
+                <div class="text-wrapper">
+                    <span class="action-title">Vào Ca</span>
+                    <span class="action-sub">Check In</span>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-6 col-md-5">
+            <a href="/Face/CheckOut" class="action-card btn-checkout">
+                <div class="icon-wrapper">
+                    <i class="bi bi-box-arrow-left"></i>
+                </div>
+                <div class="text-wrapper">
+                    <span class="action-title">Ra Ca</span>
+                    <span class="action-sub">Check Out</span>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="mt-4 pt-3 border-top border-light border-opacity-10">
+        <small class="text-white-50 fst-italic">
+            <i class="bi bi-info-circle me-1"></i>
+            Vui lòng tháo khẩu trang và đứng ở nơi đủ ánh sáng
+        </small>
+    </div>
 </div>
 
-<style>
-    /* Logo tròn */
-    img {
-        width: 70px;
-        height: 70px;
-        border-radius: 50%;
-        background: #fff;
-        padding: 5px;
-        margin-bottom: 10px;
-        box-shadow: 0 0 10px rgba(255,255,255,0.4);
-    }
+@section Styles {
+    <style>
+        /* Animation xuất hiện */
+        .fade-in-up {
+            animation: fadeInUp 0.8s ease-out;
+        }
+        @@keyframes fadeInUp {
+            from
 
-    /* Nền gradient cho container */
-    body {
-        background: linear-gradient(to right, #4facfe, #00f2fe);
-        min-height: 100vh;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-    }
+        {
+            opacity: 0;
+            transform: translateY(20px);
+        }
 
-    .container {
-        background: rgba(255, 255, 255, 0.1);
-        border-radius: 20px;
-        padding: 40px;
-        box-shadow: 0 8px 20px rgba(0,0,0,0.2);
-    }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
 
-    /* Hiệu ứng hover cho các nút */
-    .btn:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 6px 15px rgba(0,0,0,0.2);
-    }
+        }
 
-    h1 {
-        text-shadow: 1px 1px 5px rgba(0,0,0,0.3);
-    }
+        /* Logo Styling */
+        .logo-container {
+            position: relative;
+            display: inline-block;
+        }
 
-    p {
-        text-shadow: 1px 1px 3px rgba(0,0,0,0.2);
-    }
-</style>
+        .logo-img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 3px solid rgba(255,255,255,0.2);
+            padding: 3px;
+            background: rgba(255,255,255,0.1);
+            position: relative;
+            z-index: 2;
+        }
+
+        .logo-glow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90px;
+            height: 90px;
+            background: radial-gradient(circle, rgba(79, 70, 229, 0.6) 0%, rgba(0,0,0,0) 70%);
+            border-radius: 50%;
+            z-index: 1;
+            animation: pulse 2s infinite;
+        }
+
+        /* Clock Styling */
+        .clock-container {
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.05);
+            display: inline-block;
+            min-width: 250px;
+        }
+
+        .letter-spacing-2 {
+            letter-spacing: 2px;
+        }
+
+        /* Action Cards (Buttons) */
+        .action-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 25px 15px;
+            border-radius: 20px;
+            text-decoration: none;
+            color: white;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            height: 100%;
+            border: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+            .action-card:hover {
+                transform: translateY(-5px) scale(1.02);
+                color: white;
+                box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+            }
+
+        /* Check In Style */
+        .btn-checkin {
+            background: linear-gradient(145deg, rgba(16, 185, 129, 0.8), rgba(5, 150, 105, 0.8)); /* Emerald */
+        }
+
+            .btn-checkin:hover {
+                background: linear-gradient(145deg, rgba(16, 185, 129, 1), rgba(5, 150, 105, 1));
+                box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+            }
+
+        /* Check Out Style */
+        .btn-checkout {
+            background: linear-gradient(145deg, rgba(244, 63, 94, 0.8), rgba(225, 29, 72, 0.8)); /* Rose */
+        }
+
+            .btn-checkout:hover {
+                background: linear-gradient(145deg, rgba(244, 63, 94, 1), rgba(225, 29, 72, 1));
+                box-shadow: 0 0 20px rgba(244, 63, 94, 0.4);
+            }
+
+        /* Inner Elements */
+        .icon-wrapper {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: rgba(255,255,255,0.2);
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .text-wrapper {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .action-title {
+            font-weight: 700;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+        }
+
+        .action-sub {
+            font-size: 0.85rem;
+            opacity: 0.8;
+        }
+
+        @@keyframes pulse {
+            0%
+
+        {
+            transform: translate(-50%, -50%) scale(0.95);
+            opacity: 0.7;
+        }
+
+        50% {
+            transform: translate(-50%, -50%) scale(1.1);
+            opacity: 0.3;
+        }
+
+        100% {
+            transform: translate(-50%, -50%) scale(0.95);
+            opacity: 0.7;
+        }
+
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        // Script tạo đồng hồ Real-time
+        function updateClock() {
+            const now = new Date();
+
+            // Giờ
+            const timeString = now.toLocaleTimeString('vi-VN', { hour12: false });
+            document.getElementById('digitalClock').innerText = timeString;
+
+            // Ngày
+            const options = { weekday: 'long', year: 'numeric', month: '2-digit', day: '2-digit' };
+            document.getElementById('dateToday').innerText = now.toLocaleDateString('vi-VN', options);
+        }
+
+        setInterval(updateClock, 1000);
+        updateClock(); // Chạy ngay lập tức
+    </script>
+}

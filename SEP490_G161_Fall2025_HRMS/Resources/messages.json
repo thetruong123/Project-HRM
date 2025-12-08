@@ -596,6 +596,48 @@
     {
       "Code": "MSG148",
       "Content": "Bản ghi OT đã được tính lương, không thể sửa."
+    },
+    {
+      "Code": "MSG149",
+      "Content": "Mật khẩu hiện tại không đúng"
+    },
+    {
+      "Code": "MSG150",
+      "Content": "Sai định dạng mật khẩu"
+    },
+    {
+      "Code": "MSG151",
+      "Content": "Không được để trống"
+    },
+    {
+      "Code": "MSG152",
+      "Content": "Mật khẩu mới không được trùng với mật khẩu hiện tại"
+    },
+    {
+      "Code": "MSG153",
+      "Content": "Đổi mật khẩu thành công"
+    },
+
+    {
+      "Code": "MSG154",
+      "Content": "Khóa học này đang có {0} học viên. Vui lòng xóa học viên trước."
+    },
+    {
+      "Code": "MSG155",
+      "Content": "Vui lòng nhập điểm số"
+    },
+    {
+      "Code": "MSG156",
+      "Content": "Điểm số không hợp lệ. Điểm phải từ 0 đến 10 "
+    },
+    {
+      "Code": "MSG157",
+      "Content": "Cập nhật điểm số thành công"
+    },
+    {
+      "Code": "MSG158",
+      "Content": "Khóa học đã kết thúc, không thể xóa dữ liệu lịch sử. Hãy chuyển trạng thái sang 'Vắng mặt'."
     }
+    
   ]
 }

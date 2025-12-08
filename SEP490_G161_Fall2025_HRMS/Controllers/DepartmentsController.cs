@@ -19,7 +19,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
         [HttpGet("list-department")]    
-       //[Authorize(Policy = ("Perm-Department-View"))]
+      [Authorize(Policy = ("Perm-Department-View"))]
         public async Task<IActionResult> GetDepartmentList(int choice)
         {
             try

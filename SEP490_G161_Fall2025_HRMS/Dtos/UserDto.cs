@@ -1,4 +1,5 @@
 ﻿using SEP490_G161_Fall2025_HRMS.Models;
+using System.ComponentModel.DataAnnotations;
 
 namespace SEP490_G161_Fall2025_HRMS.Dtos
 {
@@ -18,6 +19,18 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
 
         public Guid? EmpId { get; set; }
     }
+
+
+    public class ChangePasswordDto
+    {
+
+        public int UserId { get; set; }
+     
+        public string CurrentPassword { get; set; }
+
+       
+        public string NewPassword { get; set; } 
+
     // DTO cho từng User trong danh sách
     public class UserViewDto
     {
@@ -43,5 +56,7 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         public int PageIndex { get; set; }
         public int PageSize { get; set; }
         public int TotalPages => (int)Math.Ceiling((double)TotalCount / PageSize);
+
+    }
     }
 }

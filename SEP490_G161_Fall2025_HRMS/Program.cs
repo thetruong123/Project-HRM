@@ -67,6 +67,7 @@ namespace SEP490_G161_Fall2025_HRMS
 			builder.Services.AddScoped<IHolidaysService, HolidaysService>();
 
             builder.Services.AddScoped<IEmployeeRawRepository, EmployeeRawRepository>();
+            builder.Services.AddScoped<ITrainingRepository, TrainingRepository>();
 
 
             builder.Services.AddScoped<IEmployeeSummaryWorkUnitsRepository, EmployeeSummaryWorkUnitsRepository>();
@@ -78,6 +79,7 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddHostedService<ResetLeaveDaysBackgroundService>();
             builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
             builder.Services.AddScoped<EmailHelper>();
+            
 
 
 

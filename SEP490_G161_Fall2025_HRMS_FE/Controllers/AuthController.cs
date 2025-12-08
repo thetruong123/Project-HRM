@@ -44,41 +44,57 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         });
 
                 var response = await client.PostAsync("api/Users/login", content);
-                var json = await response.Content.ReadAsStringAsync();
 
+                // 1. ĐỌC BODY TRƯỚC (QUAN TRỌNG): Đọc nội dung trả về dù thành công hay thất bại
+                var jsonBody = await response.Content.ReadAsStringAsync();
+                var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+
+                // 2. XỬ LÝ LỖI TỪ API
                 if (!response.IsSuccessStatusCode)
                 {
-                    try
-                    {
-                        var errorObj = JsonSerializer.Deserialize<ErrorResponse>(json, new JsonSerializerOptions
-                        {
-                            PropertyNameCaseInsensitive = true
-                        });
+                    // Mặc định: Coi nội dung trả về là thông báo lỗi (cho trường hợp API trả text thô)
+                    string errorMessage = jsonBody;
 
-                        ViewBag.Error = errorObj?.Message ?? $"Lỗi server: {response.StatusCode}";
-                    }
-                    catch
+                    // Nếu body rỗng, tự điền lỗi theo status code
+                    if (string.IsNullOrWhiteSpace(errorMessage))
                     {
-                        ViewBag.Error = $"Lỗi server: {response.StatusCode}";
+                        errorMessage = $"Lỗi hệ thống ({response.StatusCode})";
                     }
+                    else
+                    {
+                        // Thử parse xem có phải JSON ErrorResponse không
+                        try
+                        {
+                            var errorObj = JsonSerializer.Deserialize<ErrorResponse>(jsonBody, options);
+                            // Nếu parse được và có message, dùng message đó
+                            if (!string.IsNullOrEmpty(errorObj?.Message))
+                            {
+                                errorMessage = errorObj.Message;
+                            }
+                        }
+                        catch
+                        {
+                            // Nếu lỗi parse JSON (do API trả về string thô), 
+                            // thì giữ nguyên biến errorMessage = jsonBody ban đầu.
+                        }
+                    }
+
+                    ViewBag.Error = errorMessage;
                     return View(model);
                 }
 
-                // Deserialize token + user info
-                var userResp = JsonSerializer.Deserialize<UserTokenResponse>(json, new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                });
+                // ================================
+                // 3. XỬ LÝ ĐĂNG NHẬP THÀNH CÔNG
+                // ================================
+                var userResp = JsonSerializer.Deserialize<UserTokenResponse>(jsonBody, options);
 
                 if (userResp == null || string.IsNullOrEmpty(userResp.Token))
                 {
-                    ViewBag.Error = "Không nhận được token từ server.";
+                    ViewBag.Error = "Dữ liệu phản hồi từ server không hợp lệ.";
                     return View(model);
                 }
 
-                // ================================
-                // 🔹 Tạo claims cho cookie
-                // ================================
+                // Tạo claims
                 var claims = new List<Claim>
         {
             new Claim(ClaimTypes.NameIdentifier, userResp.User.UserId.ToString()),
@@ -90,10 +106,10 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                     claims.Add(new Claim("EmpId", userResp.User.EmpId.ToString()));
 
                 var roles = userResp.User.RoleName
-                             .Split(',', StringSplitOptions.RemoveEmptyEntries)
-                             .Select(r => r.Trim())
-                             .Distinct()
-                             .ToList();
+                                    .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                                    .Select(r => r.Trim())
+                                    .Distinct()
+                                    .ToList();
 
                 foreach (var role in roles)
                     claims.Add(new Claim(ClaimTypes.Role, role));
@@ -101,34 +117,31 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
                 var principal = new ClaimsPrincipal(identity);
 
-                // Sign-in với cookie
                 await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
 
-                // ================================
-                // 🔹 Lưu token vào session để gọi API
-                // ================================
+                // Lưu Token
                 HttpContext.Session.SetString("JwtToken", userResp.Token);
 
-                // ================================
-                // Redirect theo role
-                // ================================
+                // Redirect
                 if (roles.Contains("Admin"))
                     return RedirectToAction("Index", "AdminDashboard");
 
-                if (roles.Contains("Manager"))
+                if (roles.Contains("Manager") || roles.Contains("Employee"))
                     return RedirectToAction("Index", "EmployeeDashboard");
 
-                if (roles.Contains("Employee"))
-                    return RedirectToAction("Index", "EmployeeDashboard");
-
-                // Role lạ → logout
-                return RedirectToAction("Logout", "Auth",
-                    new { message = "Tài khoản không hợp lệ hoặc không được cấp quyền." });
+                return RedirectToAction("Logout", "Auth", new { message = "Tài khoản không có quyền truy cập." });
+            }
+            catch (HttpRequestException ex)
+            {
+                // Lỗi này chỉ xảy ra khi không kết nối được tới Server (Server tắt, sai port...)
+                _logger.LogError(ex, "Lỗi kết nối");
+                ViewBag.Error = "Không thể kết nối tới máy chủ. Vui lòng thử lại sau.";
+                return View(model);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Lỗi kết nối tới máy chủ API.");
-                ViewBag.Error = "Không thể kết nối tới máy chủ.";
+                _logger.LogError(ex, "Lỗi không xác định");
+                ViewBag.Error = "Đã xảy ra lỗi hệ thống.";
                 return View(model);
             }
         }
