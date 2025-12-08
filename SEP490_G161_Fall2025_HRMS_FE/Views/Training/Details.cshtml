@@ -1,0 +1,229 @@
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Models.Training
+@{
+    ViewData["Title"] = "Chi tiết khóa học";
+    var participants = ViewBag.Participants as List<SEP490_G161_Fall2025_HRMS_FE.Models.TrainingParticipant>;
+    var allEmployees = ViewBag.AllEmployees as List<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDetailsDto>;
+    Layout = "_Layout_Employee";
+
+}
+
+<input type="hidden" id="jwtToken" value="@Context.Session.GetString("JwtToken")" />
+<input type="hidden" id="trainingId" value="@Model.TrainingId" />
+<input type="hidden" id="apiBaseUrl" value="https://localhost:7193" /> <div class="container py-4">
+    <div class="card shadow-sm border-0 mb-4 bg-primary text-white">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <h2 class="fw-bold">@Model.Title</h2>
+                    <p class="mb-0 opacity-75">@Model.Description</p>
+                </div>
+                <div class="text-end">
+                    <h5><i class="bi bi-geo-alt"></i> @Model.Location</h5>
+                    <div class="badge bg-white text-primary">
+                        @Model.StartDate?.ToString("dd/MM/yyyy") - @Model.EndDate?.ToString("dd/MM/yyyy")
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow border-0">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-people"></i> Danh sách Học viên (@participants.Count)</h5>
+            <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addModal">
+                <i class="bi bi-person-plus"></i> Thêm nhân viên
+            </button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4">Nhân viên</th>
+                            <th>Trạng thái</th>
+                            <th>Điểm số</th>
+                            <th class="text-end pe-4">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in participants)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-bold">@p.Emp?.FirstName @p.Emp?.LastName</div>
+                                    <small class="text-muted">@p.Emp?.Email</small>
+                                </td>
+                                <td>
+                                    @if (p.Status == "Passed")
+                                    {
+                                        <span class="badge bg-success">Đạt</span>
+                                    }
+                                    else if (p.Status == "Failed")
+                                    {
+
+                                        <span class="badge bg-danger">Trượt</span>
+                                    }
+                                    else
+                                    {
+
+                                        <span class="badge bg-secondary">@p.Status</span>
+                                    }
+                                </td>
+                             
+                                <td><span class="fw-bold text-primary">@(p.Score?.ToString() ?? "-")</span></td>
+                                <td class="text-end pe-4">
+                                    <button class="btn btn-sm btn-outline-primary me-1"
+                                            onclick="openGradeModal('@p.EmpId', '@p.Score', '@p.Status')">
+                                        <i class="bi bi-pencil"></i> Chấm điểm
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger"
+                                            onclick="removeParticipant('@p.EmpId')">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Thêm nhân viên vào khóa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label">Chọn nhân viên:</label>
+                <select id="selectEmpId" class="form-select" multiple style="height: 200px">
+                    @foreach (var emp in allEmployees)
+                    {
+                        // Ẩn những người đã có trong lớp
+                        if (!participants.Any(p => p.EmpId == emp.EmpId))
+                        {
+                            <option value="@emp.EmpId">@emp.FirstName @emp.LastName (@emp.Email)</option>
+                        }
+                    }
+                </select>
+                <small class="text-muted">Giữ Ctrl để chọn nhiều người.</small>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="addParticipants()">Lưu danh sách</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="gradeModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Cập nhật kết quả</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="gradeEmpId" />
+                <div class="mb-3">
+                    <label class="form-label">Điểm số (0-10)</label>
+                    <input type="number" id="inputScore" class="form-control" step="0.1" min="0" max="10">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Trạng thái (Tùy chọn)</label>
+                    <select id="selectStatus" class="form-select">
+                        <option value="">-- Tự động tính --</option>
+                        <option value="Passed">Đạt (Passed)</option>
+                        <option value="Failed">Trượt (Failed)</option>
+                        <option value="Absent">Vắng mặt (Absent)</option>
+                        <option value="Cancelled">Đã hủy (Cancelled)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary w-100" onclick="updateResult()">Lưu kết quả</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = document.getElementById('apiBaseUrl').value;
+    const TRAINING_ID = document.getElementById('trainingId').value;
+    const TOKEN = document.getElementById('jwtToken').value;
+
+    // Helper: Gọi API với Auth Header
+    async function callApi(endpoint, method, body = null) {
+        const headers = {
+            'Authorization': `Bearer ${TOKEN}`,
+            'Content-Type': 'application/json'
+        };
+        const config = { method, headers };
+        if (body) config.body = JSON.stringify(body);
+
+        try {
+            const res = await fetch(`${API_URL}${endpoint}`, config);
+            if (!res.ok) {
+                const err = await res.json();
+                alert(err.message || "Có lỗi xảy ra");
+                return false;
+            }
+            return true;
+        } catch (e) {
+            alert("Lỗi kết nối server");
+            return false;
+        }
+    }
+
+    // 1. Thêm nhân viên
+    async function addParticipants() {
+        const select = document.getElementById('selectEmpId');
+        const selectedValues = Array.from(select.selectedOptions).map(option => option.value);
+
+        if (selectedValues.length === 0) {
+            alert("Vui lòng chọn ít nhất 1 nhân viên");
+            return;
+        }
+
+        const success = await callApi(`/api/trainings/${TRAINING_ID}/participants`, 'POST', selectedValues);
+        if (success) location.reload();
+    }
+
+    // 2. Mở Modal Chấm điểm
+    function openGradeModal(empId, score, status) {
+        document.getElementById('gradeEmpId').value = empId;
+        document.getElementById('inputScore').value = score || '';
+        document.getElementById('selectStatus').value = (status === 'Passed' || status === 'Failed') ? '' : status;
+        
+        new bootstrap.Modal(document.getElementById('gradeModal')).show();
+    }
+
+    // 3. Lưu điểm
+    async function updateResult() {
+        const empId = document.getElementById('gradeEmpId').value;
+        const score = document.getElementById('inputScore').value;
+        const status = document.getElementById('selectStatus').value;
+
+        const body = {
+            TrainingId: parseInt(TRAINING_ID),
+            EmpId: empId,
+            Score: parseFloat(score),
+            Status: status || null
+        };
+
+        const success = await callApi(`/api/trainings/participants/result`, 'PUT', body);
+        if (success) location.reload();
+    }
+
+    // 4. Xóa nhân viên
+    async function removeParticipant(empId) {
+        if (!confirm("Bạn có chắc muốn xóa nhân viên này khỏi khóa học?")) return;
+        
+        const success = await callApi(`/api/trainings/${TRAINING_ID}/participants/${empId}`, 'DELETE');
+        if (success) location.reload();
+    }
+
+
+</script>

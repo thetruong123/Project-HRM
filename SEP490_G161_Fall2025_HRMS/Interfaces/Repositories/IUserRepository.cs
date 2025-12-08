@@ -12,6 +12,9 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
 
         Task<IEnumerable<User>> GetUsers(string? status = null);
 
+        Task ChangePassword(int userId, string currentPassword, string newPassword);
+        Task<User?> ResetPassword(int userId, string? tempPassword = null);
+
         Task<User?> DisableUserById(int userId);
     }
 }

@@ -97,6 +97,7 @@
                             id="statusFilter" onchange="applyFilters()">
                         <option value="all">📌 Tất cả trạng thái</option>
                         <option value="Pending">Pending</option>
+                        <option value="Assigned">Assigned</option>
                         <option value="InProgress">In Progress</option>
                         <option value="Resolved">Resolved</option>
                         <option value="Closed">Closed</option>
@@ -113,6 +114,7 @@
                     <thead>
                         <tr>
                             <th class="ps-4">Nhân viên</th>
+                            <th>Hình ảnh</th>
                             <th>Chi tiết yêu cầu</th>
                             <th>Mức độ</th>
                             <th>Trạng thái</th>
@@ -126,22 +128,33 @@
                         {
                             foreach (var item in Model)
                             {
-                                // THÊM data-priority ĐỂ JS ĐỌC ĐƯỢC
                                 <tr data-status="@item.Status" data-priority="@item.Priority">
                                     <td class="ps-4">
-                                        <div class="user-info">
-                                            <img src="@(string.IsNullOrEmpty(item.PhotoUrl) ? "https://ui-avatars.com/api/?name=" + item.EmpName : item.PhotoUrl)"
-                                                 class="user-avatar shadow-sm cursor-pointer"
-                                                 onclick="openImagePreview(this.src)" />
-                                            <div class="user-details">
-                                                <h6>@item.EmpName</h6>
-                                                <span class="badge bg-light text-secondary border">@item.EmpNo</span>
-                                            </div>
+                                        <div class="d-flex flex-column">
+                                            <h6 class="mb-0 text-primary fw-bold">@item.EmpName</h6>
+                                            <span class="text-muted small">@item.EmpNo</span>
                                         </div>
                                     </td>
 
+                                    <td class="text-center">
+                                        @if (!string.IsNullOrEmpty(item.PhotoUrl))
+                                        {
+                                            <button class="btn btn-sm btn-outline-primary d-inline-flex align-items-center"
+                                                    onclick="openImagePreview('@item.PhotoUrl')"
+                                                    title="Xem ảnh đính kèm">
+                                                <i class="bi bi-paperclip me-1"></i> Xem ảnh
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small opacity-50">
+                                                <i class="bi bi-dash-lg"></i>
+                                            </span>
+                                        }
+                                    </td>
+
                                     <td style="max-width: 250px;">
-                                        <div class="fw-bold text-dark">@item.Title</div>
+                                        <div class="fw-bold text-dark text-truncate">@item.Title</div>
                                         <div class="text-muted small text-truncate" style="max-width: 200px;" title="@item.Comment">
                                             @item.Comment
                                         </div>
@@ -160,9 +173,7 @@
                                         @{
                                             var priorityData = GetPriorityStyle(item.Priority);
                                         }
-                                        <span class="badge-soft @priorityData.CssClass">
-                                            @priorityData.Text
-                                        </span>
+                                        <span class="badge-soft @priorityData.CssClass">@priorityData.Text</span>
                                     </td>
 
                                     <td>
@@ -201,21 +212,17 @@
                                         @if (item.Status == "Pending")
                                         {
                                             <div class="d-flex gap-2">
-                                                <button class="btn btn-icon btn-primary" onclick="openAssignModal('@item.TicketId')"
-                                                        data-bs-toggle="tooltip" title="Giao việc">
+                                                <button class="btn btn-icon btn-primary" onclick="openAssignModal('@item.TicketId')" data-bs-toggle="tooltip" title="Giao việc">
                                                     <i class="bi bi-person-plus-fill"></i>
                                                 </button>
-                                                <button class="btn btn-icon btn-warning text-white" onclick="openPriorityModal('@item.TicketId', @item.Priority)"
-                                                        data-bs-toggle="tooltip" title="Đổi ưu tiên">
+                                                <button class="btn btn-icon btn-warning text-white" onclick="openPriorityModal('@item.TicketId', @item.Priority)" data-bs-toggle="tooltip" title="Đổi ưu tiên">
                                                     <i class="bi bi-flag-fill"></i>
                                                 </button>
                                             </div>
                                         }
                                         else
                                         {
-                                            <button class="btn btn-icon btn-light text-muted" disabled>
-                                                <i class="bi bi-lock-fill"></i>
-                                            </button>
+                                            <button class="btn btn-icon btn-light text-muted" disabled><i class="bi bi-lock-fill"></i></button>
                                         }
                                     </td>
                                 </tr>
@@ -224,8 +231,10 @@
                         else
                         {
                             <tr>
-                                <td colspan="7" class="text-center py-5 text-muted">
-                                    <img src="https://cdni.iconscout.com/illustration/premium/thumb/empty-state-2130362-1800926.png" height="100" class="mb-3 opacity-50" />
+                                <td colspan="8" class="text-center py-5 text-muted">
+
+
+                                    [Image of empty data illustration]
                                     <p>Không tìm thấy dữ liệu yêu cầu nào.</p>
                                 </td>
                             </tr>

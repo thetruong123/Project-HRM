@@ -141,6 +141,45 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
             return user;
         }
+        public async Task ChangePassword(int userId, string currentPassword, string newPassword)
+        {
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == userId);
+            if (user == null)
+                throw new Exception(MessageProvider.GetContent("MSG06", userId));
+
+            var currentHash = HashPasswordSHA512(currentPassword);
+
+            if (user.PasswordHash != currentHash)
+                throw new Exception(MessageProvider.GetContent("MSG149")); // MSG15: "Mật khẩu hiện tại không đúng"
+
+            if (!IsValidPassword(newPassword))
+                throw new Exception(MessageProvider.GetContent("MSG150")); // MSG05: "Mật khẩu không hợp lệ"
+
+            user.PasswordHash = HashPasswordSHA512(newPassword);
+            
+
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<User?> ResetPassword(int userId, string? tempPassword = null)
+        {
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == userId);
+            if (user == null)
+                throw new Exception(MessageProvider.GetContent("MSG06", userId));
+
+            // Nếu không có mật khẩu tạm thời, sinh mật khẩu mặc định
+            tempPassword ??= "User123?"; // Bạn có thể sinh ngẫu nhiên nếu muốn
+
+            if (!IsValidPassword(tempPassword))
+                throw new Exception(MessageProvider.GetContent("MSG05"));
+
+            user.PasswordHash = HashPasswordSHA512(tempPassword);
+            
+
+            await _context.SaveChangesAsync();
+
+            return user; // trả về user để client có thể gửi mật khẩu tạm thời
+        }
 
 
         // SHA-512 Standard Encryption

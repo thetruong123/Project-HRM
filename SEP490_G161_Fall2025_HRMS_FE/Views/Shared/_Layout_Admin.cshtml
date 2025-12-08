@@ -3,7 +3,8 @@
         .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
         .Select(c => c.Value)
         .Distinct();
-
+    
+    var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
     // Helper check active menu
     string IsActive(string controller, string action = null)
     {
@@ -271,8 +272,8 @@
                                     <i class="fa fa-business-time me-2 text-muted"></i> Duyệt tăng ca
                                 </a>
                             </li>
-<<<<<<< HEAD
-=======
+
+
 
                             <li>
                                 <a class="dropdown-item @IsActive("Groups")"
@@ -299,7 +300,7 @@
                                 </a>
                             </li>
 
->>>>>>> ab83a775e51d1915be735de546ffa57ee3d8af1d
+
                             <li><hr class="dropdown-divider" /></li>
                             <li>
                                 <a class="dropdown-item @IsActive("Departments")" asp-controller="Departments" asp-action="Index">
@@ -389,7 +390,12 @@
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><h6 class="dropdown-header">Tài khoản</h6></li>
                             <li><a class="dropdown-item" href="#"><i class="fa fa-user-circle me-2 text-muted"></i>Hồ sơ cá nhân</a></li>
-                            <li><a class="dropdown-item" href="#"><i class="fa fa-shield-alt me-2 text-muted"></i>Đổi mật khẩu</a></li>
+                            <li>
+                                <a href="#" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
+                                    <i class="fa fa-shield-alt me-2 text-muted"></i>Đổi mật khẩu
+                                </a>
+                            </li>
+
                             <li><hr class="dropdown-divider"></li>
                             <li>
                                 <form method="post" action="/Auth/Logout">
@@ -405,6 +411,7 @@
             </div>
         </div>
     </nav>
+
 
     <main class="main-container">
         @RenderBody()
@@ -448,9 +455,192 @@
                 localStorage.setItem('theme', newTheme);
             });
         });
+
+             
+
+        
     </script>
 
+
+
+    <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold text-primary" id="changePasswordModalLabel">
+                        <i class="fa fa-shield-alt me-2"></i>Đổi Mật Khẩu
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="changePasswordForm">
+                        <div class="mb-3">
+                            <label for="currentPassword" class="form-label fw-semibold text-muted small">Mật khẩu hiện tại</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white text-muted"><i class="fa fa-lock"></i></span>
+                                <input type="password" class="form-control border-start-0" id="currentPassword" required placeholder="Nhập mật khẩu cũ">
+                                <button class="btn btn-outline-secondary border-start-0 toggle-password" type="button" data-target="#currentPassword">
+                                    <i class="fa fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="newPassword" class="form-label fw-semibold text-muted small">Mật khẩu mới</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white text-muted"><i class="fa fa-key"></i></span>
+                                <input type="password" class="form-control border-start-0" id="newPassword" required placeholder="Nhập mật khẩu mới">
+                                <button class="btn btn-outline-secondary border-start-0 toggle-password" type="button" data-target="#newPassword">
+                                    <i class="fa fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="confirmNewPassword" class="form-label fw-semibold text-muted small">Xác nhận mật khẩu mới</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white text-muted"><i class="fa fa-check-circle"></i></span>
+                                <input type="password" class="form-control border-start-0" id="confirmNewPassword" required placeholder="Nhập lại mật khẩu mới">
+                                <button class="btn btn-outline-secondary border-start-0 toggle-password" type="button" data-target="#confirmNewPassword">
+                                    <i class="fa fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="changePasswordMessage" class="alert d-none p-2 small text-center" role="alert"></div>
+
+                        <div class="d-grid gap-2 mt-4">
+                            <button type="submit" id="btnSubmitChangePassword" class="btn btn-primary fw-bold py-2">
+                                <span>Đổi mật khẩu</span>
+                            </button>
+                            <button type="button" class="btn btn-light text-muted" data-bs-dismiss="modal">Hủy bỏ</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
     @RenderSection("Scripts", required: false)
-    @await Html.PartialAsync("_ChatWidget")
+ 
 </body>
 </html>
+<script>
+    $(document).ready(function() {
+        // --- 1. Logic ẩn hiện mật khẩu (Giữ nguyên) ---
+        $('.toggle-password').click(function() {
+            const btn = $(this);
+            const input = $(btn.data('target'));
+            const icon = btn.find('i');
+            if (input.attr('type') === 'password') {
+                input.attr('type', 'text');
+                icon.removeClass('fa-eye').addClass('fa-eye-slash');
+            } else {
+                input.attr('type', 'password');
+                icon.removeClass('fa-eye-slash').addClass('fa-eye');
+            }
+        });
+
+        // --- 2. Xử lý Submit Form (CẢI TIẾN) ---
+        $('#changePasswordForm').submit(function (e) {
+            e.preventDefault();
+
+            const btnSubmit = $('#btnSubmitChangePassword');
+            const originalBtnText = btnSubmit.html();
+            const messageEl = $('#changePasswordMessage');
+            messageEl.addClass('d-none').removeClass('alert-danger alert-success');
+
+            // Lấy giá trị và CẮT KHOẢNG TRẮNG (Quan trọng)
+            const currentPassword = $('#currentPassword').val().trim();
+            const newPassword = $('#newPassword').val().trim();
+            const confirmNewPassword = $('#confirmNewPassword').val().trim();
+
+            // Lấy UserId từ Razor và ép về kiểu số nguyên
+            // Lưu ý: Nếu userId rỗng thì mặc định là 0
+            const userIdRaw = '@userId';
+            const userId = userIdRaw ? parseInt(userIdRaw) : 0;
+
+            console.log("Đang gửi đi:", { userId, currentPassword, newPassword }); // Debug xem gửi cái gì
+
+            // Validate Frontend
+            if (!currentPassword || !newPassword) {
+                 messageEl.removeClass('d-none').addClass('alert-danger').text('Vui lòng nhập đầy đủ thông tin.');
+                 return;
+            }
+
+            if (newPassword !== confirmNewPassword) {
+                messageEl.removeClass('d-none').addClass('alert-danger').text('Mật khẩu xác nhận không khớp.');
+                return;
+            }
+
+            if (newPassword.length < 6) {
+                messageEl.removeClass('d-none').addClass('alert-danger').text('Mật khẩu mới quá ngắn.');
+                return;
+            }
+
+            // Hiệu ứng Loading
+            btnSubmit.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i>Đang xử lý...');
+
+            $.ajax({
+                url: 'https://localhost:7193/api/Users/ChangePassword', // Đổi về đường dẫn tương đối (Relative path) để tránh lỗi CORS hoặc sai port
+                type: 'PUT',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    userId: userId,           // Gửi số nguyên (Int)
+                    currentPassword: currentPassword,
+                    newPassword: newPassword
+                }),
+                success: function (res) {
+                    // Vì Controller đã trả về { success: true, message: ... } nên logic này giờ mới đúng
+                    if (res.success) {
+                        messageEl
+                            .removeClass('d-none alert-danger')
+                            .addClass('alert-success')
+                            .html('<i class="fa fa-check-circle me-1"></i> ' + res.message);
+
+                        $('#changePasswordForm')[0].reset();
+                        $('.toggle-password i').removeClass('fa-eye-slash').addClass('fa-eye');
+                        $('input[type="text"]').attr('type', 'password');
+
+                        setTimeout(() => {
+                            $('#changePasswordModal').modal('hide');
+                        }, 1500);
+                    }
+                },
+                error: function (err) {
+                    console.error("Lỗi API:", err);
+
+                    // Ưu tiên lấy message từ JSON trả về
+                    let apiMessage = 'Có lỗi xảy ra.';
+
+                    if (err.responseJSON && err.responseJSON.message) {
+                        apiMessage = err.responseJSON.message;
+                    } else if (err.responseText) {
+                        // Trường hợp server trả về text trần (fallback)
+                        try {
+                             const jsonParams = JSON.parse(err.responseText);
+                             apiMessage = jsonParams.message || err.responseText;
+                        } catch(e) {
+                             apiMessage = err.responseText;
+                        }
+                    }
+
+                    messageEl
+                        .removeClass('d-none alert-success')
+                        .addClass('alert-danger')
+                        .html('<i class="fa fa-exclamation-triangle me-1"></i> ' + apiMessage);
+                },
+                complete: function() {
+                    btnSubmit.prop('disabled', false).html(originalBtnText);
+                }
+            });
+        });
+
+        // Reset form khi đóng modal
+        $('#changePasswordModal').on('hidden.bs.modal', function () {
+             $('#changePasswordForm')[0].reset();
+             $('#changePasswordMessage').addClass('d-none');
+        });
+    });
+</script>

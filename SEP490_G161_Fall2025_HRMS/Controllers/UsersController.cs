@@ -138,5 +138,57 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var users = await _service.DisableUserById(id);
             return Ok(users);
         }
+
+        //[Authorize]
+        [HttpPut("ChangePassword")]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
+        {
+            // Validate cơ bản
+            if (string.IsNullOrEmpty(dto.CurrentPassword) || string.IsNullOrEmpty(dto.NewPassword))
+            {
+                return BadRequest(new { success = false, message = MessageProvider.GetContent("MSG151") });
+            }
+
+            if (dto.CurrentPassword == dto.NewPassword)
+            {
+                return BadRequest(new { success = false, message = MessageProvider.GetContent("MSG152") });
+            }
+
+            try
+            {
+                await _service.ChangePassword(dto.UserId, dto.CurrentPassword, dto.NewPassword);
+
+                // QUAN TRỌNG: Trả về object JSON có thuộc tính success = true
+                return Ok(new { success = true, message = MessageProvider.GetContent("MSG153") });
+            }
+            catch (Exception ex)
+            {
+                // Trả về object JSON có message lỗi
+                return BadRequest(new { success = false, message = ex.Message });
+            }
+        }
+
+
+
+        [HttpPut("ResetPassword")]
+        public async Task<IActionResult> ResetPassword([FromForm] int userId)
+        {
+            try
+            {
+                var user = await _service.ResetPassword(userId);
+                // Trả về mật khẩu tạm thời (hoặc bạn có thể gửi email)
+                string tempPassword = "Temp1234!"; // Trùng với default trong repository
+                return Ok(new
+                {
+                    message = MessageProvider.GetContent("MSG17"), // MSG17: "Cấp lại mật khẩu thành công"
+                    tempPassword,
+                    user = new { user.UserId, user.Username, user.Email }
+                });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
     }
 }
