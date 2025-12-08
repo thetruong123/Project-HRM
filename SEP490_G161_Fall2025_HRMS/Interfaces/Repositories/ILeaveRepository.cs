@@ -18,5 +18,7 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
         Task<bool> AddLeaveAsync(CreateLeaveDto dto);
 
         Task<IEnumerable<LeaveDto>> GetByEmpId(Guid empId);
+
+        Task<IEnumerable<LeaveDto>> GetApprovedLeavesByDeptId(int deptId);
     }
 }

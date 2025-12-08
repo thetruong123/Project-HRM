@@ -279,7 +279,88 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             return View(leave); // tạo view Details.cshtml để hiển thị chi tiết đơn nghỉ
         }
+        // ======================================================
+        // TIMEKEEPER: Xem lịch nghỉ đã duyệt theo phòng ban
+        // Gọi API: api/leaves/approved/department/{deptId}
+        // ======================================================
+        [HttpGet]
+        public async Task<IActionResult> Timekeeping(int? deptId)
+        {
+            var client = GetAuthorizedClient();
 
+            // 1. Nếu chưa chọn phòng ban (lần đầu vào trang), lấy phòng ban của người đang login làm mặc định
+            if (!deptId.HasValue)
+            {
+                var empIdStr = User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value;
+                if (!string.IsNullOrEmpty(empIdStr) && Guid.TryParse(empIdStr, out Guid empId))
+                {
+                    try
+                    {
+                        var employee = await client.GetFromJsonAsync<EmployeeDto>($"api/Employees/get-employee/{empId}");
+                        if (employee != null)
+                        {
+                            deptId = employee.DeptId;
+                        }
+                    }
+                    catch
+                    {
+                        // Không lấy được thông tin nhân viên thì thôi, để deptId = null
+                    }
+                }
+            }
+
+            List<LeaveViewModel>? leaves = new List<LeaveViewModel>();
+
+            // 2. Nếu đã có deptId (từ param hoặc từ default user), gọi API lấy dữ liệu
+            if (deptId.HasValue)
+            {
+                try
+                {
+                    var url = $"api/leaves/approved/department/{deptId}";
+                    var response = await client.GetAsync(url);
+
+                    if (response.IsSuccessStatusCode)
+                    {
+                        leaves = await response.Content.ReadFromJsonAsync<List<LeaveViewModel>>();
+                        // Sắp xếp: Ngày nghỉ gần nhất lên đầu
+                        leaves = leaves?.OrderByDescending(l => l.StartDate).ToList();
+                        TempData["success"] = "Tải dữ liệu chấm công thành công!";
+                    }
+                    else
+                    {
+                        var content = await response.Content.ReadAsStringAsync();
+                        TempData["error"] = "Lỗi tải dữ liệu: " + content;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    TempData["error"] = "Lỗi kết nối API: " + ex.Message;
+                }
+            }
+            else
+            {
+                TempData["info"] = "Vui lòng chọn phòng ban để xem dữ liệu.";
+            }
+
+            // 3. (Tùy chọn) Gọi API lấy danh sách tất cả phòng ban để hiển thị Dropdown trong View
+            // Giả sử bạn có API: api/Departments
+            try
+            {
+                var deptResponse = await client.GetAsync("api/Departments");
+                if (deptResponse.IsSuccessStatusCode)
+                {
+                    // Bạn cần tạo class DepartmentDto hoặc dùng dynamic
+                    var departments = await deptResponse.Content.ReadFromJsonAsync<List<dynamic>>();
+                    ViewBag.Departments = departments;
+                }
+            }
+            catch { /* Bỏ qua nếu chưa có API lấy list phòng ban */ }
+
+            // Lưu deptId hiện tại vào ViewBag để View set selected cho Dropdown
+            ViewBag.CurrentDeptId = deptId;
+
+            return View(leaves ?? new List<LeaveViewModel>());
+        }
 
     }
 }

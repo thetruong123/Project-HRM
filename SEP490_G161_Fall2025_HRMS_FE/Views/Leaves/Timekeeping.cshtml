@@ -1,0 +1,186 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Models.ViewModels.LeaveViewModel>
+
+@{
+    ViewData["Title"] = "Lịch Nghỉ Phòng Ban (Chấm công)";
+    Layout = "_Layout_Employee";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold text-primary mb-0">📅 Lịch nghỉ đã duyệt theo phòng ban</h3>
+        <span class="badge bg-primary fs-6">Tổng: <span id="totalCount">@Model.Count()</span> đơn</span>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-3 mb-4">
+        <div class="card-body bg-light">
+            <form id="filterForm" onsubmit="return false;" class="row g-3">
+                <div class="col-md-5">
+                    <label class="form-label fw-bold small text-muted">Tìm kiếm</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control border-start-0" id="keyword" placeholder="Nhập tên hoặc mã nhân viên...">
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-bold small text-muted">Chọn tháng</label>
+                    <input type="month" class="form-control" id="monthFilter">
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-bold small text-muted">Loại nghỉ</label>
+                    <select class="form-select" id="typeFilter">
+                        <option value="">-- Tất cả --</option>
+                        <option value="Phép năm">Phép năm</option>
+                        <option value="Nghỉ ốm">Nghỉ ốm</option>
+                        <option value="Không lương">Không lương</option>
+                        <option value="Việc riêng">Việc riêng</option>
+                    </select>
+                </div>
+
+                <div class="col-md-1 d-flex align-items-end">
+                    <button type="button" class="btn btn-outline-secondary w-100" id="btnReset" title="Làm mới bộ lọc">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="table-responsive shadow-sm rounded">
+        <table class="table table-bordered table-hover align-middle mb-0" id="mainTable">
+            <thead class="table-primary text-center">
+                <tr>
+                    <
+                    <th>Họ tên</th>
+                    <th>Loại nghỉ</th>
+                    <th>Từ ngày</th>
+                    <th>Đến ngày</th>
+                    <th>Số ngày</th>
+                    <th>Người duyệt</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var item in Model)
+                    {
+                        // Chuẩn bị dữ liệu cho JS lọc
+                        // Lưu ý: item.EmpNo cần có trong ViewModel. Nếu chưa có, hãy đảm bảo Backend đã map.
+                        <tr class="search-item"
+                            data-name="@(item.EmployeeName?.ToLower() ?? "")"
+                            data-code="@(item.EmployeeName?.ToLower() ?? "")"
+                            data-type="@(item.Type?.ToLower() ?? "")"
+                            data-start-date="@item.StartDate.ToString("yyyy-MM-dd")">
+                            <td class="text-center">@item.EmployeeName</td>
+                            <td class="fw-bold">@item.EmployeeName</td>
+                            <td class="text-center"><span class="badge bg-info text-dark">@item.Type</span></td>
+                            <td class="text-center">@item.StartDate.ToString("dd/MM/yyyy")</td>
+                            <td class="text-center">@item.EndDate.ToString("dd/MM/yyyy")</td>
+                            <td class="text-center fw-bold text-danger">@item.Days</td>
+                            <td>@item.ApproverName</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr id="noDataServer">
+                        <td colspan="7" class="text-center text-muted py-5">
+                            <i class="bi bi-calendar-x fs-1 d-block mb-2"></i>
+                            Không có dữ liệu nghỉ phép nào trong phòng ban này.
+                        </td>
+                    </tr>
+                }
+                <tr id="noResultRow" class="d-none">
+                    <td colspan="7" class="text-center text-muted py-5">
+                        <i class="bi bi-search fs-1 d-block mb-2 opacity-50"></i>
+                        Không tìm thấy kết quả phù hợp với bộ lọc.
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Lấy các element
+            const keywordInput = document.getElementById("keyword");
+            const monthInput = document.getElementById("monthFilter");
+            const typeInput = document.getElementById("typeFilter");
+            const btnReset = document.getElementById("btnReset");
+            const rows = document.querySelectorAll(".search-item");
+            const noResultRow = document.getElementById("noResultRow");
+            const totalCountSpan = document.getElementById("totalCount");
+            const noDataServer = document.getElementById("noDataServer");
+
+            // Hàm lọc chính
+            function filterTable() {
+                // Nếu bảng rỗng từ server thì không làm gì
+                if (noDataServer) return;
+
+                const keyword = keywordInput.value.toLowerCase().trim();
+                const month = monthInput.value; // Trả về dạng "yyyy-MM" (VD: 2025-12)
+                const type = typeInput.value.toLowerCase().trim();
+
+                let visibleCount = 0;
+
+                rows.forEach(row => {
+                    // Lấy dữ liệu từ data attributes
+                    const rowName = row.getAttribute("data-name");
+                    const rowCode = row.getAttribute("data-code");
+                    const rowType = row.getAttribute("data-type");
+                    const rowDateRaw = row.getAttribute("data-start-date"); // "yyyy-MM-dd"
+
+                    // 1. Kiểm tra Từ khóa (Tên hoặc Mã NV)
+                    const matchKeyword = !keyword || rowName.includes(keyword) || rowCode.includes(keyword);
+
+                    // 2. Kiểm tra Tháng
+                    let matchMonth = true;
+                    if (month && rowDateRaw) {
+                        // rowDateRaw: "2025-12-08" -> lấy 7 ký tự đầu "2025-12"
+                        const rowMonth = rowDateRaw.substring(0, 7);
+                        if (rowMonth !== month) {
+                            matchMonth = false;
+                        }
+                    }
+
+                    // 3. Kiểm tra Loại nghỉ
+                    const matchType = !type || rowType.includes(type);
+
+                    // Hiển thị hoặc ẩn dòng
+                    if (matchKeyword && matchMonth && matchType) {
+                        row.style.display = "";
+                        visibleCount++;
+                    } else {
+                        row.style.display = "none";
+                    }
+                });
+
+                // Cập nhật số lượng tìm thấy
+                if (totalCountSpan) totalCountSpan.innerText = visibleCount;
+
+                // Xử lý thông báo "Không tìm thấy"
+                if (visibleCount === 0 && rows.length > 0) {
+                    noResultRow.classList.remove("d-none");
+                } else {
+                    noResultRow.classList.add("d-none");
+                }
+            }
+
+            // Gán sự kiện
+            keywordInput.addEventListener("keyup", filterTable);
+            monthInput.addEventListener("change", filterTable);
+            typeInput.addEventListener("change", filterTable);
+
+            // Xử lý nút Reset
+            btnReset.addEventListener("click", function () {
+                keywordInput.value = "";
+                monthInput.value = "";
+                typeInput.value = "";
+                filterTable();
+            });
+        });
+    </script>
+}

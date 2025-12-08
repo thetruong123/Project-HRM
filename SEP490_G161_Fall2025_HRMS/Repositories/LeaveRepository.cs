@@ -262,7 +262,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
             // Không cho duyệt lại
             if (entity.Status != "Pending")
-                throw new Exception("Yêu cầu nghỉ phép đã được xử lý trước đó.");
+                throw new Exception(MessageProvider.GetContent("MSG159"));
 
             var emp = entity.Emp;
             int days = (int)(entity.Days ?? 0);
@@ -288,7 +288,40 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             return true;
         }
 
+        // ============================================
+        // GET APPROVED LEAVES BY DEPARTMENT
+        // ============================================
+        public async Task<IEnumerable<LeaveDto>> GetApprovedLeavesByDeptId(int deptId)
+        {
+            var leaves = await _context.Leaves
+                .Include(l => l.Emp)
+                    .ThenInclude(e => e.Dept)
+                .Include(l => l.Approver)
+                .Where(l => l.Emp.DeptId == deptId && l.Status == "Approved") // Lọc theo phòng ban và trạng thái Approved
+                .OrderByDescending(l => l.StartDate) // Sắp xếp ngày nghỉ mới nhất lên đầu
+                .ToListAsync();
 
+            return leaves.Select(l => new LeaveDto
+            {
+                LeaveId = l.LeaveId,
+                EmpId = l.EmpId ?? Guid.Empty,
+                EmployeeName = $"{l.Emp?.LastName} {l.Emp?.FirstName}".Trim(),
+                Department = l.Emp?.Dept?.Name ?? "",
+                Type = l.Type ?? "",
+                StartDate = l.StartDate,
+                EndDate = l.EndDate,
+                EmpNo = l.Emp?.EmpNo,
+                Days = l.Days,
+                RejectReason = l.RejectReason,
+                Status = l.Status ?? "",
+                ApproverId = l.ApproverId,
+                ApproverName = l.Approver != null
+                    ? $"{l.Approver.LastName} {l.Approver.FirstName}".Trim()
+                    : null,
+                RequestedAt = l.RequestedAt,
+                DecidedAt = l.DecidedAt
+            });
+        }
 
     }
 }

@@ -2,7 +2,7 @@
 
 @{
     ViewData["Title"] = " Duyệt Tăng Ca Với Cấp Quản Lí";
-    Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    Layout = "~/Views/Shared/_Layout_Admin.cshtml";
     var employees = ViewBag.Employees as List<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDto> ?? new List<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDto>();
 }
 
@@ -123,7 +123,7 @@
                             <option value="">Chọn nhân viên</option>
                             @foreach (var emp in employees)
                             {
-                                <option value="@emp.EmpId">@emp.FullName (@emp.EmpNo) (@emp.DepartmentName)</option>
+                                <option value="@emp.EmpId">@emp.FullName (@emp.EmpNo) Quản lí (@emp.DepartmentName)</option>
                             }
                         </select>
                     </div>
