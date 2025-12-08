@@ -42,6 +42,7 @@ namespace SEP490_G161_Fall2025_HRMS
             builder.Services.AddHttpClient<GeminiService>();
             builder.Services.AddHttpClient("InternalApiClient");
             builder.Services.AddHttpClient<IGeminiDocumentService, GeminiDocumentService>();
+            builder.Services.AddHttpContextAccessor();
             // ==========================================================
             // 2️⃣ Dependency Injection
             // ==========================================================
@@ -65,11 +66,11 @@ namespace SEP490_G161_Fall2025_HRMS
 			builder.Services.AddScoped<ILeaveRepository, LeaveRepository>();
 			builder.Services.AddScoped<IHolidaysRepository, HolidaysRepository>();
 			builder.Services.AddScoped<IHolidaysService, HolidaysService>();
-
+            builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
             builder.Services.AddScoped<IEmployeeRawRepository, EmployeeRawRepository>();
             builder.Services.AddScoped<ITrainingRepository, TrainingRepository>();
-
-
+            builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+            builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
             builder.Services.AddScoped<IEmployeeSummaryWorkUnitsRepository, EmployeeSummaryWorkUnitsRepository>();
             builder.Services.AddScoped<IDepartmentSummaryWorkUnitsRepository, DepartmentSummaryWorkUnitsRepository>();
             builder.Services.AddScoped<IEmployeeCertificationRepository, EmployeeCertificationRepository>();
