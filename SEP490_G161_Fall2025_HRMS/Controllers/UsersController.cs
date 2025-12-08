@@ -126,17 +126,85 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
         [HttpGet("users")]
-        public async Task<IActionResult> GetUsers([FromQuery] string? status)
+        public async Task<IActionResult> GetUsers(
+            [FromQuery] string? keyword,
+            [FromQuery] int? deptId,
+            [FromQuery] int pageIndex = 1,
+            [FromQuery] int pageSize = 10)
         {
-            var users = await _service.GetUsers(status);
-            return Ok(users);
+            try
+            {
+                var result = await _service.GetUsersAdvancedAsync(keyword, deptId, pageIndex, pageSize);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+        [HttpPost("reset-password/{userId}")]
+        public async Task<IActionResult> ResetPassword([FromRoute] int userId)
+        {
+            try
+            {
+                await _service.ResetPasswordAsync(userId);
+
+                return Ok(new
+                {
+                    success = true,
+                    message = "Đặt lại mật khẩu thành công!" // Bạn tự định nghĩa mã này nhé, ví dụ: "Mật khẩu đã được đặt lại thành User123?"
+                });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = ex.Message
+                });
+            }
         }
 
-        [HttpPut("Disable")]
-        public async Task<IActionResult> DisableUsers(int id)
+        [HttpPost("disable-user/{userId}")]
+        public async Task<IActionResult> DisableUser([FromRoute] int userId)
         {
-            var users = await _service.DisableUserById(id);
-            return Ok(users);
+            var result = await _service.DisableUserById(userId);
+
+            if (result.Success)
+            {
+                return Ok(new
+                {
+                    success = true,
+                    message = result.Message
+                });
+            }
+
+            return BadRequest(new
+            {
+                success = false,
+                message = result.Message
+            });
+        }
+
+        [HttpPost("active-user/{userId}")]
+        public async Task<IActionResult> ActiveUser([FromRoute] int userId)
+        {
+            var result = await _service.ActiveUserById(userId);
+
+            if (result.Success)
+            {
+                return Ok(new
+                {
+                    success = true,
+                    message = result.Message
+                });
+            }
+
+            return BadRequest(new
+            {
+                success = false,
+                message = result.Message
+            });
         }
 
         //[Authorize]
@@ -170,25 +238,6 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
 
 
-        [HttpPut("ResetPassword")]
-        public async Task<IActionResult> ResetPassword([FromForm] int userId)
-        {
-            try
-            {
-                var user = await _service.ResetPassword(userId);
-                // Trả về mật khẩu tạm thời (hoặc bạn có thể gửi email)
-                string tempPassword = "Temp1234!"; // Trùng với default trong repository
-                return Ok(new
-                {
-                    message = MessageProvider.GetContent("MSG17"), // MSG17: "Cấp lại mật khẩu thành công"
-                    tempPassword,
-                    user = new { user.UserId, user.Username, user.Email }
-                });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(ex.Message);
-            }
-        }
+        
     }
 }
