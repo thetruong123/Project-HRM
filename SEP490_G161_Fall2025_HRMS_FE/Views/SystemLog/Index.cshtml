@@ -1,0 +1,362 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Models.AuditLogViewModel>
+
+@{
+    ViewData["Title"] = "Nhật ký hệ thống";
+
+    Layout = "_Layout_Admin"; 
+    var searchDate = ViewBag.SearchDate as DateTime? ?? DateTime.Now;
+}
+
+<style>
+    /* 1. Header Gradient từ mẫu Attendance */
+    .header-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 25px;
+        border-radius: 15px 15px 0 0;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+        .header-section h2 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .header-section p {
+            margin: 5px 0 0;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+    /* 2. Container & Card từ mẫu User */
+    .log-container {
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1);
+        margin-bottom: 2rem;
+    }
+
+    /* 3. Filter Bar */
+    .controls {
+        padding: 20px;
+        background: #f8f9fa;
+        border-bottom: 1px solid #e3e6f0;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+        .controls input[type="date"] {
+            padding: 8px 15px;
+            border: 1px solid #d1d3e2;
+            border-radius: 5px;
+            outline: none;
+            color: #6e707e;
+        }
+
+    /* 4. Table Styling */
+    .table-responsive {
+        padding: 0;
+    }
+
+    .table thead th {
+        background-color: #f8f9fc;
+        color: #4e73df;
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        border-bottom: 2px solid #e3e6f0;
+        white-space: nowrap;
+    }
+
+    .table td {
+        vertical-align: middle;
+        font-size: 0.9rem;
+        color: #5a5c69;
+    }
+
+    /* 5. Badges & Custom Elements */
+    .badge-action {
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .bg-create {
+        background-color: #d1fae5;
+        color: #065f46;
+        border: 1px solid #a7f3d0;
+    }
+    /* Xanh lá */
+    .bg-update {
+        background-color: #fef3c7;
+        color: #b45309;
+        border: 1px solid #fcd34d;
+    }
+    /* Vàng cam */
+    .bg-delete {
+        background-color: #fee2e2;
+        color: #991b1b;
+        border: 1px solid #fca5a5;
+    }
+    /* Đỏ */
+    .bg-login {
+        background-color: #dbeafe;
+        color: #1e40af;
+        border: 1px solid #bfdbfe;
+    }
+    /* Xanh dương */
+
+    .json-code {
+        display: block;
+        max-width: 300px;
+        max-height: 80px;
+        overflow-y: auto;
+        background: #f8f9fc;
+        border: 1px solid #eaecf4;
+        border-radius: 4px;
+        padding: 5px;
+        font-family: monospace;
+        font-size: 11px;
+        color: #e83e8c;
+        white-space: pre-wrap;
+    }
+
+    .user-info {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .user-name {
+        font-weight: 600;
+        color: #4e73df;
+    }
+
+    .user-email {
+        font-size: 11px;
+        color: #858796;
+    }
+    /* CSS cho list chi tiết thay đổi */
+    .change-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        font-size: 13px;
+    }
+
+        .change-list li {
+            margin-bottom: 4px;
+            display: flex;
+            align-items: flex-start;
+        }
+
+    .prop-name {
+        font-weight: 700;
+        color: #4e73df;
+        min-width: 100px; /* Độ rộng cố định cho tên cột */
+        display: inline-block;
+    }
+
+    .prop-val {
+        color: #5a5c69;
+        word-break: break-word; /* Xuống dòng nếu dài quá */
+    }
+
+    .old-val-block {
+        margin-top: 5px;
+        padding-top: 5px;
+        border-top: 1px dashed #ccc;
+        font-size: 11px;
+        color: #858796;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="log-container">
+        <!-- Header -->
+        <div class="header-section">
+            <h2><i class="fas fa-history"></i> Nhật ký hệ thống</h2>
+            <p>Danh sách các tác vụ thay đổi dữ liệu ngày @searchDate.ToString("dd/MM/yyyy")</p>
+        </div>
+
+        <!-- Filter -->
+        <div class="controls">
+            <form method="get" id="filterForm" class="d-flex align-items-center">
+                <label class="mr-2 font-weight-bold text-dark">Xem ngày:</label>
+                <input type="date" name="date"
+                       value="@searchDate.ToString("yyyy-MM-dd")"
+                       onchange="document.getElementById('filterForm').submit()" />
+            </form>
+
+            <div class="ml-auto text-secondary font-italic" style="font-size: 13px;">
+                Tổng số: <strong>@Model.Count()</strong> bản ghi
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th width="120px">Thời gian</th>
+                        <th width="200px">Người thực hiện</th>
+                        <th width="100px">Hành động</th>
+                        <th width="150px">Đối tượng</th>
+                        <th>Chi tiết thay đổi</th>
+                        <th width="120px">IP / Thiết bị</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        @foreach (var item in Model)
+                        {
+                            // Logic màu sắc cho Action
+                            string badgeClass = item.Action switch
+                            {
+                                "Create" => "bg-create",
+                                "Update" => "bg-update",
+                                "Delete" => "bg-delete",
+                                "Login" => "bg-login",
+                                _ => "bg-login"
+                            };
+
+                            <tr>
+                                @* 1. Thời gian *@
+                                <td>
+                                    <div style="font-weight: 600;">@item.Timestamp.ToString("HH:mm:ss")</div>
+                                    <div style="font-size: 11px; color: #858796;">@item.Timestamp.ToString("dd/MM/yyyy")</div>
+                                </td>
+
+                                @* 2. Người dùng *@
+                                <td>
+                                    <div class="user-info">
+                                        <span class="user-name">@item.UserName</span>
+                                        <span class="user-email">@item.UserEmail</span>
+                                    </div>
+                                </td>
+
+                                @* 3. Hành động *@
+                                <td>
+                                    <span class="badge-action @badgeClass">@item.Action</span>
+                                </td>
+
+                                @* 4. Đối tượng (Bảng + ID) *@
+                                <td>
+                                    <div style="font-weight: 600; color: #5a5c69;">@item.TableName</div>
+                                    <small>ID: @item.EntityId</small>
+                                </td>
+
+                                @* 5. Chi tiết JSON (New/Old Values) *@
+                                <td>
+                                    @{
+                                        var newDict = ParseJsonToDict(item.NewValues);
+                                        var oldDict = ParseJsonToDict(item.OldValues);
+                                    }
+
+                                    @if (!string.IsNullOrEmpty(item.AffectedColumns) && item.Action == "Update")
+                                    {
+                                        // TRƯỜNG HỢP 1: UPDATE (Chỉ hiện cột bị sửa)
+                                        <div style="margin-bottom: 5px;">
+                                            <span class="badge badge-warning text-dark" style="background:#fef3c7; border:1px solid #f59e0b; font-size:10px;">
+                                                UPDATE
+                                            </span>
+                                        </div>
+                                        <ul class="change-list">
+                                            @if (newDict != null)
+                                            {
+                                                // Chỉ hiển thị những cột nằm trong danh sách AffectedColumns (nếu có)
+                                                // Hoặc hiển thị hết những gì có trong NewValues (vì ta đã filter bên API/DB rồi)
+                                                foreach (var kvp in newDict)
+                                                {
+                                                    <li>
+                                                        <span class="prop-name">@kvp.Key:</span>
+                                                        <span class="prop-val">
+                                                            @kvp.Value
+                                                            @* Nếu có dữ liệu cũ thì hiển thị bên cạnh hoặc bên dưới để so sánh *@
+                                                            @if (oldDict != null && oldDict.ContainsKey(kvp.Key))
+                                                            {
+                                                                <span class="text-muted" style="font-size:11px;">
+                                                                    (Cũ: <del>@oldDict[kvp.Key]</del>)
+                                                                </span>
+                                                            }
+                                                        </span>
+                                                    </li>
+                                                }
+                                            }
+                                        </ul>
+                                    }
+                                    else if (newDict != null)
+                                    {
+                                        // TRƯỜNG HỢP 2: CREATE (Hiện tất cả dữ liệu mới)
+                                        <ul class="change-list">
+                                            @foreach (var kvp in newDict)
+                                            {
+                                                <li>
+                                                    <span class="prop-name">@kvp.Key:</span>
+                                                    <span class="prop-val">@kvp.Value</span>
+                                                </li>
+                                            }
+                                        </ul>
+                                    }
+                                    else if (oldDict != null)
+                                    {
+                                        // TRƯỜNG HỢP 3: DELETE (Hiện dữ liệu đã xóa)
+                                        <div class="text-danger mb-1" style="font-size:11px;">Da xoa du lieu:</div>
+                                        <ul class="change-list" style="opacity: 0.7;">
+                                            @foreach (var kvp in oldDict)
+                                            {
+                                                <li>
+                                                    <span class="prop-name">@kvp.Key:</span>
+                                                    <span class="prop-val">@kvp.Value</span>
+                                                </li>
+                                            }
+                                        </ul>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted font-italic">Không có chi tiết</span>
+                                    }
+                                </td>
+
+                                @* 6. IP *@
+                                <td>
+                                    <div style="font-size: 12px; font-weight: 600;">@item.IpAddress</div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5">
+                                <img src="https://cdn-icons-png.flaticon.com/512/7486/7486754.png" width="60" style="opacity: 0.5; margin-bottom: 10px;" />
+                                <p class="text-muted mb-0">Không có dữ liệu nhật ký trong ngày này.</p>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+@* --- HÀM HELPER: CHUYỂN JSON THÀNH DICTIONARY ĐỂ LOOP --- *@
+@using System.Text.Json
+@functions {
+    public Dictionary<string, object> ParseJsonToDict(string json)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(json)) return null;
+            // Chuyển JSON thành Dictionary để dễ duyệt
+            return JsonSerializer.Deserialize<Dictionary<string, object>>(json);
+        }
+        catch
+        {
+            return null; // Nếu lỗi format json thì trả về null
+        }
+    }
+}

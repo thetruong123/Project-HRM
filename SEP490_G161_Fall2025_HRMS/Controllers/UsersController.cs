@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
+using SEP490_G161_Fall2025_HRMS.Interfaces.IServices;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
+using SEP490_G161_Fall2025_HRMS.Services;
 using System.Security.Claims;
 
 namespace SEP490_G161_Fall2025_HRMS.Controllers
@@ -14,12 +16,13 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         private readonly IUserRepository _service;
         private readonly IConfiguration _config;
         private readonly IEmployeeRepository _employeeRepo;
-
-        public UsersController(IUserRepository service, IConfiguration config, IEmployeeRepository employeeRepository)
+        private readonly IAuditLogService _log;
+        public UsersController(IUserRepository service, IConfiguration config, IEmployeeRepository employeeRepository, IAuditLogService auditLogService)
         {
             _service = service;
             _config = config;
             _employeeRepo = employeeRepository;
+            _log = auditLogService;
         }
 
         [HttpPost("login")]
@@ -37,11 +40,11 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
             // 🔹 Tạo danh sách claim cho JWT
             var claims = new List<Claim>
-    {
-        new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
-        new Claim(ClaimTypes.Name, user.Username),
-        new Claim(ClaimTypes.Email, user.Email ?? "")
-    };
+            {
+                new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
+                new Claim(ClaimTypes.Name, user.Username),
+                new Claim(ClaimTypes.Email, user.Email ?? "")
+            };
 
             // 🔹 Thêm claim EmpId nếu employee tồn tại
             if (emp != null)
@@ -75,7 +78,13 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 Status = user.Status,
                 EmpId = emp?.EmpId
             };
-
+            await _log.LogAsync(
+                action: "Login",
+                tableName: "User",
+                entityId: user.UserId.ToString(),
+                newData: new { Status = "Success", Message = "Đăng nhập thành công" }, // Ghi chú thêm
+                specificUserId: user.UserId // Truyền ID vì lúc này chưa có Token
+            );
             return Ok(new
             {
                 Token = token,
