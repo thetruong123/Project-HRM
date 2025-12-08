@@ -10,28 +10,46 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         {
         }
         [HttpGet]
-        public async Task<IActionResult> Index(DateTime? date)
+        public async Task<IActionResult> Index(DateTime? date, string? logAction, int pageIndex = 1)
         {
-            // 1. Nếu không chọn ngày, mặc định là hôm nay
+            int pageSize = 20; // Mặc định 20 dòng/trang
             var searchDate = date ?? DateTime.Now;
 
-            // 2. Gọi API thông qua hàm có sẵn trong BaseController
-            // Format ngày tháng yyyy-MM-dd để truyền lên URL query string
-            string apiPath = $"api/AuditLog/logs?date={searchDate:yyyy-MM-dd}";
+            // 1. Build URL gọi API kèm các tham số
+            string apiPath = $"api/AuditLog/logs?date={searchDate:yyyy-MM-dd}&pageIndex={pageIndex}&pageSize={pageSize}";
 
-            var logs = await GetApiDataAsync<List<AuditLogViewModel>>(apiPath);
-
-            // 3. Xử lý dữ liệu hiển thị
-            // Nếu API lỗi hoặc không trả về dữ liệu, khởi tạo list rỗng để View không bị lỗi Null
-            if (logs == null)
+            if (!string.IsNullOrEmpty(logAction))
             {
-                logs = new List<AuditLogViewModel>();
+                apiPath += $"&action={logAction}";
             }
 
-            // Truyền ngày đã chọn sang View để hiển thị lại trên ô input
-            ViewBag.SearchDate = searchDate;
+            // 2. Gọi API (Lưu ý: Kiểu dữ liệu nhận về giờ là PagedResult<AuditLogViewModel>)
+            var result = await GetApiDataAsync<PagedResult<AuditLogViewModel>>(apiPath);
 
-            return View(logs);
+            // 3. Xử lý trường hợp null (API lỗi hoặc không kết nối được)
+            if (result == null)
+            {
+                result = new PagedResult<AuditLogViewModel>
+                {
+                    Items = new List<AuditLogViewModel>(),
+                    PageIndex = 1,
+                    PageSize = pageSize,
+                    TotalCount = 0
+                };
+            }
+
+            // 4. Truyền dữ liệu lại cho View để giữ trạng thái Filter
+            ViewBag.SearchDate = searchDate;
+            ViewBag.CurrentAction = logAction; // Để cái Dropdown biết đang chọn cái gì
+
+            // Vì class PagedResult của web m đang dùng "TotalPages { get; set; }" (không tự tính)
+            // Nên nếu API không trả về TotalPages (hoặc tính sai), ta tính lại cho chắc ăn
+            if (result.TotalCount > 0 && result.TotalPages == 0)
+            {
+                result.TotalPages = (int)Math.Ceiling((double)result.TotalCount / pageSize);
+            }
+
+            return View(result); // Model truyền sang View giờ là PagedResult, không phải List nữa
         }
     }
 }

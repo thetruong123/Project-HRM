@@ -8,7 +8,7 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         //Optional
         public int UserId { get; set; }
 
-        public string Username { get; set; } 
+        public string Username { get; set; }
         public string? Email { get; set; }
 
         public string? Status { get; set; }
@@ -25,12 +25,12 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
     {
 
         public int UserId { get; set; }
-     
+
         public string CurrentPassword { get; set; }
 
-       
-        public string NewPassword { get; set; } 
 
+        public string NewPassword { get; set; }
+    }
     // DTO cho từng User trong danh sách
     public class UserViewDto
     {
@@ -58,5 +58,5 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         public int TotalPages => (int)Math.Ceiling((double)TotalCount / PageSize);
 
     }
-    }
+
 }
