@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
@@ -110,6 +111,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         [HttpPost("register")]
         [Consumes("multipart/form-data")]
+        [Authorize(Policy = "Per-Face-Create")]
         public async Task<IActionResult> RegisterFace([FromForm] FaceVerifyRequest req)
         {
             if (!ModelState.IsValid)

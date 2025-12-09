@@ -26,7 +26,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
         [HttpPost("add-from-resume")]
         [Consumes("multipart/form-data")]
-      
+        [Authorize(Policy = "Per-EmployeeOnboarding-Manage")]
         public async Task<IActionResult> AddEmployeeFromResume([FromForm] AddEmployeeFromResumeDto input)
         {
             if (!ModelState.IsValid)
@@ -83,12 +83,14 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, "Đã xảy ra lỗi không mong muốn.");
             }
         }
+        [Authorize(Policy = "Per-EmployeeOnboarding-Manage")]
         [HttpGet("get-emp-raw/{id}")]
         public async Task<IActionResult> GetEmpRawById(int id)
         {
             var result = await _employeeRepository.GetEmployeeRawById(id);
             return Ok(result);
         }
+        [Authorize(Policy = "Per-EmployeeOnboarding-Manage")]
         [HttpPost("add-emp-from-raw")]
         public async Task<IActionResult> AddEmpFromRaw(int empRawId)
         {
@@ -158,6 +160,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
 
+        [Authorize(Policy = "Per-EmployeeOnboarding-Manage")]
         [HttpPut("update-emp-raw")]
         public async Task<IActionResult> UpdateEmpRaw([FromBody] EmployeeRaw emp)
         {
@@ -165,6 +168,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             if (result.Success) return Ok(result);
             return BadRequest(result);
         }
+        [Authorize(Policy = "Per-EmployeeOnboarding-Manage")]
         [HttpDelete("reject-emp-raw/{id}")]
         public async Task<IActionResult> RejectEmpRaw(int id)
         {

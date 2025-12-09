@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
@@ -14,12 +15,14 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         {
             _service = permissionRepository;
         }
-        [HttpGet("get-all-permissions")]    
+        [HttpGet("get-all-permissions")]
+        [Authorize(Policy = "Per-Permissions-View")]
         public async Task<IActionResult> GetAllPermissions()
         {
             var permissions = await _service.GetAllPermissionsAsync();
             return Ok(permissions);
         }
+        [Authorize(Policy = "Per-Permissions-View")]
         [HttpGet("get-permission-by-id/{id}")]
         public async Task<IActionResult> GetPermissionById([FromRoute]int id)
         {
@@ -30,6 +33,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
             return Ok(permission);
         }
+        [Authorize(Policy = "Per-Permissions-Create")]
         [HttpPost("add-permission")]
         public async Task<IActionResult> AddPermission([FromForm] PermissionDto per)
         {
@@ -61,6 +65,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 message = MessageProvider.GetContent("Có lỗi sảy ra")
             });
         }
+        [Authorize(Policy = "Per-Permissions-Update")]
         [HttpPut("update-permission")]
         public async Task<IActionResult> UpdatePermission([FromForm] PermissionUpdateDto per)
         {
@@ -92,6 +97,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 message = MessageProvider.GetContent("Có lỗi sảy ra")
             });
         }
+        [Authorize(Policy = "Per-Permissions-Delete")]
         [HttpDelete("delete-permission/{id}")]
         public async Task<IActionResult> DeletePermission([FromRoute] int id)
         {
@@ -110,6 +116,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 message = MessageProvider.GetContent("Có lỗi sảy ra")
             });
         }
+        [Authorize(Policy = "Per-Permissions-Update")]
         [HttpPost("add-role-to-permission")]
         public async Task<IActionResult> AddRoleToPermission([FromForm] int permissionId, [FromForm] int roleId)
         {
@@ -128,6 +135,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 message = MessageProvider.GetContent("Có lỗi sảy ra")
             });
         }
+        [Authorize(Policy = "Per-Permissions-Delete")]
         [HttpPost("remove-role-from-permission")]
         public async Task<IActionResult> RemoveRoleFromPermission([FromForm] int permissionId, [FromForm] int roleId)
         {

@@ -1,4 +1,5 @@
 ﻿using CloudinaryDotNet.Actions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
@@ -17,11 +18,13 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             _service = service;
         }
         [HttpGet("Get-All-Resources")]
+        [Authorize(Policy = "Per-Resources-View")]
         public async Task<IActionResult> GetAllResources()
         {
             var resources = await _service.GetAllResourcesAsync();
             return Ok(resources);
         }
+        [Authorize(Policy = "Per-Resources-Create")]
         [HttpPost("Add-New-Resource")]
         public async Task<IActionResult> AddNewResource([FromForm] ResourceDto resource)
         {
@@ -58,6 +61,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 });
             }
         }
+        [Authorize(Policy = "Per-Resources-View")]
         [HttpGet("Get-Resource-By-Id/{resourceId}")]
         public async Task<IActionResult> GetResourceById([FromRoute] int resourceId)
         {
@@ -68,6 +72,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
             return Ok(resource);
         }
+        [Authorize(Policy = "Per-Resources-Update")]
         [HttpPut("Update-Resource")]
         public async Task<IActionResult> UpdateResource([FromForm]ResourceUpdateDto resource)
         {
@@ -98,6 +103,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 });
             }
         }
+        [Authorize(Policy = "Per-Resources-Delete")]
         [HttpDelete("Delete-Resource/{resourceId}")]
         public async Task<IActionResult> DeleteResource([FromRoute] int resourceId)
         {
@@ -128,6 +134,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 });
             }
         }
+        [Authorize(Policy = "Per-Resources-Delete")]
         [HttpDelete("Force-Delete-Resource/{resourceId}")]
         public async Task<IActionResult> ForceDeleteResource([FromRoute] int resourceId)
         {

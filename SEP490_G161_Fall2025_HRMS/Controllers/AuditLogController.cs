@@ -15,7 +15,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         {
             _repository = repository;
         }
-        [Authorize]
+        [Authorize(Policy = "Per-AuditLog-View")]
         [HttpGet("logs")]
         public async Task<IActionResult> GetLogs(
         [FromQuery] DateTime? date,
