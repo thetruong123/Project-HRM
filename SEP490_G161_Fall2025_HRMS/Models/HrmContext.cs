@@ -162,11 +162,6 @@ public partial class HrmContext : DbContext
             entity.Property(e => e.UserAgent)
                 .IsUnicode(true); // UserAgent có thể dài, để nvarchar(max) là an toàn nhất
 
-            // Thời gian
-            entity.Property(e => e.Timestamp)
-                .HasColumnType("datetime")
-                .HasDefaultValueSql("(getdate())"); // Mặc định lấy giờ server SQL nếu code không truyền
-
             entity.Property(e => e.UserId)
                 .HasColumnName("UserID");
 
@@ -793,26 +788,51 @@ public partial class HrmContext : DbContext
 
     private async Task OnAfterSaveChanges(List<AuditEntry> auditEntries)
     {
-        foreach (var auditEntry in auditEntries)
+        // Bắt lỗi chặt ở đây để xem có ngoại lệ nào bị ẩn không
+        try
         {
-            // Nếu là Insert, lúc này mới có ID thật
-            foreach (var prop in auditEntry.TemporaryProperties)
+            foreach (var auditEntry in auditEntries)
             {
-                if (prop.Metadata.IsPrimaryKey())
+                foreach (var prop in auditEntry.TemporaryProperties)
                 {
-                    auditEntry.KeyValues[prop.Metadata.Name] = prop.CurrentValue;
+                    if (prop.Metadata.IsPrimaryKey())
+                    {
+                        auditEntry.KeyValues[prop.Metadata.Name] = prop.CurrentValue;
+                    }
+                    else
+                    {
+                        auditEntry.NewValues[prop.Metadata.Name] = prop.CurrentValue;
+                    }
                 }
-                else
-                {
-                    auditEntry.NewValues[prop.Metadata.Name] = prop.CurrentValue;
-                }
+
+                // --- DEBUG POINT 1: Kiểm tra đối tượng trước khi Add ---
+                var logEntity = auditEntry.ToAudit();
+
+                // Ép buộc trạng thái là Added để chắc chắn EF nhận diện
+                Entry(logEntity).State = EntityState.Added;
+                // Hoặc dùng: AuditLogs.Add(logEntity);
             }
 
-            // Đẩy vào bảng AuditLogs
-            AuditLogs.Add(auditEntry.ToAudit());
-        }
+            // --- DEBUG POINT 2: Hứng kết quả lưu ---
+            // result = Số dòng bị ảnh hưởng. Nếu > 0 là thành công.
+            int logResult = await base.SaveChangesAsync();
 
-        // Lưu log vào DB
-        await base.SaveChangesAsync();
+            if (logResult == 0)
+            {
+                // Nếu chạy vào đây nghĩa là EF Core không thấy có gì để lưu!
+                System.Diagnostics.Debug.WriteLine("CẢNH BÁO: logResult = 0. Không có lệnh Insert nào được gửi đi.");
+            }
+        }
+        catch (Exception ex)
+        {
+            // --- DEBUG POINT 3: Xem lỗi thật sự là gì ---
+            // Đặt Breakpoint ở dòng dưới này
+            var errorMessage = ex.Message;
+            if (ex.InnerException != null)
+            {
+                var innerMessage = ex.InnerException.Message;
+            }
+            throw; // Ném lỗi ra để dừng chương trình
+        }
     }
 }

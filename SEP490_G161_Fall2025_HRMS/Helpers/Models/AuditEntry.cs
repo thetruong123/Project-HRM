@@ -32,7 +32,7 @@ namespace SEP490_G161_Fall2025_HRMS.Helpers.Models
             audit.UserAgent = UserAgent;
             audit.TableName = TableName;
             audit.Action = Action;
-            audit.Timestamp = DateTime.UtcNow;
+            audit.Timestamp = DateTime.UtcNow.AddHours(7);
             if (KeyValues.Count == 1)
             {
                 audit.EntityId = KeyValues.First().Value?.ToString() ?? "";
