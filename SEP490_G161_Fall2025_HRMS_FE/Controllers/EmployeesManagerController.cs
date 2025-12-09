@@ -18,7 +18,16 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         {
             _httpClientFactory = httpClientFactory;
         }
+        private IActionResult? CheckAuth(HttpResponseMessage resp)
+        {
+            if (resp.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                return RedirectToAction("Login", "Auth");
 
+            if (resp.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                return RedirectToAction("AccessDenied", "Auth");
+
+            return null; // OK, không lỗi
+        }
         private HttpClient GetAuthorizedClient()
         {
             var client = _httpClientFactory.CreateClient();
@@ -45,9 +54,9 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             try
             {
                 var deptResponse = await client.GetAsync("api/departments/list-department?choice=1");
-                if (deptResponse.StatusCode == System.Net.HttpStatusCode.Forbidden ||
-                    deptResponse.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-                    return RedirectToAction("AccessDenied", "Auth");
+                var redirect = CheckAuth(deptResponse);
+                if (redirect != null) return redirect;
+                
 
                 if (deptResponse.IsSuccessStatusCode)
                 {
@@ -106,6 +115,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 }
 
                 var empResponse = await client.GetAsync("api/Employees/inactive-employee");
+                var redirect = CheckAuth(empResponse);
+                if (redirect != null) return redirect;
                 if (empResponse.IsSuccessStatusCode)
                 {
                     var empJson = await empResponse.Content.ReadAsStringAsync();
@@ -164,6 +175,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 );
 
                 var response = await client.PostAsync("api/Employees/add-new-employee", jsonContent);
+                var redirect = CheckAuth(response);
+                if (redirect != null) return redirect;
                 var message = await response.Content.ReadAsStringAsync();
 
                 if (response.IsSuccessStatusCode)
@@ -188,7 +201,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         {
             var client = GetAuthorizedClient();
             var response = await client.GetAsync($"api/Employees/get-employee/{id}");
-            if (!response.IsSuccessStatusCode) return RedirectToAction("Index");
+            var redirect = CheckAuth(response);
+            if (redirect != null) return redirect; ;
 
             var empJson = await response.Content.ReadAsStringAsync();
             var options = new JsonSerializerOptions
@@ -268,6 +282,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             );
 
             var response = await client.PutAsync($"api/Employees/update-employee/{id}", jsonContent);
+            var redirect = CheckAuth(response);
+            if (redirect != null) return redirect;
             var message = await response.Content.ReadAsStringAsync();
 
             if (response.IsSuccessStatusCode)
@@ -288,11 +304,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             // 1. Lấy nhân viên
             var empResponse = await client.GetAsync($"api/Employees/get-employee/{empId}");
-            if (!empResponse.IsSuccessStatusCode)
-            {
-                TempData["Message"] = "Không tìm thấy nhân viên!";
-                return RedirectToAction("Index");
-            }
+            var redirect = CheckAuth(empResponse);
+            if (redirect != null) return redirect;
 
             var empJson = await empResponse.Content.ReadAsStringAsync();
             var options = new JsonSerializerOptions
@@ -309,6 +322,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             // 2. Lấy danh sách phòng ban
             var deptResponse = await client.GetAsync("api/departments/list-department?choice=1");
+           redirect = CheckAuth(deptResponse);
+            if (redirect != null) return redirect;
             List<DepartmentViewModel> allDepartments = new();
             if (deptResponse.IsSuccessStatusCode)
             {
@@ -369,6 +384,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
 
                 var response = await client.PostAsync("api/Departments/add-employee-to-department", content);
+                var redirect = CheckAuth(response);
+                if (redirect != null) return redirect;
                 var message = await response.Content.ReadAsStringAsync();
 
                 if (response.IsSuccessStatusCode)
@@ -398,7 +415,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             try
             {
                 var response = await client.PostAsync($"api/Employees/disable-employee/{id}", null);
-
+                var redirect = CheckAuth(response);
+                if (redirect != null) return redirect;
                 var message = await response.Content.ReadAsStringAsync();
 
                 if (response.IsSuccessStatusCode)
@@ -439,6 +457,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
                 // Gọi API PUT
                 var response = await client.PutAsync("api/departments/transfer-employee-to-department", content);
+                var redirect = CheckAuth(response);
+                if (redirect != null) return redirect;
                 var message = await response.Content.ReadAsStringAsync();
                 if (response.IsSuccessStatusCode)
                 {

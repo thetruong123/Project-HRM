@@ -4,6 +4,7 @@
 @{
     ViewData["Title"] = "Chi tiết ticket";
     Layout = "_Layout_Employee";
+    var token = Context.Session.GetString("JwtToken") ?? "";
 }
 
 <style>
@@ -271,6 +272,13 @@
 </div>
 
 <script>
+    // ================= CONFIG =================
+    const jwtToken = '@token';
+    const currentEmpId = '@Html.Raw(User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value)';
+
+    // ================= HELPERS =================
+
+    // 1. Hàm xem ảnh preview
     function openImagePreview(url) {
         const img = document.getElementById("previewImage");
         img.src = url;
@@ -278,7 +286,7 @@
         modal.show();
     }
 
-    // Helper function để lấy class CSS cho badge (đồng bộ với server-side)
+    // 2. Hàm lấy class CSS cho badge
     function getStatusClass(status) {
         switch (status) {
             case "Pending": return "badge-soft-secondary";
@@ -290,40 +298,66 @@
         }
     }
 
+    // 3. Hàm xử lý lỗi Auth (401/403) tập trung
+    function handleAuthError(response) {
+        if (response.status === 401) {
+            alert("⚠️ Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+            window.location.href = '/Auth/Login';
+            return true;
+        }
+        if (response.status === 403) {
+            alert("⛔ Bạn không có quyền thực hiện thao tác này.");
+            return true;
+        }
+        return false;
+    }
+
+    // ================= MAIN FUNCTION =================
     async function updateTicketStatus(ticketId) {
         const status = document.getElementById("statusSelect").value;
         const note = document.getElementById("noteInput").value;
-        // Sử dụng Html.Raw để tránh encode ký tự đặc biệt nếu có, và thêm quotes cho string JS
-        const changedBy = "@Html.Raw(User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value)";
 
-        const url = `https://localhost:7193/api/HelpDesk/update-status/${ticketId}?status=${encodeURIComponent(status)}&note=${encodeURIComponent(note)}&changedBy=${changedBy}`;
+        // URL API
+        const url = `https://localhost:7193/api/HelpDesk/update-status/${ticketId}?status=${encodeURIComponent(status)}&note=${encodeURIComponent(note)}&changedBy=${currentEmpId}`;
 
-        // Hiển thị loading (Optional UX improvement)
+        // UX: Hiển thị trạng thái Loading
         const saveBtn = document.querySelector('#updateStatusModal .btn-primary');
         const originalText = saveBtn.innerHTML;
         saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Đang lưu...';
         saveBtn.disabled = true;
 
         try {
-            const response = await fetch(url, { method: "PUT" });
+            // [SỬA]: Thêm headers chứa Token
+            const response = await fetch(url, {
+                method: "PUT",
+                headers: {
+                    "Authorization": "Bearer " + jwtToken
+                }
+            });
+
+            // [SỬA]: Kiểm tra lỗi Auth trước khi xử lý tiếp
+            if (handleAuthError(response)) return;
 
             if (response.ok) {
                 const msg = await response.text();
 
-                // Cập nhật giao diện ngay lập tức mà không cần reload trang
+                // Cập nhật giao diện ngay lập tức
                 const badge = document.getElementById("ticketStatusBadge");
-                badge.innerText = status;
-                // Reset class cũ và add class mới
-                badge.className = `badge px-3 py-2 fs-6 rounded-pill ${getStatusClass(status)}`;
+                if(badge) {
+                    badge.innerText = status;
+                    badge.className = `badge px-3 py-2 fs-6 rounded-pill ${getStatusClass(status)}`;
+                }
 
-                // Hiển thị thông báo Toast hoặc Alert đẹp hơn (ở đây dùng alert đơn giản)
                 alert("Thành công: " + msg);
 
-                // Đóng modal
-                bootstrap.Modal.getInstance(document.getElementById("updateStatusModal")).hide();
+                // Đóng modal và reset form
+                const modalEl = document.getElementById("updateStatusModal");
+                const modalInstance = bootstrap.Modal.getInstance(modalEl);
+                if (modalInstance) modalInstance.hide();
 
-                // Reset form note
                 document.getElementById("noteInput").value = "";
+
+                // Reload trang để cập nhật log/lịch sử đầy đủ
                 location.reload();
             } else {
                 const text = await response.text();

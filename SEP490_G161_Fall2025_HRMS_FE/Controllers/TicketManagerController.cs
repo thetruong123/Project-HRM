@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS_FE.Dtos;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -16,7 +17,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         }
         private HttpClient GetAuthorizedClient()
         {
-            var client = _httpClientFactory.CreateClient();
+            var client = _httpClientFactory.CreateClient("AuthorizedClient");
             client.BaseAddress = new Uri("https://localhost:7193/");
 
             var token = HttpContext.Session.GetString("JwtToken");
@@ -82,17 +83,34 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             // 4. Load danh sách ticket như cũ
             var response = await client.GetAsync("api/HelpDesk/progress/all");
             var json = await response.Content.ReadAsStringAsync();
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                HttpContext.Items["API_AUTH_ERROR"] = "UNAUTHORIZED";
+                return new EmptyResult();
+            }
 
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            var dataElement = root.GetProperty("data");
+            if (response.StatusCode == HttpStatusCode.Forbidden)
+            {
+                HttpContext.Items["API_AUTH_ERROR"] = "FORBIDDEN";
+                return new EmptyResult();
+            }
+            if (!response.IsSuccessStatusCode)
+            {
+                ViewBag.Error = "API lỗi: " + json;
+                return View(new List<HelpDeskTicketProgessDto>());
+            }
 
+            // Parse trực tiếp LIST
             var list = JsonSerializer.Deserialize<List<HelpDeskTicketProgessDto>>(
-                dataElement.GetRawText(),
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                json,
+                new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                }
             );
 
             return View(list ?? new List<HelpDeskTicketProgessDto>());
+
         }
 
         [HttpGet]
@@ -110,6 +128,17 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             // Gọi API
             var response = await client.GetAsync($"api/HelpDesk/my-process-ticket/{empId}");
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                HttpContext.Items["API_AUTH_ERROR"] = "UNAUTHORIZED";
+                return new EmptyResult();
+            }
+
+            if (response.StatusCode == HttpStatusCode.Forbidden)
+            {
+                HttpContext.Items["API_AUTH_ERROR"] = "FORBIDDEN";
+                return new EmptyResult();
+            }
             if (!response.IsSuccessStatusCode)
             {
                 ViewBag.Error = $"API trả về lỗi: {response.StatusCode}";
@@ -138,6 +167,17 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             var client = GetAuthorizedClient();
 
             var response = await client.GetAsync($"api/HelpDesk/detail/{ticketId}");
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                HttpContext.Items["API_AUTH_ERROR"] = "UNAUTHORIZED";
+                return new EmptyResult();
+            }
+
+            if (response.StatusCode == HttpStatusCode.Forbidden)
+            {
+                HttpContext.Items["API_AUTH_ERROR"] = "FORBIDDEN";
+                return new EmptyResult();
+            }
             if (!response.IsSuccessStatusCode)
             {
                 ViewBag.Error = $"API trả về lỗi: {response.StatusCode}";

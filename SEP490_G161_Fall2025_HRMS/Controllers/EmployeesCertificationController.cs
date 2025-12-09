@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
@@ -37,6 +38,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         // ------------------- Thêm chứng chỉ -------------------
         [HttpPost("add")]
         [Consumes("multipart/form-data")]
+        [Authorize(Policy = ("Per-EmployeesCertification-Manage"))]
         public async Task<IActionResult> AddCertification([FromForm] AddCertificationRequest request)
         {
             if (request.File == null || request.File.Length == 0)
@@ -59,6 +61,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         [HttpPut("update/{id:int}")]
         [Consumes("multipart/form-data")]
+        [Authorize(Policy = ("Per-EmployeesCertification-Manage"))]
         public async Task<IActionResult> UpdateCertification(int id, [FromForm] UpdateCertificationRequest request)
         {
             var cert = new EmployeeCertification
@@ -79,6 +82,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         // ------------------- Xoá chứng chỉ -------------------
         [HttpDelete("delete/{id:int}")]
+        [Authorize(Policy = ("Per-EmployeesCertification-Manage"))]
         public async Task<IActionResult> DeleteCertification(int id)
         {
             var result = await _certRepo.DeleteAsync(id);

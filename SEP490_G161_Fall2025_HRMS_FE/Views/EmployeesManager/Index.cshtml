@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Quản lý nhân viên";
     Layout = "_Layout_Admin";
+    var token = Context.Session.GetString("JwtToken") ?? "";
 }
 
 <style>
@@ -499,7 +500,27 @@
 </div>
 @section Scripts {
     <script>
-                function filterTable() {
+        // Lấy token từ Razor (Server-side)
+        // Đảm bảo biến 'token' đã được khai báo ở đầu file .cshtml (VD: var token = Context.Session.GetString("JwtToken");)
+        const jwtToken = '@token';
+
+        // Hàm kiểm tra lỗi xác thực chung
+        async function handleApiResponse(res) {
+            if (res.status === 403) {
+                alert("⛔ Bạn không có quyền thực hiện thao tác này (Access Denied).");
+                window.location.href = '/Auth/AccessDenied';
+                return false;
+            }
+            if (res.status === 401) {
+                alert("⚠️ Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+                window.location.href = '/Auth/Login';
+                return false;
+            }
+            return true;
+        }
+
+        // --- 1. FILTER TABLE ---
+        function filterTable() {
             const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
             const selectedDept = document.getElementById("deptFilter").value.trim().toLowerCase();
 
@@ -526,7 +547,7 @@
         const uploadModal = new bootstrap.Modal(document.getElementById("uploadResumeModal"));
         const reviewModal = new bootstrap.Modal(document.getElementById("reviewEmpRawModal"));
 
-        let currentEmpRawId = null; // Lưu ID của EmployeeRaw đang xử lý
+        let currentEmpRawId = null;
 
         document.getElementById("btnAddByAI").addEventListener("click", () => {
             document.getElementById("aiResponse").innerText = "";
@@ -557,20 +578,21 @@
             try {
                 const res = await fetch("https://localhost:7193/api/EmployeeOnboarding/add-from-resume", {
                     method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${jwtToken}`
+                        // KHÔNG set Content-Type khi dùng FormData
+                    },
                     body: formData
                 });
 
+                if (!await handleApiResponse(res)) return;
+
                 if (res.ok) {
                     const empRawData = await res.json();
-
-                    // Lưu ID và load dữ liệu vào modal review
                     currentEmpRawId = empRawData.id;
                     loadEmpRawToReviewModal(empRawData);
-
-                    // Đóng modal AI, mở modal review
                     uploadModal.hide();
                     reviewModal.show();
-
                 } else {
                     const err = await res.text();
                     responseDiv.className = "text-center mt-3 text-danger fw-bold";
@@ -589,27 +611,22 @@
         // --- 3. LOAD DỮ LIỆU VÀO REVIEW MODAL ---
         function loadEmpRawToReviewModal(data) {
             document.getElementById("reviewEmpId").value = data.id || "";
-
-            // Thông tin cơ bản
             document.getElementById("reviewFirstName").value = data.firstName || "";
             document.getElementById("reviewLastName").value = data.lastName || "";
-            document.getElementById("reviewDob").value = data.dob || ""; // Format yyyy-MM-dd
+            document.getElementById("reviewDob").value = data.dob || "";
             document.getElementById("reviewGender").value = data.gender || "Male";
             document.getElementById("reviewDeptId").value = data.deptId || "";
 
-            // Liên hệ & Quê quán
             document.getElementById("reviewPhoneNumber").value = data.phoneNumber || "";
             document.getElementById("reviewEmail").value = data.email || "";
-            document.getElementById("reviewAddress").value = data.address || ""; // Nơi ở hiện tại
-            document.getElementById("reviewPermanentAddress").value = data.permanentAddress || ""; // Hộ khẩu
-            document.getElementById("reviewNativePlace").value = data.nativePlace || ""; // Nguyên quán
+            document.getElementById("reviewAddress").value = data.address || "";
+            document.getElementById("reviewPermanentAddress").value = data.permanentAddress || "";
+            document.getElementById("reviewNativePlace").value = data.nativePlace || "";
 
-            // CCCD
             document.getElementById("reviewCitizenId").value = data.citizenIdNumber || "";
             document.getElementById("reviewCitizenIdIssueDate").value = data.citizenIdIssueDate || "";
             document.getElementById("reviewCitizenIdIssuePlace").value = data.citizenIdIssuePlace || "";
 
-            // Trình độ & Khác
             document.getElementById("reviewEthnicity").value = data.ethnicity || "";
             document.getElementById("reviewReligion").value = data.religion || "";
             document.getElementById("reviewHealthStatus").value = data.healthStatus || "";
@@ -617,13 +634,12 @@
             document.getElementById("reviewMajor").value = data.major || "";
             document.getElementById("reviewTrainingType").value = data.trainingType || "";
 
-            // Reset response div
             const respDiv = document.getElementById("reviewResponse");
             respDiv.classList.add("d-none");
             respDiv.innerText = "";
         }
 
-        // --- 4. VALIDATE PHONE NUMBER (CHỈ CHO NHẬP SỐ) ---
+        // --- 4. VALIDATE PHONE NUMBER ---
         document.getElementById("reviewPhoneNumber").addEventListener("input", function(e) {
             this.value = this.value.replace(/[^0-9]/g, '');
         });
@@ -631,8 +647,6 @@
         // --- 5. XỬ LÝ APPROVE ---
         document.getElementById("btnApproveEmpRaw").addEventListener("click", async () => {
             const form = document.getElementById("formReviewEmpRaw");
-
-            // Validate form
             if (!form.checkValidity()) {
                 form.reportValidity();
                 return;
@@ -644,7 +658,6 @@
             btn.disabled = true;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
 
-            // Lấy dữ liệu từ form (Bao gồm cả các trường mới)
             const empRawData = {
                 id: parseInt(document.getElementById("reviewEmpId").value),
                 firstName: document.getElementById("reviewFirstName").value,
@@ -652,20 +665,14 @@
                 dob: document.getElementById("reviewDob").value,
                 gender: document.getElementById("reviewGender").value,
                 deptId: parseInt(document.getElementById("reviewDeptId").value),
-
-                // Liên hệ
                 phoneNumber: document.getElementById("reviewPhoneNumber").value,
                 email: document.getElementById("reviewEmail").value,
                 address: document.getElementById("reviewAddress").value,
                 permanentAddress: document.getElementById("reviewPermanentAddress").value,
                 nativePlace: document.getElementById("reviewNativePlace").value,
-
-                // CCCD
                 citizenIdNumber: document.getElementById("reviewCitizenId").value,
                 citizenIdIssueDate: document.getElementById("reviewCitizenIdIssueDate").value,
                 citizenIdIssuePlace: document.getElementById("reviewCitizenIdIssuePlace").value,
-
-                // Khác
                 ethnicity: document.getElementById("reviewEthnicity").value,
                 religion: document.getElementById("reviewReligion").value,
                 healthStatus: document.getElementById("reviewHealthStatus").value,
@@ -675,30 +682,34 @@
             };
 
             try {
-                // Bước 1: Update EmpRaw (Lưu các chỉnh sửa của người dùng vào bảng tạm)
+                // Update EmpRaw
                 const updateRes = await fetch("https://localhost:7193/api/EmployeeOnboarding/update-emp-raw", {
                     method: "PUT",
-                    headers: { "Content-Type": "application/json" },
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${jwtToken}`
+                    },
                     body: JSON.stringify(empRawData)
                 });
 
-                if (!updateRes.ok) {
-                    throw new Error("Cập nhật thông tin thất bại");
-                }
+                if (!await handleApiResponse(updateRes)) return;
+                if (!updateRes.ok) throw new Error("Cập nhật thông tin thất bại");
 
-                // Bước 2: Add vào Employee thật (Chuyển từ bảng tạm sang bảng chính)
+                // Add to Employee
                 const addRes = await fetch(`https://localhost:7193/api/EmployeeOnboarding/add-emp-from-raw?empRawId=${empRawData.id}`, {
-                    method: "POST"
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${jwtToken}`
+                    }
                 });
+
+                if (!await handleApiResponse(addRes)) return;
 
                 if (addRes.ok) {
                     respDiv.className = "alert alert-success";
                     respDiv.classList.remove("d-none");
                     respDiv.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>Phê duyệt thành công! Đang tải lại trang...';
-
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 1500);
+                    setTimeout(() => window.location.reload(), 1500);
                 } else {
                     const err = await addRes.text();
                     throw new Error(err);
@@ -725,14 +736,18 @@
 
             try {
                 const res = await fetch(`https://localhost:7193/api/EmployeeOnboarding/reject-emp-raw/${currentEmpRawId}`, {
-                    method: "DELETE"
+                    method: "DELETE",
+                    headers: {
+                        "Authorization": `Bearer ${jwtToken}`
+                    }
                 });
+
+                if (!await handleApiResponse(res)) return;
 
                 if (res.ok) {
                     respDiv.className = "alert alert-info";
                     respDiv.classList.remove("d-none");
                     respDiv.innerHTML = '<i class="bi bi-info-circle-fill me-2"></i>Đã từ chối. Đang đóng...';
-
                     setTimeout(() => {
                         reviewModal.hide();
                         currentEmpRawId = null;
@@ -749,8 +764,6 @@
             }
         }
 
-       
-
         // --- 7. XỬ LÝ ĐÓNG MODAL (AUTO REJECT) ---
         document.getElementById("btnCloseReviewModal").addEventListener("click", async () => {
             if (currentEmpRawId) {
@@ -763,16 +776,23 @@
             }
         });
 
-        // Xử lý khi tắt trang/tab (beforeunload)
-        window.addEventListener("beforeunload", async (e) => {
+        // Xử lý khi tắt trang/tab (Thay thế sendBeacon bằng fetch keepalive để gửi được Header)
+        window.addEventListener("beforeunload", (e) => {
             if (currentEmpRawId) {
-                // Gọi API reject (dùng sendBeacon để đảm bảo request được gửi)
                 const url = `https://localhost:7193/api/EmployeeOnboarding/reject-emp-raw/${currentEmpRawId}`;
-                navigator.sendBeacon(url, JSON.stringify({ method: "DELETE" }));
 
-                // Hiển thị cảnh báo
+                // Sử dụng fetch với keepalive thay vì sendBeacon để hỗ trợ Authorization Header
+                fetch(url, {
+                    method: 'DELETE',
+                    headers: {
+                        "Authorization": `Bearer ${jwtToken}`
+                    },
+                    keepalive: true
+                });
+
+                // Hiển thị cảnh báo (trình duyệt hiện đại có thể bỏ qua text này nhưng vẫn hiện popup)
                 e.preventDefault();
-                e.returnValue = "Bạn có hồ sơ chưa xử lý. Tắt trang sẽ tự động từ chối hồ sơ.";
+                e.returnValue = '';
             }
         });
 
@@ -840,12 +860,22 @@
             try {
                 const res = await fetch("https://localhost:7193/api/Face/register", {
                     method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${jwtToken}`
+                        // KHÔNG set Content-Type khi dùng FormData
+                    },
                     body: formData
                 });
 
-                const result = await res.json();
+                if (!await handleApiResponse(res)) {
+                     btn.disabled = false;
+                     btn.innerText = "Cập nhật dữ liệu";
+                     return;
+                }
 
+                const result = await res.json();
                 respDiv.classList.remove("d-none");
+
                 if (res.ok) {
                     respDiv.className = "alert alert-success mt-3 mb-0 small";
                     respDiv.innerText = result.message || "Đăng ký thành công!";
@@ -865,13 +895,11 @@
             }
         });
 
-
-        // Check session message (nếu có lưu từ trước)
+        // Check session message
         const msg = sessionStorage.getItem("FaceRegisterMessage");
         if(msg) {
-            alert(msg); // Hoặc hiển thị vào div alert nào đó
+            alert(msg);
             sessionStorage.removeItem("FaceRegisterMessage");
         }
-
     </script>
 }

@@ -26,6 +26,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 			_overtimeRecordRepository = overtimeRecordRepository;
 		}
         [HttpGet("by-dept-head")]
+        [Authorize(Policy = "Per-OvertimeRequests-ForHeadDepart")]
         public async Task<ActionResult<IEnumerable<OvertimeRequestResponseDto>>> GetByDeptHead(Guid currentEmpId)
         {
             
@@ -41,6 +42,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
         [HttpGet("by-parent-dept-head/{departId}")]
+        [Authorize(Policy = "Per-OvertimeRequests-ForParentDepart")]
         public async Task<ActionResult<IEnumerable<OvertimeRequestResponseDto>>> GetByParentDeptHead(int departId, Guid currentEmpId)
         {
            
@@ -49,6 +51,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
         [HttpGet("for-director")]
+        [Authorize(Policy = "Per-OvertimeRequests-ForDirector")]
         public async Task<ActionResult<IEnumerable<OvertimeRequestResponseDto>>> GetForDirector()
         {
             var requests = await _repository.GetRequestsForDirector();
@@ -117,8 +120,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 		/// CHỨC NĂNG A: Manager duyệt yêu cầu -> Tự động tạo Record
 		/// </summary>
 		[HttpPost("approve-overtime-request")]
-		[Authorize]
-		public async Task<IActionResult> ApproveOvertime([FromBody] OvertimeRequestApproveDto dto)
+        [Authorize(Policy = "Per-OvertimeRequests-Approve")]
+        public async Task<IActionResult> ApproveOvertime([FromBody] OvertimeRequestApproveDto dto)
 		{
 			try
 			{
@@ -180,8 +183,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 		/// Từ chối yêu cầu tăng ca
 		/// </summary>
 		[HttpPost("reject-overtime-request")]
-		[Authorize]
-		public async Task<IActionResult> RejectOvertime([FromBody] OvertimeRequestRejectDto dto)
+        [Authorize(Policy = "Per-OvertimeRequests-Reject")]
+        public async Task<IActionResult> RejectOvertime([FromBody] OvertimeRequestRejectDto dto)
 		{
 			if (string.IsNullOrWhiteSpace(dto.RejectReason))
 				return BadRequest(new { message = MessageProvider.GetContent("MSG54") });

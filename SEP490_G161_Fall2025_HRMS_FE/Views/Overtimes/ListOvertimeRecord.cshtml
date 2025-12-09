@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Quản lý tăng ca";
     Layout = "_Layout_Employee";
+    var token = Context.Session.GetString("JwtToken") ?? "";
 }
 
 <style>
@@ -219,7 +220,7 @@
         $(document).ready(function() {
             let currentRow;
             const currentEmpId = '@(User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value ?? "")';
-            const jwtToken = sessionStorage.getItem('JwtToken');
+            const jwtToken = '@token';
 
             // 🔹 Lấy danh sách phòng ban
             $.ajax({

@@ -34,6 +34,16 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             return client;
         }
+        private IActionResult? CheckAuth(HttpResponseMessage resp)
+        {
+            if (resp.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                return RedirectToAction("Login", "Auth");
+
+            if (resp.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                return RedirectToAction("AccessDenied", "Auth");
+
+            return null; // OK, không lỗi
+        }
 
         // GET: /Departments
         public async Task<IActionResult> Index()
@@ -49,9 +59,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 // 1️⃣ Lấy danh sách phòng ban
                 var deptResponse = await client.GetAsync("api/departments/list-department?choice=1");
 
-                if (deptResponse.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
-                    deptResponse.StatusCode == System.Net.HttpStatusCode.Forbidden)
-                    return RedirectToAction("AccessDenied", "Auth");
+                var redirect = CheckAuth(deptResponse);
+                if (redirect != null) return redirect;
 
                 if (deptResponse.IsSuccessStatusCode)
                 {
@@ -67,8 +76,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                         if (dept.ParentID.HasValue)
                         {
                             var parentResponse = await client.GetAsync($"api/departments/get-department/{dept.ParentID.Value}");
-                            if (parentResponse.StatusCode == System.Net.HttpStatusCode.Forbidden)
-                                dept.ParentName = "(Không có quyền xem)";
+                            redirect = CheckAuth(parentResponse);
+                            if (redirect != null) return redirect;
                             else if (parentResponse.IsSuccessStatusCode)
                             {
                                 var parentJson = await parentResponse.Content.ReadAsStringAsync();
@@ -82,6 +91,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
                 // 3️⃣ Lấy danh sách nhân viên
                 var empResponse = await client.GetAsync("api/Employees/list-employee");
+                redirect = CheckAuth(empResponse);
+                if (redirect != null) return redirect;
                 if (empResponse.StatusCode == System.Net.HttpStatusCode.Forbidden)
                     return RedirectToAction("AccessDenied", "Auth");
                 else if (empResponse.IsSuccessStatusCode)
@@ -97,6 +108,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                     if (dept.HeadEmpID.HasValue)
                     {
                         var empResponseById = await client.GetAsync($"api/employees/get-employee/{dept.HeadEmpID.Value}");
+                        redirect = CheckAuth(empResponseById);
+                        if (redirect != null) return redirect;
                         if (empResponseById.IsSuccessStatusCode)
                         {
                             var empJson = await empResponseById.Content.ReadAsStringAsync();
@@ -141,7 +154,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
                 var content = new FormUrlEncodedContent(data);
                 var response = await client.PostAsync("api/departments/add-new-department", content);
-
+                var redirect = CheckAuth(response);
+                if (redirect != null) return redirect;
                 if (response.IsSuccessStatusCode)
                     TempData["Success"] = "Thêm phòng ban thành công!";
                 else
@@ -168,6 +182,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                     $"api/Departments/disable-department/{id}",
                     null // PUT không cần body
                 );
+                var redirect = CheckAuth(response);
+                if (redirect != null) return redirect;
 
                 if (response.IsSuccessStatusCode)
                     TempData["Success"] = "Xóa phòng ban thành công!";
@@ -203,6 +219,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
                 var content = new FormUrlEncodedContent(data);
                 var response = await client.PutAsync($"api/Departments/update-department/{deptId}", content);
+                var redirect = CheckAuth(response);
+                if (redirect != null) return redirect;
 
                 TempData[response.IsSuccessStatusCode ? "Success" : "Error"] =
                     response.IsSuccessStatusCode ? "Cập nhật phòng ban thành công!" : "Cập nhật thất bại. Vui lòng kiểm tra lại.";
@@ -262,6 +280,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 if (department.HeadEmpID.HasValue)
                 {
                     var headResp = await client.GetAsync($"api/employees/get-employee/{department.HeadEmpID.Value}");
+                    var redirect = CheckAuth(deptResponse);
+                    if (redirect != null) return redirect;
                     if (headResp.IsSuccessStatusCode)
                     {
                         var headJson = await headResp.Content.ReadAsStringAsync();
@@ -305,7 +325,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
                 // Gọi API PUT: api/Department/{id}/appoint-head
                 var response = await client.PutAsync($"api/Department/{deptId}/appoint-head", jsonContent);
-
+                var redirect = CheckAuth(response);
+                if (redirect != null) return redirect;
                 if (response.IsSuccessStatusCode)
                 {
                     TempData["Success"] = "Bổ nhiệm trưởng phòng thành công!";
@@ -357,7 +378,9 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 // 3. Lấy thông tin cá nhân của người đang đăng nhập (để tìm DeptId)
                 // Giả sử bạn có API lấy chi tiết 1 nhân viên: api/employees/get-employee/{id}
                 var meResponse = await client.GetAsync($"api/employees/get-employee/{currentEmpIdStr}");
-
+                var redirect = CheckAuth(meResponse);
+                if (redirect != null) return redirect;
+                
                 if (!meResponse.IsSuccessStatusCode)
                 {
                     TempData["Error"] = "Không thể lấy thông tin cá nhân.";
@@ -376,6 +399,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
                 // 4. Lấy thông tin chi tiết Phòng ban (để hiển thị Tên phòng lên tiêu đề)
                 var deptResponse = await client.GetAsync($"api/departments/get-department/{me.DeptId}");
+                redirect = CheckAuth(deptResponse);
+                if (redirect != null) return redirect;
                 if (deptResponse.IsSuccessStatusCode)
                 {
                     var deptJson = await deptResponse.Content.ReadAsStringAsync();
@@ -385,7 +410,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 // 5. GỌI API CỦA BẠN: Lấy danh sách nhân viên theo DeptId
                 // Route này khớp với [HttpGet("get-employee-by-dep/{id}")]
                 var teamResponse = await client.GetAsync($"api/employees/get-employee-by-dep/{me.DeptId}");
-
+                redirect = CheckAuth(teamResponse);
+                if (redirect != null) return redirect;
                 if (teamResponse.IsSuccessStatusCode)
                 {
                     var teamJson = await teamResponse.Content.ReadAsStringAsync();

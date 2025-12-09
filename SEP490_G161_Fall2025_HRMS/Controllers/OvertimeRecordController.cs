@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 
@@ -51,6 +52,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             return Ok(records);
         }
         [HttpPut("update-rate-amount")]
+        [Authorize(Policy = "Per-OvertimeRecord-Update")]
         public async Task<IActionResult> UpdateRateAndAmount([FromBody] UpdateOvertimeRecordDto dto)
         {
             try

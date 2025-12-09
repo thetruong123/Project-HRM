@@ -13,7 +13,16 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         {
             _httpClientFactory = httpClientFactory;
         }
+        private IActionResult? CheckAuth(HttpResponseMessage resp)
+        {
+            if (resp.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                return RedirectToAction("Login", "Auth");
 
+            if (resp.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                return RedirectToAction("AccessDenied", "Auth");
+
+            return null; // OK, không lỗi
+        }
         // Tạo client có token
         private HttpClient GetAuthorizedClient()
         {
@@ -39,6 +48,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             var client = GetAuthorizedClient();
 
             var res = await client.GetAsync("api/groups/get-all-groups");
+
 
             if (!res.IsSuccessStatusCode)
             {

@@ -6,7 +6,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-   
+   [Authorize(Policy = ("Per-AdminDashboard-View"))] 
     public class AdminDashboardController : ControllerBase
     {
         private readonly IAdminDashboardRepository _dashboardRepo;
@@ -18,6 +18,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         // 🔹 1️⃣ Thống kê tổng hợp
         [HttpGet("stats")]
+        
         public async Task<IActionResult> GetStats()
         {
             var totalEmployees = await _dashboardRepo.GetTotalEmployeesAsync();
@@ -38,6 +39,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         // 🔹 2️⃣ Top 5 nhân viên nghỉ phép nhiều nhất
         [HttpGet("top-leaves")]
+  
         public async Task<IActionResult> GetTopLeaves()
         {
             var data = await _dashboardRepo.GetTopLeaveAsync();
@@ -46,6 +48,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         // 🔹 3️⃣ Cơ cấu nhân sự theo phòng ban
         [HttpGet("departments")]
+     
         public async Task<IActionResult> GetDepartments()
         {
             var data = await _dashboardRepo.GetDepartmentStructureAsync();
@@ -54,6 +57,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         // 🔹 4️⃣ Dữ liệu lương theo tháng
         [HttpGet("payroll")]
+  
         public async Task<IActionResult> GetPayroll()
         {
             var data = await _dashboardRepo.GetPayrollDataAsync();

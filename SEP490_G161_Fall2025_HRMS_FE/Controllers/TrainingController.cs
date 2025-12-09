@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using SEP490_G161_Fall2025_HRMS_FE.Dtos;
 using SEP490_G161_Fall2025_HRMS_FE.Models;
-using SEP490_G161_Fall2025_HRMS_FE.Dtos;// Namespace chứa các Model/DTO
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 
@@ -15,11 +16,10 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             _httpClientFactory = httpClientFactory;
         }
 
-       
         private HttpClient GetAuthorizedClient()
         {
             var client = _httpClientFactory.CreateClient();
-            client.BaseAddress = new Uri("https://localhost:7193/"); // Đổi port nếu cần
+            client.BaseAddress = new Uri("https://localhost:7193/");
 
             var token = HttpContext.Session.GetString("JwtToken");
             if (!string.IsNullOrEmpty(token))
@@ -28,62 +28,102 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                     new AuthenticationHeaderValue("Bearer", token);
             }
 
-            client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            client.DefaultRequestHeaders.Accept.Add(
+                new MediaTypeWithQualityHeaderValue("application/json"));
+
             return client;
         }
 
-        // 1. Danh sách Training (Index)
+        private IActionResult? CheckAuth(HttpResponseMessage resp)
+        {
+            if (resp.StatusCode == HttpStatusCode.Unauthorized)
+                return RedirectToAction("Login", "Auth");
+
+            if (resp.StatusCode == HttpStatusCode.Forbidden)
+                return RedirectToAction("AccessDenied", "Auth");
+
+            return null;
+        }
+
+        // ================================
+        // 1. Danh sách Training
+        // ================================
         public async Task<IActionResult> Index(string keyword = "", string status = "")
         {
             var client = GetAuthorizedClient();
             var response = await client.GetAsync($"api/Trainings?keyword={keyword}&status={status}");
 
-            if (response.IsSuccessStatusCode)
-            {
-                var json = await response.Content.ReadAsStringAsync();
-                var trainings = JsonSerializer.Deserialize<List<Training>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            var auth = CheckAuth(response);
+            if (auth != null) return auth;
 
-                ViewBag.Keyword = keyword;
-                ViewBag.Status = status;
-                return View(trainings);
+            if (!response.IsSuccessStatusCode)
+            {
+                TempData["Error"] = "Không thể tải dữ liệu.";
+                return View(new List<Training>());
             }
 
-            TempData["Error"] = "Không thể tải dữ liệu.";
-            return View(new List<Training>());
+            var json = await response.Content.ReadAsStringAsync();
+            var trainings = JsonSerializer.Deserialize<List<Training>>(json,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+            ViewBag.Keyword = keyword;
+            ViewBag.Status = status;
+
+            return View(trainings ?? new List<Training>());
         }
 
-        // 2. Chi tiết Training + Quản lý học viên (Quan trọng nhất)
+        // ================================
+        // 2. Chi tiết Training + học viên
+        // ================================
         public async Task<IActionResult> Details(int id)
         {
             var client = GetAuthorizedClient();
+            var opts = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
 
-            // Gọi song song 2 API: Lấy chi tiết Training & Lấy list nhân viên (để chọn thêm vào lớp)
+            // Gọi song song API
             var taskTraining = client.GetAsync($"api/Trainings/{id}");
             var taskParticipants = client.GetAsync($"api/Trainings/{id}/participants");
-            // Giả sử có API lấy tất cả nhân viên để hiện dropdown chọn
             var taskAllEmps = client.GetAsync("api/Employees/list-employee");
 
             await Task.WhenAll(taskTraining, taskParticipants, taskAllEmps);
 
-            if (!taskTraining.Result.IsSuccessStatusCode) return RedirectToAction("Index");
+            // CheckAuth cho từng API
+            var auth1 = CheckAuth(taskTraining.Result);
+            if (auth1 != null) return auth1;
 
-            var jsonOpts = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            var auth2 = CheckAuth(taskParticipants.Result);
+            if (auth2 != null) return auth2;
 
-            var training = JsonSerializer.Deserialize<Training>(await taskTraining.Result.Content.ReadAsStringAsync(), jsonOpts);
-            var participants = JsonSerializer.Deserialize<List<TrainingParticipant>>(await taskParticipants.Result.Content.ReadAsStringAsync(), jsonOpts);
+            var auth3 = CheckAuth(taskAllEmps.Result);
+            if (auth3 != null) return auth3;
 
-            // Lấy list nhân viên để đổ vào dropdown (Nếu API chưa có thì dùng list rỗng để tránh lỗi)
-            var allEmps = taskAllEmps.Result.IsSuccessStatusCode
-                ? JsonSerializer.Deserialize<List<EmployeeDetailsDto>>(await taskAllEmps.Result.Content.ReadAsStringAsync(), jsonOpts)
+            // Nếu Training không tồn tại
+            if (!taskTraining.Result.IsSuccessStatusCode)
+                return RedirectToAction("Index");
+
+            // Deserialize
+            var training = JsonSerializer.Deserialize<Training>(
+                await taskTraining.Result.Content.ReadAsStringAsync(), opts);
+
+            var participants = taskParticipants.Result.IsSuccessStatusCode
+                ? JsonSerializer.Deserialize<List<TrainingParticipant>>(
+                    await taskParticipants.Result.Content.ReadAsStringAsync(), opts)
+                : new List<TrainingParticipant>();
+
+            var allEmployees = taskAllEmps.Result.IsSuccessStatusCode
+                ? JsonSerializer.Deserialize<List<EmployeeDetailsDto>>(
+                    await taskAllEmps.Result.Content.ReadAsStringAsync(), opts)
                 : new List<EmployeeDetailsDto>();
 
-            ViewBag.AllEmployees = allEmps;
             ViewBag.Participants = participants;
+            ViewBag.AllEmployees = allEmployees;
 
             return View(training);
         }
 
-        // 3. Tạo mới (GET/POST)
+        // ================================
+        // 3. Tạo mới Training
+        // ================================
         public IActionResult Create() => View();
 
         [HttpPost]
@@ -92,41 +132,41 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             var client = GetAuthorizedClient();
             var response = await client.PostAsJsonAsync("api/Trainings", model);
 
-            if (response.IsSuccessStatusCode) return RedirectToAction("Index");
+            var auth = CheckAuth(response);
+            if (auth != null) return auth;
 
-            var error = await response.Content.ReadAsStringAsync(); // Đọc lỗi từ API trả về
+            if (response.IsSuccessStatusCode)
+                return RedirectToAction("Index");
+
+            var error = await response.Content.ReadAsStringAsync();
             ModelState.AddModelError("", error);
             return View(model);
         }
 
-        // GET: /Training/MyTrainings
+        // ================================
+        // 4. Training của nhân viên
+        // ================================
         public async Task<IActionResult> MyTrainings()
         {
-            // 1. Lấy EmpId từ User đang đăng nhập ở Frontend (Cookie)
             var empId = User.FindFirst("EmpId")?.Value;
-
             if (string.IsNullOrEmpty(empId))
-            {
-                // Nếu không tìm thấy EmpId (ví dụ: Admin đăng nhập nhưng không phải nhân viên)
                 return RedirectToAction("Login", "Auth");
-            }
 
             var client = GetAuthorizedClient();
-
-            // 2. Truyền empId sang API qua Query String (?empId=...)
             var response = await client.GetAsync($"api/Trainings/mine?empId={empId}");
 
-            if (response.IsSuccessStatusCode)
-            {
-                var json = await response.Content.ReadAsStringAsync();
-                var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-                var myTrainings = JsonSerializer.Deserialize<List<TrainingParticipant>>(json, options);
-                return View(myTrainings);
-            }
+            var auth = CheckAuth(response);
+            if (auth != null) return auth;
 
-            return View(new List<TrainingParticipant>());
+            if (!response.IsSuccessStatusCode)
+                return View(new List<TrainingParticipant>());
+
+            var json = await response.Content.ReadAsStringAsync();
+            var list = JsonSerializer.Deserialize<List<TrainingParticipant>>(json,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+            return View(list ?? new List<TrainingParticipant>());
         }
-
 
     }
 }
