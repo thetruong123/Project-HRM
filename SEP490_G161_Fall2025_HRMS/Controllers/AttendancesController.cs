@@ -17,7 +17,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         {
             _repo = repo;
         }
-        [Authorize]
+        [Authorize(Policy = "Per-Attendances-Checker")]
         [HttpPost("save-attendance")]
         public async Task<IActionResult> SaveAttendance([FromBody] SaveAttendanceDto dto)
         {
@@ -62,7 +62,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
-        [Authorize]
+        [Authorize(Policy = "Per-Attendances-View")]
         [HttpGet("monthly-summary")]
         public async Task<IActionResult> GetMonthlySummary([FromQuery] int month, [FromQuery] int year)
         {
@@ -77,7 +77,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
-        [Authorize]
+        [Authorize(Policy = "Per-Attendances-Checker")]
         [HttpGet("daily-attendances")]
         public async Task<IActionResult> GetDailyAttendances([FromQuery] int day, [FromQuery] int month, [FromQuery] int year)
         {
@@ -97,7 +97,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _repo.GetDailyAttendancesByDepartment(empId, selectedDate);
             return Ok(result);
         }
-        [Authorize]
+        [Authorize(Policy = "Per-Attendances-Checker")]
         [HttpGet("get-attendances-by-empId")]
         public async Task<IActionResult> GetAttendancesByEmpId([FromQuery] int month, [FromQuery] int year)
         {

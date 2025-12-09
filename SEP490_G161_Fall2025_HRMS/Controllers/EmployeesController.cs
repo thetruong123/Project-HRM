@@ -18,7 +18,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             _service = service;
         }
         [HttpGet("get-employee/{id}")]
-        //[Authorize(Policy = ("Perm-Employee-View"))]
+        [Authorize(Policy = ("Per-Employees-View"))]
         public async Task<IActionResult> GetEmployeeById(Guid id)
         {
             try
@@ -54,6 +54,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
 
+        [Authorize(Policy = ("Per-Employees-View"))]
         [HttpGet("get-employee-by-dep/{id}")]
         public async Task<IActionResult> GetEmployeesByDepId(int id)
         {
@@ -70,7 +71,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
 
         [HttpGet("list-employee")]
-        //[Authorize(Policy = ("Perm-Employee-View"))]
+        [Authorize(Policy = ("Per-Employees-View"))]
+
         public async Task<IActionResult> GetAllEmployees()
         {
             var employees = await _service.GetAllEmployees();
@@ -78,6 +80,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
 
+        [Authorize(Policy = ("Per-Employees-View"))]
         [HttpGet("dept-heads")]
         public async Task<IActionResult> GetAllDeptHeads()
         {
@@ -93,6 +96,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
         // GET: api/Employees/dept-heads/{deptId}
+        [Authorize(Policy = ("Per-Employees-View"))]
         [HttpGet("dept-heads/by-dept/{deptId}")]
         public async Task<IActionResult> GetDeptHeadsByDeptId(int deptId)
         {
@@ -107,15 +111,16 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
 
+        [Authorize(Policy = ("Per-Employees-View"))]
         [HttpGet("inactive-employee")]
-        //[Authorize(Policy = ("Perm-Employee-View"))]
         public async Task<IActionResult> GetInactiveEmployees()
         {
             var employees = await _service.GetInacitveEmployees();
             return Ok(employees);
         }
         [HttpPost("add-new-employee")]
-        //[Authorize(Policy = ("Perm-Employee-Create"))]
+        [Authorize(Policy = ("Per-Employees-Create"))]
+
         public async Task<IActionResult> AddNewEmployee(EmployeeCreateDto emp)
         {
             if (!ModelState.IsValid)
@@ -158,8 +163,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
             }
         }
+        [Authorize(Policy = ("Per-Employees-Update"))]
         [HttpPut("update-employee/{id}")]
-        [Authorize]
         public async Task<IActionResult> UpdateEmployee(Guid id, EmployeeUpdateDto emp)
         {
             if (!ModelState.IsValid)
@@ -200,8 +205,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
+        [Authorize(Policy = ("Per-Employees-Delete"))]
         [HttpPost("disable-employee/{id}")]
-        [Authorize]
         public async Task<IActionResult> DisableEmployee(Guid id)
         {
             try
@@ -214,8 +219,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
+        [Authorize(Policy = ("Per-Employees-Update"))]
         [HttpPost("enable-employee/{id}")]
-        [Authorize]
         public async Task<IActionResult> EnableEmployee(Guid id)
         {
             try
@@ -228,8 +233,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
+        [Authorize(Policy = ("Per-Employees-Delete"))]
         [HttpDelete("force-delete-employee/{id}")]
-        [Authorize]
         public async Task<IActionResult> DeleteEmployee(Guid id)
         {
             try
