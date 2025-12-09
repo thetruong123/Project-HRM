@@ -2,7 +2,22 @@
 
 @{
     ViewData["Title"] = " Duyệt Tăng Ca Với Cấp Quản Lí";
+
     Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+
+    var roles = User.Claims
+           .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
+           .Select(c => c.Value)
+           .Distinct();
+    if (roles.Contains("Admin"))
+    {
+        Layout = "_Layout_Admin";
+    }
+    else
+    {
+        Layout = "_Layout_Employee";
+    }
+
     var employees = ViewBag.Employees as List<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDto> ?? new List<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDto>();
 }
 
@@ -31,7 +46,7 @@
             <i class="bi bi-plus-lg"></i> Tạo công thủ công
         </button>
         <div class="mb-3">
-            <a href="@Url.Action("OvertimesRecord", "Overtimes")" class="btn btn-primary">
+            <a href="@Url.Action("OvertimeRecord", "Overtimes")" class="btn btn-primary">
                 <i class="bi bi-list-ul"></i> Danh sách bản ghi tăng ca
             </a>
         </div>

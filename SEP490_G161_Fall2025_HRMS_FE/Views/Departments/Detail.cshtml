@@ -285,7 +285,25 @@
                             <i class="bi bi-person-x fs-1"></i>
                         </div>
                         <h5 class="text-muted">Chưa bổ nhiệm trưởng phòng</h5>
-                        <button class="btn btn-sm btn-outline-primary mt-3">Bổ nhiệm ngay</button>
+
+                        @if (regularEmployees.Any())
+                        {
+                            <button type="button"
+                                    class="btn btn-sm btn-primary mt-3 shadow-sm"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#appointModal">
+                                <i class="bi bi-award me-1"></i> Bổ nhiệm ngay
+                            </button>
+                        }
+                        else
+                        {
+                            <div class="alert alert-warning mt-3 small">
+                                Cần thêm nhân viên vào phòng ban trước khi bổ nhiệm.
+                            </div>
+                            <button class="btn btn-sm btn-outline-primary mt-2" onclick="document.getElementById('addEmpBtn').click()">
+                                <i class="bi bi-plus-lg"></i> Thêm nhân viên
+                            </button>
+                        }
                     </div>
                 }
             </div>
@@ -401,6 +419,57 @@
                     </table>
                 </div>
             }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="appointModal" tabindex="-1" aria-labelledby="appointModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <form asp-action="AppointHead" asp-controller="Departments" method="post">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title fw-bold" id="appointModalLabel">
+                        <i class="bi bi-award-fill me-2"></i>Bổ nhiệm trưởng phòng
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body p-4">
+                    <input type="hidden" name="deptId" value="@Model.DeptID" />
+
+                    <div class="text-center mb-4">
+                        <div class="avatar-md bg-light text-primary d-inline-flex align-items-center justify-content-center rounded-circle mb-2">
+                            <i class="bi bi-person-check fs-2"></i>
+                        </div>
+                        <p class="text-muted small">Chọn một nhân viên từ danh sách dưới đây để thăng chức làm Trưởng phòng.</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label fw-bold text-secondary small text-uppercase">Ứng viên sáng giá</label>
+                        <select name="newHeadId" class="form-select form-select-lg" required>
+                            <option value="" disabled selected>-- Chọn nhân viên --</option>
+                            @foreach (var emp in regularEmployees)
+                            {
+                                <option value="@emp.EmpId">
+                                    @emp.FullName - @emp.EmpNo 
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="alert alert-info mt-3 d-flex align-items-start small">
+                        <i class="bi bi-info-circle-fill me-2 mt-1"></i>
+                        <div>
+                            <strong>Lưu ý:</strong> Nhân viên được chọn sẽ thay đổi chức vụ thành "Manager" và quản lý các thành viên còn lại trong phòng.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy bỏ</button>
+                    <button type="submit" class="btn btn-primary px-4">Xác nhận bổ nhiệm</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

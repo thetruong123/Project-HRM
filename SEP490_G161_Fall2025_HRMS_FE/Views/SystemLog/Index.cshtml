@@ -1,0 +1,389 @@
+﻿@using SEP490_G161_Fall2025_HRMS_FE.Models
+@model PagedResult<AuditLogViewModel>
+
+@{
+    ViewData["Title"] = "Nhật ký hệ thống";
+    Layout = "_Layout_Admin";
+    var searchDate = ViewBag.SearchDate as DateTime? ?? DateTime.Now;
+    var currentAction = ViewBag.CurrentAction as string;
+}
+
+
+<style>
+    /* Header Gradient */
+    .header-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 25px;
+        border-radius: 15px 15px 0 0;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+        .header-section h2 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .header-section p {
+            margin: 5px 0 0;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+    /* Container */
+    .log-container {
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1);
+        margin-bottom: 2rem;
+    }
+
+    /* Filter Bar */
+    .controls {
+        padding: 20px;
+        background: #f8f9fa;
+        border-bottom: 1px solid #e3e6f0;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .form-control-custom {
+        padding: 8px 15px;
+        border: 1px solid #d1d3e2;
+        border-radius: 5px;
+        outline: none;
+        color: #6e707e;
+        font-size: 14px;
+    }
+
+    /* Table */
+    .table-responsive {
+        padding: 0;
+    }
+
+    .table thead th {
+        background-color: #f8f9fc;
+        color: #4e73df;
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        border-bottom: 2px solid #e3e6f0;
+        white-space: nowrap;
+    }
+
+    .table td {
+        vertical-align: middle;
+        font-size: 0.9rem;
+        color: #5a5c69;
+    }
+
+    /* JSON List Style */
+    .change-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        font-size: 13px;
+    }
+
+        .change-list li {
+            margin-bottom: 4px;
+            display: flex;
+            align-items: flex-start;
+        }
+
+    .prop-name {
+        font-weight: 700;
+        color: #4e73df;
+        min-width: 100px;
+        display: inline-block;
+    }
+
+    .prop-val {
+        color: #5a5c69;
+        word-break: break-word;
+    }
+
+    /* Badges */
+    .badge-action {
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .bg-create {
+        background-color: #d1fae5;
+        color: #065f46;
+        border: 1px solid #a7f3d0;
+    }
+
+    .bg-update {
+        background-color: #fef3c7;
+        color: #b45309;
+        border: 1px solid #fcd34d;
+    }
+
+    .bg-delete {
+        background-color: #fee2e2;
+        color: #991b1b;
+        border: 1px solid #fca5a5;
+    }
+
+    .bg-login {
+        background-color: #dbeafe;
+        color: #1e40af;
+        border: 1px solid #bfdbfe;
+    }
+
+    .bg-other {
+        background-color: #f3f4f6;
+        color: #374151;
+        border: 1px solid #e5e7eb;
+    }
+
+    /* Pagination CSS */
+    .pagination-container {
+        padding: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid #e3e6f0;
+    }
+
+    .pagination-btn {
+        padding: 6px 12px;
+        margin: 0 2px;
+        border: 1px solid #d1d3e2;
+        background: white;
+        color: #667eea;
+        border-radius: 4px;
+        text-decoration: none;
+        font-size: 14px;
+        transition: 0.2s;
+    }
+
+        .pagination-btn:hover {
+            background: #f8f9fa;
+            color: #4e73df;
+            text-decoration: none;
+        }
+
+        .pagination-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .pagination-btn.disabled {
+            color: #ccc;
+            pointer-events: none;
+            background: #f8f9fa;
+        }
+</style>
+
+<div class="container-fluid">
+    <div class="log-container">
+        <!-- Header -->
+        <div class="header-section">
+            <h2><i class="fas fa-history"></i> Nhật ký hệ thống</h2>
+            <p>Theo dõi hoạt động và thay đổi dữ liệu</p>
+        </div>
+
+        <!-- Filter Form -->
+        <div class="controls">
+            <form method="get" id="filterForm" class="d-flex align-items-center flex-wrap" style="gap: 15px; width: 100%;">
+
+                <!-- 1. Chọn ngày -->
+                <div class="d-flex align-items-center">
+                    <label class="mr-2 font-weight-bold text-dark mb-0">Ngày:</label>
+                    <input type="date" name="date" class="form-control-custom"
+                           value="@searchDate.ToString("yyyy-MM-dd")"
+                           onchange="document.getElementById('filterForm').submit()" />
+                </div>
+
+                <!-- 2. Chọn Action -->
+                <div class="d-flex align-items-center">
+                    <label class="mr-2 font-weight-bold text-dark mb-0">Hành động:</label>
+                    <select name="logAction" class="form-control-custom" onchange="document.getElementById('filterForm').submit()">
+                        <!option value="" @(string.IsNullOrEmpty(currentAction) ? "selected" : "")>-- Tất cả --</!option>
+                        <!option value="Login" @(currentAction == "Login" ? "selected" : "")>Login (Đăng nhập)</!option>
+                        <!option value="Create" @(currentAction == "Create" ? "selected" : "")>Create (Thêm mới)</!option>
+                        <!option value="Update" @(currentAction == "Update" ? "selected" : "")>Update (Cập nhật)</!option>
+                        <!option value="Delete" @(currentAction == "Delete" ? "selected" : "")>Delete (Xóa)</!option>
+                        <!option value="Others" @(currentAction == "Others" ? "selected" : "")>Khác</!option>
+                    </select>
+                </div>
+
+                <div class="ml-auto text-secondary font-italic" style="font-size: 13px;">
+                    Tìm thấy: <strong>@Model.TotalCount</strong> bản ghi
+                </div>
+            </form>
+        </div>
+
+        <!-- Table -->
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th width="120px">Thời gian</th>
+                        <th width="180px">Người thực hiện</th>
+                        <th width="100px">Hành động</th>
+                        <th width="150px">Đối tượng</th>
+                        <th>Chi tiết thay đổi</th>
+                        <th width="120px">IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items != null && Model.Items.Any())
+                    {
+                        @foreach (var item in Model.Items)
+                        {
+                            string badgeClass = item.Action switch
+                            {
+                                "Create" => "bg-create",
+                                "Update" => "bg-update",
+                                "Delete" => "bg-delete",
+                                "Login" => "bg-login",
+                                _ => "bg-other"
+                            };
+
+                            <tr>
+                                <td>
+                                    <div style="font-weight: 600;">@item.Timestamp.ToString("HH:mm:ss")</div>
+                                    <div style="font-size: 11px; color: #858796;">@item.Timestamp.ToString("dd/MM/yyyy")</div>
+                                </td>
+                                <td>
+                                    <div style="font-weight: 600; color: #4e73df;">@item.UserName</div>
+                                    <div style="font-size: 11px; color: #858796;">@item.UserEmail</div>
+                                </td>
+                                <td><span class="badge-action @badgeClass">@item.Action</span></td>
+                                <td>
+                                    <div style="font-weight: 600; color: #5a5c69;">@item.TableName</div>
+                                    <small>ID: @item.EntityId</small>
+                                </td>
+                                <td>
+                                    @* Logic hiển thị JSON đẹp *@
+                                    @{
+                                        var newDict = ParseJsonToDict(item.NewValues);
+                                        var oldDict = ParseJsonToDict(item.OldValues);
+                                    }
+
+                                    @if (!string.IsNullOrEmpty(item.AffectedColumns) && item.Action == "Update")
+                                    {
+                                        <ul class="change-list">
+                                            @if (newDict != null)
+                                            {
+                                                foreach (var kvp in newDict)
+                                                {
+                                                    <li>
+                                                        <span class="prop-name">@kvp.Key:</span>
+                                                        <span class="prop-val">
+                                                            @kvp.Value
+                                                            @if (oldDict != null && oldDict.ContainsKey(kvp.Key))
+                                                            {
+                                                                <span class="text-muted" style="font-size:11px;">(Cũ: <del>@oldDict[kvp.Key]</del>)</span>
+                                                            }
+                                                        </span>
+                                                    </li>
+                                                }
+                                            }
+                                        </ul>
+                                    }
+                                    else if (newDict != null)
+                                    {
+                                        <ul class="change-list">
+                                            @foreach (var kvp in newDict)
+                                            {
+                                                <li><span class="prop-name">@kvp.Key:</span> <span class="prop-val">@kvp.Value</span></li>
+                                            }
+                                        </ul>
+                                    }
+                                    else if (oldDict != null)
+                                    {
+                                        <div class="text-danger mb-1" style="font-size:11px;">Đã xóa:</div>
+                                        <ul class="change-list" style="opacity: 0.7;">
+                                            @foreach (var kvp in oldDict)
+                                            {
+                                                <li><span class="prop-name">@kvp.Key:</span> <span class="prop-val">@kvp.Value</span></li>
+                                            }
+                                        </ul>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted font-italic">Không có chi tiết</span>
+                                    }
+                                </td>
+                                <td><div style="font-size: 12px; font-weight: 600;">@item.IpAddress</div></td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5">
+                                <p class="text-muted mb-0">Không tìm thấy dữ liệu phù hợp.</p>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        @if (Model.TotalPages > 1)
+        {
+            <div class="pagination-container">
+                <div style="font-size: 13px; color: #6e707e;">
+                    Trang <strong>@Model.PageIndex</strong> / @Model.TotalPages
+                </div>
+                <div>
+                    <!-- Nút Previous -->
+                    <a href="@Url.Action("Index", new { date = searchDate.ToString("yyyy-MM-dd"), logAction = currentAction, pageIndex = Model.PageIndex - 1 })"
+                       class="pagination-btn @(Model.PageIndex == 1 ? "disabled" : "")">
+                        <i class="fas fa-chevron-left"></i> Trước
+                    </a>
+
+                    <!-- Hiển thị các trang (Logic đơn giản: Hiển thị tối đa 5 trang xung quanh trang hiện tại) -->
+                    @for (int i = 1; i <= Model.TotalPages; i++)
+                    {
+                        // Logic rút gọn trang nếu quá nhiều trang (Optional)
+                        // Ở đây code hiển thị hết để đơn giản, nếu > 20 trang thì nên dùng thuật toán ...
+                        if (i == 1 || i == Model.TotalPages || (i >= Model.PageIndex - 2 && i <= Model.PageIndex + 2))
+                        {
+                            <a href="@Url.Action("Index", new { date = searchDate.ToString("yyyy-MM-dd"), logAction = currentAction, pageIndex = i })"
+                               class="pagination-btn @(i == Model.PageIndex ? "active" : "")">@i</a>
+                        }
+                        else if (i == Model.PageIndex - 3 || i == Model.PageIndex + 3)
+                        {
+                            <span style="margin:0 5px;">...</span>
+                        }
+                    }
+
+                    <!-- Nút Next -->
+                    <a href="@Url.Action("Index", new { date = searchDate.ToString("yyyy-MM-dd"), logAction = currentAction, pageIndex = Model.PageIndex + 1 })"
+                       class="pagination-btn @(Model.PageIndex == Model.TotalPages ? "disabled" : "")">
+                        Sau <i class="fas fa-chevron-right"></i>
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@* Helper function for JSON parsing (Giữ nguyên) *@
+@using System.Text.Json
+@functions {
+    public Dictionary<string, object> ParseJsonToDict(string json)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(json)) return null;
+            return JsonSerializer.Deserialize<Dictionary<string, object>>(json);
+        }
+        catch { return null; }
+    }
+}

@@ -227,7 +227,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
             // Kiểm tra phép chỉ với phép năm
             if (isAnnualLeave && emp.remainingLeaveDays < leaveDays)
-                throw new Exception(MessageProvider.GetContent("MSG141"));
+                throw new Exception(MessageProvider.GetContent("MSG142"));
 
             // KHÔNG trừ phép ở đây
 

@@ -1,18 +1,19 @@
-﻿using System;
+﻿using Microsoft.EntityFrameworkCore;
+using SEP490_G161_Fall2025_HRMS.Helpers.Models;
+using SEP490_G161_Fall2025_HRMS.Interfaces.IServices;
+using System;
 using System.Collections.Generic;
-using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 
 namespace SEP490_G161_Fall2025_HRMS.Models;
 
 public partial class HrmContext : DbContext
 {
-    public HrmContext()
-    {
-    }
-
-    public HrmContext(DbContextOptions<HrmContext> options)
+    private readonly ICurrentUserService _currentUserService;
+    public HrmContext(DbContextOptions<HrmContext> options, ICurrentUserService currentUserService)
         : base(options)
     {
+        _currentUserService = currentUserService;
     }
 
     public virtual DbSet<Attendance> Attendances { get; set; }
@@ -123,20 +124,58 @@ public partial class HrmContext : DbContext
         });
         modelBuilder.Entity<AuditLog>(entity =>
         {
-            entity.HasKey(e => e.LogId).HasName("PK__AuditLog__5E5499A811B218BB");
+            // 1. Đặt tên bảng (nếu muốn giữ tên bảng là AuditLog như cũ)
+            entity.ToTable("AuditLog");
 
-            entity.Property(e => e.LogId).HasColumnName("LogID");
-            entity.Property(e => e.Action).HasMaxLength(100);
-            entity.Property(e => e.Entity).HasMaxLength(100);
-            entity.Property(e => e.EntityId).HasColumnName("EntityID");
+            // 2. Khóa chính (Sửa từ LogId -> Id)
+            entity.HasKey(e => e.Id);
+
+            // 3. Cấu hình các cột chi tiết
+            entity.Property(e => e.Id)
+                .UseIdentityColumn(); // Tự động tăng (Identity 1,1)
+
+            entity.Property(e => e.Action)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            // Thay thế cột Entity cũ bằng TableName
+            entity.Property(e => e.TableName)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            // EntityId giờ là String để lưu được mọi loại ID
+            entity.Property(e => e.EntityId)
+                .HasMaxLength(100)
+                .IsRequired()
+                .HasColumnName("EntityID"); // Giữ convention tên cột viết hoa
+
+            // Các trường lưu JSON (tự động mapping vào nvarchar(max))
+            entity.Property(e => e.OldValues).IsUnicode(true);
+            entity.Property(e => e.NewValues).IsUnicode(true);
+            entity.Property(e => e.AffectedColumns).IsUnicode(true);
+
+            // Thông tin truy vết
+            entity.Property(e => e.IpAddress)
+                .HasMaxLength(50)
+                .IsUnicode(false); // IP thì không cần Unicode
+
+            entity.Property(e => e.UserAgent)
+                .IsUnicode(true); // UserAgent có thể dài, để nvarchar(max) là an toàn nhất
+
+            // Thời gian
             entity.Property(e => e.Timestamp)
-                .HasDefaultValueSql("(getdate())")
-                .HasColumnType("datetime");
-            entity.Property(e => e.UserId).HasColumnName("UserID");
+                .HasColumnType("datetime")
+                .HasDefaultValueSql("(getdate())"); // Mặc định lấy giờ server SQL nếu code không truyền
 
-            entity.HasOne(d => d.User).WithMany(p => p.AuditLogs)
+            entity.Property(e => e.UserId)
+                .HasColumnName("UserID");
+
+            // 4. Cấu hình Khóa ngoại (Relationship)
+            entity.HasOne(d => d.User)
+                .WithMany(p => p.AuditLogs) // Bên Model User nhớ phải có: public virtual ICollection<AuditLog> AuditLogs { get; set; }
                 .HasForeignKey(d => d.UserId)
-                .HasConstraintName("FK__AuditLogs__UserI__5AEE82B9");
+                .OnDelete(DeleteBehavior.SetNull) // QUAN TRỌNG: Nếu xóa User, Log vẫn phải còn (UserId thành null), không được xóa mất Log.
+                .HasConstraintName("FK_AuditLog_User");
         });
 
         modelBuilder.Entity<Department>(entity =>
@@ -651,4 +690,129 @@ public partial class HrmContext : DbContext
     }
 
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
+    //=======Hàm xử lý logic ghi log========//
+    private List<AuditEntry> OnBeforeSaveChanges(string userId)
+    {
+        ChangeTracker.DetectChanges();
+        var auditEntries = new List<AuditEntry>();
+
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            // Bỏ qua nếu là bảng AuditLog hoặc không có thay đổi, hoặc Detached
+            if (entry.Entity is AuditLog || entry.State == EntityState.Detached || entry.State == EntityState.Unchanged)
+                continue;
+
+            var auditEntry = new AuditEntry(entry);
+            auditEntry.TableName = entry.Entity.GetType().Name; // Lấy tên bảng
+            auditEntry.UserId = userId;
+            auditEntry.IpAddress = _currentUserService.IpAddress;
+            auditEntry.UserAgent = _currentUserService.UserAgent;
+
+            // --- [SỬA LẠI]: Đưa đoạn xác định Action ra ngoài vòng lặp Property ---
+            // Lý do: Action thuộc về Entity, không phải thuộc về từng cột. 
+            // Đặt ở đây để chắc chắn Action luôn có dữ liệu (Insert/Update/Delete).
+            switch (entry.State)
+            {
+                case EntityState.Added:
+                    auditEntry.Action = "Create";
+                    break;
+                case EntityState.Deleted:
+                    auditEntry.Action = "Delete";
+                    break;
+                case EntityState.Modified:
+                    auditEntry.Action = "Update";
+                    break;
+            }
+            // ---------------------------------------------------------------------
+
+            auditEntries.Add(auditEntry);
+
+            foreach (var property in entry.Properties)
+            {
+                if (property.IsTemporary)
+                {
+                    // Giá trị tạm (ví dụ ID tự tăng chưa sinh ra), lưu lại để xử lý sau
+                    auditEntry.TemporaryProperties.Add(property);
+                    continue;
+                }
+
+                string propertyName = property.Metadata.Name;
+                if (property.Metadata.IsPrimaryKey())
+                {
+                    auditEntry.KeyValues[propertyName] = property.CurrentValue;
+                    continue;
+                }
+
+                // --- [SỬA LẠI]: Trong vòng lặp này chỉ lấy giá trị (Values) ---
+                switch (entry.State)
+                {
+                    case EntityState.Added:
+                        auditEntry.NewValues[propertyName] = property.CurrentValue;
+                        // Đã xóa dòng auditEntry.Action = "Create"; (Vì đã gán ở trên)
+                        break;
+
+                    case EntityState.Deleted:
+                        auditEntry.OldValues[propertyName] = property.OriginalValue;
+                        // Đã xóa dòng auditEntry.Action = "Delete";
+                        break;
+
+                    case EntityState.Modified:
+                        if (property.IsModified)
+                        {
+                            auditEntry.ChangedColumns.Add(propertyName);
+                            auditEntry.OldValues[propertyName] = property.OriginalValue;
+                            auditEntry.NewValues[propertyName] = property.CurrentValue;
+                            // Đã xóa dòng auditEntry.Action = "Update";
+                        }
+                        break;
+                }
+            }
+        }
+        return auditEntries;
+    }
+    //==========Override SaveChangesAsync==========//
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        // Lấy UserId hiện tại
+        var userId = _currentUserService.UserId;
+
+        // B1: Chuẩn bị log trước khi lưu
+        var auditEntries = OnBeforeSaveChanges(userId);
+
+        // B2: Lưu dữ liệu chính vào DB
+        var result = await base.SaveChangesAsync(cancellationToken);
+
+        // B3: Xử lý Log sau khi đã có ID (với trường hợp Insert)
+        if (auditEntries != null && auditEntries.Count > 0)
+        {
+            await OnAfterSaveChanges(auditEntries);
+        }
+
+        return result;
+    }
+
+    private async Task OnAfterSaveChanges(List<AuditEntry> auditEntries)
+    {
+        foreach (var auditEntry in auditEntries)
+        {
+            // Nếu là Insert, lúc này mới có ID thật
+            foreach (var prop in auditEntry.TemporaryProperties)
+            {
+                if (prop.Metadata.IsPrimaryKey())
+                {
+                    auditEntry.KeyValues[prop.Metadata.Name] = prop.CurrentValue;
+                }
+                else
+                {
+                    auditEntry.NewValues[prop.Metadata.Name] = prop.CurrentValue;
+                }
+            }
+
+            // Đẩy vào bảng AuditLogs
+            AuditLogs.Add(auditEntry.ToAudit());
+        }
+
+        // Lưu log vào DB
+        await base.SaveChangesAsync();
+    }
 }

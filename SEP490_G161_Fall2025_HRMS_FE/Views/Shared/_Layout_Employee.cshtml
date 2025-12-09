@@ -243,6 +243,11 @@
                                     <i class="bi bi-calendar-check me-2"></i>Lịch sử gửi đơn nghỉ phép
                                 </a>
                             </li>
+                            <li>
+                                <a class="dropdown-item @IsActive("Departments", "MyDepartment")" asp-controller="Departments" asp-action="MyDepartment">
+                                    <i class="fa fa-users me-2 text-muted"></i>Đội ngũ của tôi
+                                </a>
+                            </li>
                             <li><a class="dropdown-item @IsActive("Overtimes", "OvertimeRecord")" asp-controller="Overtimes" asp-action="OvertimeRecord"><i class="bi bi-list-check me-2"></i>Phiếu OT đã tạo(trưởng phòng)</a></li>
                         </ul>
                     </li>

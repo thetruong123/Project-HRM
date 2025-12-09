@@ -289,7 +289,119 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             return View(department);
         }
 
-       
+        [HttpPost]
+        public async Task<IActionResult> AppointHead(int deptId, Guid newHeadId)
+        {
+            try
+            {
+                var client = GetAuthorizedClient();
 
+                // Tạo payload JSON gửi lên API
+                var payload = new { newHeadId = newHeadId };
+                var jsonContent = new StringContent(
+                    JsonSerializer.Serialize(payload),
+                    Encoding.UTF8,
+                    "application/json");
+
+                // Gọi API PUT: api/Department/{id}/appoint-head
+                var response = await client.PutAsync($"api/Department/{deptId}/appoint-head", jsonContent);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    TempData["Success"] = "Bổ nhiệm trưởng phòng thành công!";
+                }
+                else
+                {
+                    // Đọc lỗi từ API trả về (nếu có)
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    try
+                    {
+                        var errObj = JsonDocument.Parse(errorContent);
+                        var errMsg = errObj.RootElement.GetProperty("message").GetString();
+                        TempData["Error"] = errMsg;
+                    }
+                    catch
+                    {
+                        TempData["Error"] = "Bổ nhiệm thất bại. Vui lòng thử lại.";
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = "Lỗi kết nối: " + ex.Message;
+            }
+
+            // Quay lại trang chi tiết của phòng ban đó
+            return RedirectToAction("Detail", new { id = deptId });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> MyDepartment()
+        {
+            // 1. Lấy Client có kèm Token (để xác thực)
+            var client = GetAuthorizedClient();
+
+            // Model chứa danh sách nhân viên trả về cho View
+            List<EmployeeDetailsDto> teamMembers = new();
+            DepartmentViewModel? myDept = null;
+
+            try
+            {
+                // 2. Lấy EmpId từ Session (được lưu lúc Login)
+                var currentEmpIdStr = User.FindFirst("EmpId")?.Value;
+                if (string.IsNullOrEmpty(currentEmpIdStr))
+                {
+                    return RedirectToAction("Login", "Auth"); // Chưa đăng nhập -> đá về Login
+                }
+
+                // 3. Lấy thông tin cá nhân của người đang đăng nhập (để tìm DeptId)
+                // Giả sử bạn có API lấy chi tiết 1 nhân viên: api/employees/get-employee/{id}
+                var meResponse = await client.GetAsync($"api/employees/get-employee/{currentEmpIdStr}");
+
+                if (!meResponse.IsSuccessStatusCode)
+                {
+                    TempData["Error"] = "Không thể lấy thông tin cá nhân.";
+                    return RedirectToAction("Index", "Home");
+                }
+
+                var meJson = await meResponse.Content.ReadAsStringAsync();
+                var me = JsonSerializer.Deserialize<EmployeeDetailsDto>(meJson, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+                // Kiểm tra xem nhân viên có thuộc phòng nào không
+                if (me == null || me.DeptId == null || me.DeptId == 0)
+                {
+                    ViewBag.Error = "Bạn chưa được phân công vào phòng ban nào.";
+                    return View(new List<EmployeeDetailsDto>());
+                }
+
+                // 4. Lấy thông tin chi tiết Phòng ban (để hiển thị Tên phòng lên tiêu đề)
+                var deptResponse = await client.GetAsync($"api/departments/get-department/{me.DeptId}");
+                if (deptResponse.IsSuccessStatusCode)
+                {
+                    var deptJson = await deptResponse.Content.ReadAsStringAsync();
+                    myDept = JsonSerializer.Deserialize<DepartmentViewModel>(deptJson, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                }
+
+                // 5. GỌI API CỦA BẠN: Lấy danh sách nhân viên theo DeptId
+                // Route này khớp với [HttpGet("get-employee-by-dep/{id}")]
+                var teamResponse = await client.GetAsync($"api/employees/get-employee-by-dep/{me.DeptId}");
+
+                if (teamResponse.IsSuccessStatusCode)
+                {
+                    var teamJson = await teamResponse.Content.ReadAsStringAsync();
+                    teamMembers = JsonSerializer.Deserialize<List<EmployeeDetailsDto>>(teamJson, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+                }
+
+                // Gửi dữ liệu sang View
+                ViewBag.MyDept = myDept;
+                ViewBag.CurrentEmpId = Guid.Parse(currentEmpIdStr); // Để highlight bản thân trong danh sách
+            }
+            catch (Exception ex)
+            {
+                ViewBag.Error = "Lỗi kết nối: " + ex.Message;
+            }
+
+            return View(teamMembers);
+        }
     }
 }

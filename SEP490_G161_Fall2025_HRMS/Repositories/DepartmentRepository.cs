@@ -377,6 +377,73 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             return targetDept;
         }
 
+        public async Task AppointDepartmentHead(int deptId, Guid newHeadId)
+        {
+            await using var tx = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                // 1. Kiểm tra phòng ban
+                var dept = await _context.Departments.FirstOrDefaultAsync(d => d.DeptId == deptId);
+                if (dept == null)
+                    throw new Exception(MessageProvider.GetContent("MSG13", deptId));
+
+                // 2. Kiểm tra nhân viên được bổ nhiệm
+                var newHeadEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId == newHeadId);
+                if (newHeadEmp == null)
+                    throw new Exception(MessageProvider.GetContent("MSG14"));
+
+                // Kiểm tra xem nhân viên này có thuộc phòng ban không
+                if (newHeadEmp.DeptId != deptId)
+                {
+                    throw new Exception(MessageProvider.GetContent("MSG20"));
+                }
+
+                // 3. Xử lý Trưởng phòng CŨ (nếu có và khác người mới)
+                if (dept.HeadEmpId.HasValue && dept.HeadEmpId != newHeadId)
+                {
+                    var oldHeadEmp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId == dept.HeadEmpId);
+                    if (oldHeadEmp != null)
+                    {
+                        oldHeadEmp.Position = "Employee"; // Hạ chức xuống nhân viên
+                        oldHeadEmp.ManagerId = newHeadId; // Người cũ báo cáo cho người mới
+                        _context.Employees.Update(oldHeadEmp);
+                    }
+                }
+
+                
+                newHeadEmp.ManagerId = null; 
+
+                _context.Employees.Update(newHeadEmp);
+
+                // 5. Cập nhật thông tin Phòng ban
+                dept.HeadEmpId = newHeadId;
+                _context.Departments.Update(dept);
+
+                // 6. Cập nhật ManagerId cho TẤT CẢ nhân viên còn lại trong phòng
+                // Lấy tất cả nhân viên trong phòng trừ trưởng phòng mới
+                var otherEmployees = await _context.Employees
+                    .Where(e => e.DeptId == deptId && e.EmpId != newHeadId)
+                    .ToListAsync();
+
+                foreach (var emp in otherEmployees)
+                {
+                    emp.ManagerId = newHeadId; // Gán manager là trưởng phòng mới
+                }
+
+                if (otherEmployees.Any())
+                {
+                    _context.Employees.UpdateRange(otherEmployees);
+                }
+
+                await _context.SaveChangesAsync();
+                await tx.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                await tx.RollbackAsync();
+                throw new Exception(ex.Message);
+            }
+        }
 
     }
 }
