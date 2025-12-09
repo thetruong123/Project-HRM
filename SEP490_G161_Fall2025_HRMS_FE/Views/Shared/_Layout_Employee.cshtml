@@ -243,6 +243,11 @@
                                     <i class="bi bi-calendar-check me-2"></i>Lịch sử gửi đơn nghỉ phép
                                 </a>
                             </li>
+                            <li>
+                                <a class="dropdown-item @IsActive("Departments", "MyDepartment")" asp-controller="Departments" asp-action="MyDepartment">
+                                    <i class="fa fa-users me-2 text-muted"></i>Đội ngũ của tôi
+                                </a>
+                            </li>
                             <li><a class="dropdown-item @IsActive("Overtimes", "OvertimeRecord")" asp-controller="Overtimes" asp-action="OvertimeRecord"><i class="bi bi-list-check me-2"></i>Phiếu OT đã tạo(trưởng phòng)</a></li>
                         </ul>
                     </li>
@@ -263,7 +268,29 @@
                         </ul>
                     </li>
 
-                    
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle @(IsActive("Training"))" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-mortarboard me-1"></i> <span>Đào tạo</span>
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a class="dropdown-item @IsActive("Training", "MyTrainings")" asp-controller="Training" asp-action="MyTrainings">
+                                    <i class="bi bi-journal-bookmark me-2 text-muted"></i>Khóa học của tôi
+                                </a>
+                            </li>
+
+                            @if (roles.Contains("Admin") || roles.Contains("Manager") || roles.Contains("Director") || roles.Contains("Checker"))
+                            {
+                                <li><hr class="dropdown-divider"></li>
+                                <li><h6 class="dropdown-header">Quản trị</h6></li>
+                                <li>
+                                    <a class="dropdown-item @IsActive("Training", "Index")" asp-controller="Training" asp-action="Index">
+                                        <i class="bi bi-kanban me-2 text-muted"></i>Quản lý Khóa học
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </li>
                     
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle @(IsActive("Attendance", "Summary") + IsActive("Attendance", "DeptSummary") + IsActive("Leaves", "Manager") + IsActive("Overtimes", "ManagerOvertimeList"))" href="#" data-bs-toggle="dropdown">
@@ -280,7 +307,7 @@
                                 {
                                     <li><a class="dropdown-item" asp-controller="Attendance" asp-action="DeptSummary"><i class="bi bi-building me-2"></i>Tổng hợp công</a></li>
                                 }
-
+                            
                                 <li><hr class="dropdown-divider"></li>
 
                                 <li><h6 class="dropdown-header">Duyệt & Xử lý</h6></li>

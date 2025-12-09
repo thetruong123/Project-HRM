@@ -109,5 +109,12 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             return Ok(new { message = MessageProvider.GetContent("MSG144") });
         }
 
+        [HttpGet("approved/department/{deptId}")]
+        public async Task<IActionResult> GetApprovedByDept(int deptId)
+        {
+            var leaves = await _repo.GetApprovedLeavesByDeptId(deptId);
+            return Ok(leaves);
+        }
+
     }
 }
