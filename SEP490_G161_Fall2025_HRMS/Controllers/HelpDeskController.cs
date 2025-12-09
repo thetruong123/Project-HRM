@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.DTOs;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
@@ -32,8 +33,9 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var tickets = await _helpdeskRepo.GetTicketsByITAsync(empId);
             return Ok(tickets);
         }
-
+        [Authorize(Policy = "Per-HelpDesk-ForITHead")]
         [HttpGet("progress/all")]
+        
         public async Task<IActionResult> GetAllProgress()
         {
             try
@@ -96,7 +98,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
 
-
+        [Authorize(Policy = "Per-HelpDesk-ForITHead")]
         [HttpPut("assign")]
         public async Task<IActionResult> AssignTicket(
             [FromQuery] int ticketId,
@@ -141,13 +143,15 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         // 🟩 4. Cập nhật trạng thái
         [HttpPut("update-status/{ticketId}")]
-		public async Task<IActionResult> UpdateTicketStatus(int ticketId, [FromQuery] string status, [FromQuery] string note, [FromQuery] Guid changedBy)
+        [Authorize(Policy = "Per-HelpDesk-ForIT")]
+        public async Task<IActionResult> UpdateTicketStatus(int ticketId, [FromQuery] string status, [FromQuery] string note, [FromQuery] Guid changedBy)
 		{
 			var result = await _helpdeskRepo.UpdateTicketStatusAsync(ticketId, status, note, changedBy);
 			return Ok(result);
 		}
 
         [HttpPut("UpdatePriority")]
+        [Authorize(Policy = "Per-HelpDesk-ForITHead")]
         public async Task<IActionResult> UpdatePriority([FromBody] UpdatePriorityDto dto)
         {
             if (dto == null || dto.TicketId <= 0)

@@ -6,7 +6,7 @@ namespace SEP490_G161_Fall2025_HRMS.Authorization
 {
     public class DynamicPermissionPolicyProvider : IAuthorizationPolicyProvider
     {
-        public const string PolicyPrefix = "Perm";//Mean Permission
+        public const string PolicyPrefix = "Per";//Mean Permission
         private readonly DefaultAuthorizationPolicyProvider _fallbackPolicyProvider;
         public static readonly ConcurrentDictionary<string, AuthorizationPolicy> Policies = new();
         public DynamicPermissionPolicyProvider(IOptions<AuthorizationOptions> options)

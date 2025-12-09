@@ -96,6 +96,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers.Api
         // 4. Reviewer duyệt hồ sơ
         // ============================
         [HttpPut("review/{id}")]
+        [Authorize(Policy = "Per-EmployeesProfileRaw-Review")]
         public async Task<IActionResult> Review(int id, [FromBody] EmployeeProfileReviewDto dto)
         {
             if (dto.Status != "Approved" && dto.Status != "Rejected")
@@ -116,7 +117,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers.Api
         // 7. Lấy danh sách pending để reviewer xem
         // ============================
         [HttpGet("pending")]
-       
+        [Authorize(Policy = "Per-EmployeesProfileRaw-Review")]
         public async Task<IActionResult> GetPending()
         {
             var list = await _repo.GetPendingAsync();
@@ -127,7 +128,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers.Api
         // 8. Xoá hồ sơ
         // ============================
         [HttpDelete("{id}")]
-        //[Authorize(Policy = "Perm-Profile-Review")]
+        //[Authorize(Policy = "Per-EmployeesProfileRaw-Review")]
         public async Task<IActionResult> Delete(int id)
         {
             await _repo.DeleteAsync(id);

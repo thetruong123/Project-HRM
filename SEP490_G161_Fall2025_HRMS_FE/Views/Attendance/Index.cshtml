@@ -300,6 +300,21 @@
     <script>
         const VALID_SYMBOLS = ['X', 'P','H','NB', 'KL','V', 'L', 'CT', 'Ô','Cô', 'TS', 'T', 'X/2', 'P/2']; // Các ký hiệu được phép
         const MAX_WORK_UNIT = 4.0;
+
+        async function secureFetch(url, options = {}) {
+            const res = await fetch(url, options);
+
+            if (res.status === 403) {
+                window.location.href = "/Account/AccessDenied";
+                return null;
+            }
+            if (res.status === 401) {
+                window.location.href = "/Account/Login";
+                return null;
+            }
+
+            return res.ok ? res : null;
+        }
         // 1. INIT
         document.addEventListener('DOMContentLoaded', function() {
             const now = new Date();

@@ -30,7 +30,16 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             return client;
         }
+        private IActionResult? CheckAuth(HttpResponseMessage resp)
+        {
+            if (resp.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                return RedirectToAction("Login", "Auth");
 
+            if (resp.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                return RedirectToAction("AccessDenied", "Auth");
+
+            return null; // OK, không lỗi
+        }
         // ------------------- Lấy danh sách chứng chỉ của nhân viên -------------------
         public async Task<IActionResult> Index(Guid empId)
         {
@@ -38,6 +47,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             {
                 var client = GetAuthorizedClient();
                 var res = await client.GetAsync($"api/EmployeesCertification/list?empId={empId}");
+                var redirect = CheckAuth(res);
+                if (redirect != null) return redirect;
                 if (!res.IsSuccessStatusCode)
                 {
                     TempData["Message"] = "Không lấy được danh sách chứng chỉ.";
@@ -93,7 +104,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             {
                 var client = GetAuthorizedClient();
                 var response = await client.GetAsync($"api/EmployeeCertificationRaw/employee/{empId}");
-
+                var redirect = CheckAuth(response);
+                if (redirect != null) return redirect;
                 if (!response.IsSuccessStatusCode)
                 {
                     TempData["Error"] = "Không thể tải danh sách yêu cầu chứng chỉ.";

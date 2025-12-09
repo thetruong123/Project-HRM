@@ -19,6 +19,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
         [HttpGet("list")]
+        [Authorize(Policy = "Per-Notifications-Create")]
         public async Task<IActionResult> GetAll()
         {
             var list = await _repo.GetAllAsync();
@@ -37,6 +38,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
         [HttpPost("add")]
+        [Authorize(Policy = "Per-Notifications-Create")]
         public async Task<IActionResult> Add([FromBody] AddNotificationDto dto)
         {
             if (!ModelState.IsValid)
@@ -56,6 +58,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
 
         [HttpPut("update/{id}")]
+        [Authorize(Policy = "Per-Notifications-Update")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateNotificationDto notification)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -71,6 +74,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
         [HttpPut("delete/{id}")]
+        [Authorize(Policy = "Per-Notifications-Delete")]
         public async Task<IActionResult> Delete(int id)
         {
             var result = await _repo.DeleteAsync(id);

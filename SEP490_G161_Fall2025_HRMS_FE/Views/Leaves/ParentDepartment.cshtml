@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Xử lý đơn nghỉ phòng ban tổng";
     Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    var token = Context.Session.GetString("JwtToken") ?? "";
 }
 
 <div class="container py-4">
@@ -148,12 +149,39 @@
 </div>
 
 <script>
+    const jwtToken = '@token';
+    const API_BASE = "https://localhost:7193/api/leaves";
+
+    // --- 1. Hàm tạo Header chứa Token ---
+    function getAuthHeaders() {
+        return {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Authorization": "Bearer " + jwtToken // Thêm Bearer Token
+        };
+    }
+
+    // --- 2. Hàm xử lý lỗi 401 & 403 ---
+    function handleAuthError(response) {
+        // 401: Unauthorized (Hết hạn token / chưa đăng nhập)
+        if (response.status === 401) {
+            alert("⚠️ Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+            window.location.href = '/Auth/Login'; // Chuyển về trang Login
+            return true; // Đã xử lý lỗi
+        }
+        // 403: Forbidden (Không có quyền truy cập)
+        if (response.status === 403) {
+            alert("⛔ Bạn không có quyền thực hiện thao tác này (Access Denied).");
+            return true; // Đã xử lý lỗi
+        }
+        return false; // Không phải lỗi Auth
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
         let selectedLeaveId = null;
         const approveModal = new bootstrap.Modal(document.getElementById('approveModal'));
         const rejectModal = new bootstrap.Modal(document.getElementById('rejectModal'));
 
-        // ApproverId lấy từ Razor
         const approverId = '@User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value';
         if (!approverId) { alert("Không xác định ApproverId!"); return; }
 
@@ -165,19 +193,23 @@
             btn.addEventListener('click', e => selectedLeaveId = e.currentTarget.getAttribute('data-id'));
         });
 
-        // URL API backend
-        const API_BASE = "https://localhost:7193/api/leaves";
-
-        // Duyệt
+        // ================= XỬ LÝ DUYỆT (APPROVE) =================
         document.getElementById('confirmApprove').addEventListener('click', async () => {
             if (!selectedLeaveId) { alert("Không xác định đơn nghỉ."); return; }
+
+            // Disable nút để tránh click nhiều lần
+            const btnConfirm = document.getElementById('confirmApprove');
+            btnConfirm.disabled = true;
 
             try {
                 const res = await fetch(`${API_BASE}/approve/${selectedLeaveId}`, {
                     method: "POST",
-                    headers: { "Content-Type": "application/json" },
+                    headers: getAuthHeaders(), // [SỬA]: Thêm header có token
                     body: JSON.stringify({ ApproverId: approverId })
                 });
+
+                // [SỬA]: Kiểm tra lỗi 401/403 trước
+                if (handleAuthError(res)) return;
 
                 if (res.ok) {
                     alert("✅ Đã duyệt đơn!");
@@ -187,98 +219,87 @@
                     alert("❌ Lỗi: " + msg);
                 }
             } catch (e) {
-                alert("❌ Lỗi: " + e.message);
+                alert("❌ Lỗi kết nối: " + e.message);
             } finally {
+                btnConfirm.disabled = false;
                 approveModal.hide();
             }
         });
 
-        // Từ chối
-           document.getElementById('confirmReject').addEventListener('click', async () => {
-        if (!selectedLeaveId) { alert("Không xác định đơn nghỉ."); return; }
+        // ================= XỬ LÝ TỪ CHỐI (REJECT) =================
+        document.getElementById('confirmReject').addEventListener('click', async () => {
+            if (!selectedLeaveId) { alert("Không xác định đơn nghỉ."); return; }
 
-        const reason = document.getElementById('rejectReason').value.trim();
-        if (!reason) { alert("⚠️ Vui lòng nhập lý do từ chối!"); return; }
+            const reason = document.getElementById('rejectReason').value.trim();
+            if (!reason) { alert("⚠️ Vui lòng nhập lý do từ chối!"); return; }
 
-        const payload = {
-            ApproverId: approverId,
-            RejectReason: reason
-        };
+            const btnReject = document.getElementById('confirmReject');
+            btnReject.disabled = true;
 
-        try {
-            const res = await fetch(`${API_BASE}/reject/${selectedLeaveId}`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Accept": "application/json"
-                },
-                body: JSON.stringify(payload)
-            });
+            try {
+                const res = await fetch(`${API_BASE}/reject/${selectedLeaveId}`, {
+                    method: "POST",
+                    headers: getAuthHeaders(), // [SỬA]: Thêm header có token
+                    body: JSON.stringify({
+                        ApproverId: approverId,
+                        RejectReason: reason
+                    })
+                });
 
-            if (res.ok) {
-                alert("❌ Đã từ chối đơn!");
-                location.reload();
-            } else {
-                const msg = await res.text();
-                alert("❌ Lỗi: " + msg);
+                // [SỬA]: Kiểm tra lỗi 401/403 trước
+                if (handleAuthError(res)) return;
+
+                if (res.ok) {
+                    alert("✅ Đã từ chối đơn!");
+                    location.reload();
+                } else {
+                    const msg = await res.text();
+                    alert("❌ Lỗi: " + msg);
+                }
+            } catch (e) {
+                alert("❌ Lỗi kết nối: " + e.message);
+            } finally {
+                btnReject.disabled = false;
+                rejectModal.hide();
             }
-        } catch (e) {
-            alert("❌ Lỗi: " + e.message);
-        } finally {
-            rejectModal.hide();
-        }
-    });
+        });
 
 
-        // Filter bảng
+        // ================= FILTER BẢNG (GIỮ NGUYÊN) =================
         document.getElementById("btnFilter").addEventListener("click", () => {
-            // 1. Lấy giá trị input
             const keyword = document.getElementById("keyword").value.toLowerCase().trim();
             const status = document.getElementById("status").value;
-            const filterMonth = document.getElementById("filterMonth").value; // Giá trị dạng "YYYY-MM" (VD: 2025-12)
+            const filterMonth = document.getElementById("filterMonth").value;
 
             const rows = document.querySelectorAll("#leaveBody tr");
             const statusMap = { "Pending": "Chờ duyệt", "Approved": "Đã duyệt", "Rejected": "Từ chối" };
 
             rows.forEach(r => {
-                if (r.cells.length < 2) return; // Bỏ qua dòng "Không có dữ liệu"
+                if (r.cells.length < 2) return;
 
-                // 2. Lấy text từ bảng (Trim kỹ để tránh lỗi khoảng trắng)
                 const name = (r.cells[1]?.innerText || "").toLowerCase().trim();
-                const startDateText = (r.cells[4]?.innerText || "").trim(); // VD: "08/12/2025"
+                const startDateText = (r.cells[4]?.innerText || "").trim();
                 const rowStatus = (r.cells[7]?.innerText || "").trim();
 
-                // 3. Logic so sánh
                 const matchName = !keyword || name.includes(keyword);
-
                 const targetStatusText = status ? statusMap[status] : "";
                 const matchStatus = !status || rowStatus.includes(targetStatusText);
 
                 let matchMonth = true;
-                // Chỉ lọc tháng nếu người dùng có chọn tháng
                 if (filterMonth && startDateText) {
-                    const parts = startDateText.split('/'); // Tách ["08", "12", "2025"]
-
+                    const parts = startDateText.split('/');
                     if (parts.length === 3) {
-                        const m = parts[1].trim(); // Tháng
-                        const y = parts[2].trim(); // Năm
-
-                        // Ghép lại thành "YYYY-MM" để so sánh với input
-                        // Lưu ý: Input type="month" luôn trả về 2 chữ số (VD: "05"),
-                        // Razor ToString("dd/MM/yyyy") cũng trả về 2 chữ số (VD: "05").
-                        // Nên ghép trực tiếp là an toàn nhất.
-                        const rowValue = `${y}-${m}`;
-
-                        if (rowValue !== filterMonth) {
+                        const m = parts[1].trim();
+                        const y = parts[2].trim();
+                        // So sánh YYYY-MM
+                        if (`${y}-${m}` !== filterMonth) {
                             matchMonth = false;
                         }
                     } else {
-                        // Nếu định dạng ngày trong bảng bị sai, ẩn dòng đó
                         matchMonth = false;
                     }
                 }
 
-                // 4. Ẩn/Hiện
                 if (matchName && matchStatus && matchMonth) {
                     r.style.display = "";
                 } else {

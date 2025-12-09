@@ -19,7 +19,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
         [HttpGet("list-department")]    
-      [Authorize(Policy = ("Perm-Department-View"))]
+      [Authorize] 
         public async Task<IActionResult> GetDepartmentList(int choice)
         {
             try
@@ -47,7 +47,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
         [HttpPost("add-new-department")]
-        [Authorize]
+        [Authorize(Policy = ("Per-Department-Manage"))]
         public async Task<IActionResult> AddNewDepartment([FromForm] string name,[FromForm] string abbreviation, [FromForm] int? parentId)
         {
 
@@ -57,7 +57,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
         [HttpPost("add-employee-to-department")]
-        [Authorize]
+        [Authorize(Policy = ("Per-Department-Manage"))]
         public async Task<IActionResult> AddEmployeeToDepartment([FromForm] Guid empId, [FromForm] int deptId)
         {
             try
@@ -76,7 +76,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
 
         [HttpPut("transfer-employee-to-department")]
-        //[Authorize]
+        [Authorize(Policy = ("Per-Department-Manage"))]
         public async Task<IActionResult> TransferEmployeeToDepartment([FromForm] Guid empId, [FromForm] int depId)
         {
             try
@@ -105,7 +105,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
         [HttpPut("update-department/{deptId}")]
-        [Authorize]
+        [Authorize(Policy = ("Per-Department-Manage"))]
         public async Task<IActionResult> UpdateDepartment([FromForm] string? name, [FromForm] string? abbreviation, [FromForm] int? parentId, [FromForm] int deptId, [FromForm] Guid? headEmpId)
         {
             try
@@ -134,7 +134,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
         [HttpPut("disable-department/{deptId}")]
-        [Authorize]
+        [Authorize(Policy = ("Per-Department-Manage"))]
         public async Task<IActionResult> DisableDepartment(int deptId)
         {
             try
@@ -148,7 +148,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
         [HttpPut("enable-department/{deptId}")]
-        [Authorize]
+        [Authorize(Policy = ("Per-Department-Manage"))]
         public async Task<IActionResult> EnableDepartment([FromForm] int deptId)
         {
             try
@@ -162,7 +162,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
         [HttpPost("merge")]
-        //[Authorize]
+        [Authorize(Policy = ("Per-Department-Manage"))]
         public async Task<IActionResult> MergeDepartments([FromBody] MergeDepartmentsRequest request)
         {
             try

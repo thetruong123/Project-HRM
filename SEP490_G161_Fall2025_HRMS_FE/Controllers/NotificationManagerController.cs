@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS_FE.Dtos;
 using SEP490_G161_Fall2025_HRMS_FE.Models;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 
@@ -31,6 +32,16 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             return client;
         }
 
+        private IActionResult? CheckAuth(HttpResponseMessage resp)
+        {
+            if (resp.StatusCode == HttpStatusCode.Unauthorized)
+                return RedirectToAction("Login", "Auth");
+
+            if (resp.StatusCode == HttpStatusCode.Forbidden)
+                return RedirectToAction("AccessDenied", "Auth");
+
+            return null; // OK
+        }
         public async Task<IActionResult> Index()
         {
             var client = GetAuthorizedClient();
@@ -38,36 +49,43 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             List<DepartmentViewModel> departments = new();
             List<EmployeeDto> employees = new();
 
-            // Lấy danh sách phòng ban
+            // 1️⃣ Lấy danh sách phòng ban
             var deptResponse = await client.GetAsync("api/departments/list-department?choice=0");
-            if (deptResponse.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
-                deptResponse.StatusCode == System.Net.HttpStatusCode.Forbidden)
-            {
-                TempData["Error"] = "Bạn không có quyền truy cập phòng ban!";
-                ViewBag.Departments = new List<DepartmentViewModel>();
-            }
-            else if (deptResponse.IsSuccessStatusCode)
+
+            var redirect = CheckAuth(deptResponse);
+            if (redirect != null)
+                return redirect;
+
+            if (deptResponse.IsSuccessStatusCode)
             {
                 var deptsJson = await deptResponse.Content.ReadAsStringAsync();
                 departments = JsonSerializer.Deserialize<List<DepartmentViewModel>>(deptsJson,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<DepartmentViewModel>();
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+            }
+            else
+            {
+                TempData["Error"] = "Không thể tải phòng ban.";
             }
 
             ViewBag.Departments = departments;
 
-            // Lấy danh sách nhân viên
+
+            // 2️⃣ Lấy danh sách nhân viên
             var empResponse = await client.GetAsync("api/employees/list-employee");
-            if (empResponse.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
-                empResponse.StatusCode == System.Net.HttpStatusCode.Forbidden)
-            {
-                TempData["Error"] = "Bạn không có quyền truy cập nhân viên!";
-                ViewBag.Employees = new List<EmployeeDto>();
-            }
-            else if (empResponse.IsSuccessStatusCode)
+
+            redirect = CheckAuth(empResponse);
+            if (redirect != null)
+                return redirect;
+
+            if (empResponse.IsSuccessStatusCode)
             {
                 var empsJson = await empResponse.Content.ReadAsStringAsync();
                 employees = JsonSerializer.Deserialize<List<EmployeeDto>>(empsJson,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<EmployeeDto>();
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+            }
+            else
+            {
+                TempData["Error"] = "Không thể tải danh sách nhân viên.";
             }
 
             ViewBag.Employees = employees;

@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS_FE.Models;
+using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text.Json;
@@ -14,13 +15,22 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
         public HelpDeskController(IHttpClientFactory clientFactory, ILogger<HelpDeskController> logger)
         {
-            _http = clientFactory.CreateClient();
+            _http = clientFactory.CreateClient(); 
             _logger = logger;
 
             _http.BaseAddress = new Uri("https://localhost:7193/");
             _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         }
+        private IActionResult? CheckAuth(HttpResponseMessage resp)
+        {
+            if (resp.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                return RedirectToAction("Login", "Auth");
 
+            if (resp.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                return RedirectToAction("AccessDenied", "Auth");
+
+            return null; // OK, không lỗi
+        }
         private void AttachJwt()
         {
             var token = User.Claims.FirstOrDefault(c => c.Type == "JwtToken")?.Value;
@@ -44,6 +54,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             try
             {
                 var res = await _http.GetAsync($"{_apiBase}/mytickets/{empId}");
+                var redirect = CheckAuth(res);
+                if (redirect != null) return redirect;
                 if (!res.IsSuccessStatusCode)
                 {
                     TempData["Error"] = "Không thể tải danh sách yêu cầu hỗ trợ.";
@@ -95,6 +107,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             }
 
             var res = await _http.PostAsync($"{_apiBase}/create", form);
+            var redirect = CheckAuth(res);
+            if (redirect != null) return redirect;
 
             if (!res.IsSuccessStatusCode)
             {
@@ -120,6 +134,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             try
             {
                 var res = await _http.GetAsync($"{_apiBase}/detail/{id}");
+                var redirect = CheckAuth(res);
+                if (redirect != null) return redirect;
                 if (!res.IsSuccessStatusCode)
                 {
                     TempData["Error"] = "Không tìm thấy yêu cầu hỗ trợ này.";

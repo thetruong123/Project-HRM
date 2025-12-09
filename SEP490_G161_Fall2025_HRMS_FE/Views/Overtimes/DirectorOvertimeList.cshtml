@@ -17,6 +17,7 @@
     {
         Layout = "_Layout_Employee";
     }
+    var token = Context.Session.GetString("JwtToken") ?? "";
 
     var employees = ViewBag.Employees as List<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDto> ?? new List<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDto>();
 }

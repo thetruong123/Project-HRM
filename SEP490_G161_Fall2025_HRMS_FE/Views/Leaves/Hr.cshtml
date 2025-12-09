@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Quản lý duyệt đơn nghỉ";
     Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    var token = Context.Session.GetString("JwtToken") ?? "";
 }
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
@@ -182,9 +183,37 @@
 
 @section Scripts {
     <script>
-        // Lấy ApproverId từ Razor (Server-side) đưa vào biến JS
+        // ================= CONFIG =================
         const approverId = '@User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value';
         const API_BASE = "https://localhost:7193/api/leaves";
+        const jwtToken = '@token';
+
+        // --- Hàm helper tạo Header ---
+        function getAuthHeaders() {
+            return {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + jwtToken
+            };
+        }
+
+        // --- [MỚI] Hàm xử lý lỗi xác thực tập trung (401 & 403) ---
+        function handleAuthError(response) {
+            // Lỗi 401: Hết phiên đăng nhập
+            if (response.status === 401) {
+                Swal.fire('Hết phiên', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 'warning').then(() => {
+                    window.location.href = '/Auth/Login';
+                });
+                return true; // Đã xử lý lỗi
+            }
+            // Lỗi 403: Không có quyền (Access Denied)
+            if (response.status === 403) {
+                Swal.fire('Truy cập bị từ chối', 'Bạn không có quyền thực hiện thao tác này.', 'error');
+                // Nếu muốn chuyển hướng sang trang AccessDenied riêng thì bỏ comment dòng dưới:
+                // window.location.href = '/Auth/AccessDenied';
+                return true; // Đã xử lý lỗi
+            }
+            return false; // Không phải lỗi Auth, tiếp tục xử lý bình thường
+        }
 
         document.addEventListener("DOMContentLoaded", () => {
             if (!approverId) {
@@ -194,7 +223,7 @@
             loadLeaves();
         });
 
-        // Hàm tạo Avatar từ tên
+        // ================= UTILS =================
         function getInitials(name) {
             if (!name) return "NV";
             const names = name.split(' ');
@@ -203,14 +232,12 @@
                 : name.substring(0, 2).toUpperCase();
         }
 
-        // Format ngày tháng (Hiển thị)
         function formatDate(dateStr) {
             if (!dateStr) return "";
             const d = new Date(dateStr);
             return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
         }
 
-        // Render Badge trạng thái
         function getStatusBadge(status) {
             switch(status) {
                 case 'Pending': return `<span class="status-badge status-pending"><i class="bi bi-hourglass-split me-1"></i>Chờ duyệt</span>`;
@@ -220,20 +247,26 @@
             }
         }
 
-        // ============================================
-        // 1. LOAD DỮ LIỆU
-        // ============================================
+        // ================= 1. LOAD DỮ LIỆU =================
         async function loadLeaves() {
             const tbody = document.getElementById("leaveTableBody");
-            tbody.innerHTML = ""; // clear cũ
+            tbody.innerHTML = "";
 
             try {
-                const res = await fetch(`${API_BASE}/for-director`);
-                const data = await res.json();
+                const res = await fetch(`${API_BASE}/for-director`, {
+                    method: "GET",
+                    headers: {
+                        "Authorization": "Bearer " + jwtToken // Chỉ cần Authorization cho GET
+                    }
+                });
 
-                // Build dynamic department dropdown
+                // [SỬA]: Gọi hàm check lỗi Auth (401/403)
+                if (handleAuthError(res)) return;
+
+                if (!res.ok) throw new Error("Lỗi tải dữ liệu");
+
+                const data = await res.json();
                 const deptSelect = document.getElementById("department");
-                // Chỉ render lại option nếu chưa có (tránh duplicate khi reload)
                 if (deptSelect.options.length <= 1) {
                     const depts = [...new Set(data.map(d => d.department).filter(Boolean))];
                     deptSelect.innerHTML = `<option value="">-- Tất cả --</option>` +
@@ -246,7 +279,6 @@
                 }
 
                 data.forEach(item => {
-                    const initials = getInitials(item.employeeName);
                     const reasonShort = item.reason?.length > 30 ? item.reason.substring(0,30) + '...' : (item.reason||"");
                     const rejectReasonDisplay = item.rejectReason ? `<div class="text-danger small mt-1">${item.rejectReason}</div>` : '';
 
@@ -260,8 +292,6 @@
                         actionButtons = `<span class="text-muted small fst-italic">Đã xử lý</span>`;
                     }
 
-                    // --- [SỬA LỖI Ở ĐÂY] ---
-                    // Đã thêm thuộc tính data-start-date="${item.startDate}" vào thẻ tr
                     const row = `
                     <tr class="search-item"
                         data-name="${(item.employeeName||'').toLowerCase()}"
@@ -285,17 +315,14 @@
                     `;
                     tbody.insertAdjacentHTML("beforeend", row);
                 });
-
-                filterTable(); // áp dụng filter ngay sau khi load
+                filterTable();
             } catch(err) {
                 console.error(err);
-                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">Lỗi tải dữ liệu</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">Lỗi kết nối hoặc không có quyền truy cập</td></tr>`;
             }
         }
 
-        // ============================================
-        // 2. XỬ LÝ DUYỆT (SWEETALERT2)
-        // ============================================
+        // ================= 2. DUYỆT (APPROVE) =================
         async function approveLeave(leaveId) {
             const result = await Swal.fire({
                 title: 'Xác nhận duyệt?',
@@ -313,9 +340,12 @@
                     Swal.showLoading();
                     const res = await fetch(`${API_BASE}/approve/${leaveId}`, {
                         method: "POST",
-                        headers: { "Content-Type": "application/json" },
+                        headers: getAuthHeaders(),
                         body: JSON.stringify({ ApproverId: approverId })
                     });
+
+                    // [SỬA]: Check Auth
+                    if (handleAuthError(res)) return;
 
                     if (res.ok) {
                         await Swal.fire('Thành công!', 'Đơn nghỉ đã được duyệt.', 'success');
@@ -330,9 +360,7 @@
             }
         }
 
-        // ============================================
-        // 3. XỬ LÝ TỪ CHỐI
-        // ============================================
+        // ================= 3. TỪ CHỐI (REJECT) =================
         let currentRejectId = null;
         const rejectModal = new bootstrap.Modal(document.getElementById('rejectModal'));
 
@@ -348,9 +376,8 @@
 
             const reason = document.getElementById('rejectReason').value.trim();
             if (!reason) {
-                const errDiv = document.getElementById('rejectError');
-                errDiv.innerText = "Vui lòng nhập lý do từ chối!";
-                errDiv.style.display = 'block';
+                document.getElementById('rejectError').innerText = "Vui lòng nhập lý do từ chối!";
+                document.getElementById('rejectError').style.display = 'block';
                 return;
             }
 
@@ -360,9 +387,12 @@
 
                 const res = await fetch(`${API_BASE}/reject/${currentRejectId}`, {
                     method: "POST",
-                    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                    headers: getAuthHeaders(),
                     body: JSON.stringify({ ApproverId: approverId, RejectReason: reason })
                 });
+
+                // [SỬA]: Check Auth
+                if (handleAuthError(res)) return;
 
                 if (res.ok) {
                     await Swal.fire('Đã từ chối', 'Đơn nghỉ đã bị từ chối.', 'success');
@@ -376,17 +406,13 @@
             }
         });
 
-        // ============================================
-        // 4. BỘ LỌC CLIENT-SIDE
-        // ============================================
+        // ================= 4. FILTER =================
         document.getElementById("btnFilter").addEventListener("click", filterTable);
 
         function filterTable() {
             const keyword = document.getElementById("keyword").value.toLowerCase().trim();
             const department = document.getElementById("department").value;
             const status = document.getElementById("status").value;
-
-            // Lấy giá trị input month (VD: "2025-12")
             const filterMonthElement = document.getElementById("filterMonth");
             const filterMonth = filterMonthElement ? filterMonthElement.value : "";
 
@@ -397,23 +423,15 @@
                 const name = row.getAttribute("data-name");
                 const dept = row.getAttribute("data-dept");
                 const rowStatus = row.getAttribute("data-status");
-
-                // Lấy ngày gốc từ thuộc tính vừa thêm (VD: "2025-12-08T00:00:00")
                 const rowDateRaw = row.getAttribute("data-start-date");
 
-                // 1. Logic lọc
                 const matchKeyword = !keyword || name.includes(keyword) || row.innerText.toLowerCase().includes(keyword);
                 const matchDept = !department || dept === department;
                 const matchStatus = !status || rowStatus === status;
 
-                // 2. Logic lọc Tháng
                 let matchMonth = true;
                 if (filterMonth && rowDateRaw) {
-                    // Cắt chuỗi ISO lấy 7 ký tự đầu: "2025-12"
-                    const rowMonth = rowDateRaw.substring(0, 7);
-                    if (rowMonth !== filterMonth) {
-                        matchMonth = false;
-                    }
+                    if (rowDateRaw.substring(0, 7) !== filterMonth) matchMonth = false;
                 }
 
                 if (matchKeyword && matchDept && matchStatus && matchMonth) {
@@ -424,7 +442,6 @@
                 }
             });
 
-            // Hiện empty state
             const emptyState = document.getElementById("emptyState");
             if (visibleCount === 0 && rows.length > 0) {
                 emptyState.classList.remove('d-none');

@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS_FE.Dtos;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Claims;
@@ -39,7 +40,16 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             return client;
         }
+        private IActionResult? CheckAuth(HttpResponseMessage resp)
+        {
+            if (resp.StatusCode == HttpStatusCode.Unauthorized)
+                return RedirectToAction("Login", "Auth");
 
+            if (resp.StatusCode == HttpStatusCode.Forbidden)
+                return RedirectToAction("AccessDenied", "Auth");
+
+            return null; // OK
+        }
         // =============================
         // GET /profile/myprofile
         // =============================
@@ -59,7 +69,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             {
                 var client = GetAuthorizedClient();
                 var response = await client.GetAsync($"api/Employees/get-employee/{empIdStr}");
-
+                var redirect = CheckAuth(response);
+                if (redirect != null) return redirect;
                 if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                 {
                     TempData["Error"] = "Phiên đăng nhập hết hạn.";
@@ -133,7 +144,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                     "application/json");
 
                 var response = await client.PostAsync("api/EmployeesProfileRaw/create", jsonContent);
-
+                var redirect = CheckAuth(response);
+                if (redirect != null) return redirect;
                 if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                 {
                     TempData["Error"] = "Phiên đăng nhập đã hết hạn.";
@@ -187,7 +199,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 var client = GetAuthorizedClient();
                 
                 var response = await client.GetAsync($"api/EmployeesProfileRaw/my-profile-request?empId={empIdStr}");
-
+                var redirect = CheckAuth(response);
+                if (redirect != null) return redirect;
 
                 if (!response.IsSuccessStatusCode)
                 {
@@ -227,7 +240,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
                 // 🔹 1. Gọi API lấy request detail
                 var response = await client.GetAsync($"api/EmployeesProfileRaw/{id}");
-
+                var redirect = CheckAuth(response);
+                if (redirect != null) return redirect;
                 if (!response.IsSuccessStatusCode)
                 {
                     TempData["Error"] = "Không thể tải chi tiết yêu cầu.";
@@ -257,7 +271,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
                 // 🔹 3. Gọi API lấy dữ liệu employee hiện tại (thông tin cũ)
                 var responseOld = await client.GetAsync($"api/Employees/get-employee/{empIdStr}");
-
+                redirect = CheckAuth(responseOld);
+                if (redirect != null) return redirect;
                 if (!responseOld.IsSuccessStatusCode)
                 {
                     TempData["Error"] = "Không thể tải thông tin cũ.";
@@ -290,7 +305,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             {
                 var client = GetAuthorizedClient();
                 var response = await client.GetAsync($"api/EmployeesProfileRaw/{id}");
-
+                var redirect = CheckAuth(response);
+                if (redirect != null) return redirect;
                 if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                 {
                     TempData["Error"] = "Phiên đăng nhập đã hết hạn.";
@@ -369,7 +385,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                     $"api/EmployeesProfileRaw/update/{dto.Id}",
                     jsonContent
                 );
-
+                var redirect = CheckAuth(response);
+                if (redirect != null) return redirect;
                 var json = await response.Content.ReadAsStringAsync();
 
                 if (response.IsSuccessStatusCode)

@@ -1,6 +1,7 @@
 ﻿@{
     ViewData["Title"] = "Đăng ký khuôn mặt";
     Layout = "_Layout_Admin";
+    var token = Context.Session.GetString("JwtToken") ?? "";
 }
 
 <div class="container mt-5" style="max-width: 500px;">
@@ -25,10 +26,13 @@
 
 @section Scripts {
     <script>
+        // 2. Truyền token vào biến JavaScript
+        const jwtToken = '@token';
+
         const faceForm = document.getElementById("faceForm");
         const messageDiv = document.getElementById("message");
 
-               faceForm.addEventListener("submit", async (e) => {
+        faceForm.addEventListener("submit", async (e) => {
             e.preventDefault();
             messageDiv.textContent = "";
             messageDiv.className = "";
@@ -43,6 +47,13 @@
                 return;
             }
 
+            // 3. Kiểm tra Token trước khi gửi
+            if (!jwtToken) {
+                alert("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+                window.location.href = '/Auth/Login';
+                return;
+            }
+
             // 🔒 Disable nút để tránh bấm nhiều lần
             submitBtn.disabled = true;
             submitBtn.textContent = "Đang đăng ký...";
@@ -54,9 +65,28 @@
             try {
                 const response = await fetch("https://localhost:7193/api/Face/register", {
                     method: "POST",
-                    body: formData,
-                    credentials: "include"
+                    headers: {
+                        // 4. Thêm Bearer Token vào Header
+                        "Authorization": `Bearer ${jwtToken}`
+                        // LƯU Ý: KHÔNG được set "Content-Type": "multipart/form-data" ở đây
+                        // Trình duyệt sẽ tự động set boundary cho FormData
+                    },
+                    body: formData
                 });
+
+                // 5. Xử lý các mã lỗi xác thực (401/403)
+                if (response.status === 401) {
+                    messageDiv.textContent = "Phiên đăng nhập hết hạn.";
+                    messageDiv.classList.add("text-danger");
+                    setTimeout(() => window.location.href = '/Auth/Login', 1500);
+                    return;
+                }
+                if (response.status === 403) {
+                    messageDiv.textContent = "Bạn không có quyền thực hiện chức năng này.";
+                    messageDiv.classList.add("text-danger");
+                    window.location.href = '/Auth/AccessDenied'; // Nếu muốn chuyển trang ngay
+                    return;
+                }
 
                 if (response.ok) {
                     const result = await response.json();
@@ -64,11 +94,21 @@
                     messageDiv.classList.add("text-success");
                     faceForm.reset();
                 } else {
-                    const error = await response.json();
-                    messageDiv.textContent = error.message || error.error || "Đăng ký thất bại!";
+                    // Xử lý lỗi nghiệp vụ (VD: Không tìm thấy nhân viên, ảnh lỗi...)
+                    // Cố gắng đọc JSON, nếu không được thì đọc text
+                    let errorMessage = "Đăng ký thất bại!";
+                    try {
+                        const error = await response.json();
+                        errorMessage = error.message || error.error || errorMessage;
+                    } catch {
+                        errorMessage = await response.text();
+                    }
+
+                    messageDiv.textContent = errorMessage;
                     messageDiv.classList.add("text-danger");
                 }
             } catch (err) {
+                console.error(err);
                 messageDiv.textContent = "Lỗi kết nối API: " + err.message;
                 messageDiv.classList.add("text-danger");
             } finally {
@@ -77,6 +117,6 @@
                 submitBtn.textContent = "Đăng ký";
             }
         });
-
     </script>
 }
+

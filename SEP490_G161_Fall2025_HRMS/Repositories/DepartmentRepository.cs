@@ -111,35 +111,32 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             }
         }
 
-
         public async Task TransferEmployeeToDepartment(Guid empId, int newDepId)
         {
             await using var tx = await _context.Database.BeginTransactionAsync();
             try
             {
-                // Lấy thông tin nhân viên
+                // 1. Lấy thông tin nhân viên
                 var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpId == empId);
                 if (emp == null)
                     throw new Exception(MessageProvider.GetContent("MSG14"));
 
-                // Lấy phòng mới
+                // 2. Lấy phòng mới
                 var newDept = await _context.Departments.FirstOrDefaultAsync(d => d.DeptId == newDepId);
                 if (newDept == null)
                     throw new Exception(MessageProvider.GetContent("MSG13", newDepId));
 
-                // Lấy phòng cũ
+                // 3. Lấy phòng cũ
                 var oldDeptId = emp.DeptId;
                 var oldDept = oldDeptId != null
                     ? await _context.Departments.FirstOrDefaultAsync(d => d.DeptId == oldDeptId)
                     : null;
 
-                // Xử lý nếu nhân viên là trưởng phòng cũ
+                // 4. Xử lý nếu nhân viên là trưởng phòng cũ
                 if (oldDept != null && oldDept.HeadEmpId == emp.EmpId)
                 {
-                    // Set trưởng phòng cũ = null
                     oldDept.HeadEmpId = null;
 
-                    // Set ManagerId của tất cả nhân viên còn lại trong phòng cũ = null
                     var employeesInOldDept = await _context.Employees
                         .Where(e => e.DeptId == oldDeptId && e.EmpId != emp.EmpId)
                         .ToListAsync();
@@ -151,14 +148,35 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     _context.Employees.UpdateRange(employeesInOldDept);
                 }
 
-                // Set ManagerId của nhân viên sang trưởng phòng mới (nếu có)
+                // 5. Set ManagerId của nhân viên sang trưởng phòng mới (nếu có)
                 emp.ManagerId = newDept.HeadEmpId;
 
-                // Update phòng và reset vị trí về "Employee"
+                // 6. Update phòng và reset vị trí về "Employee"
                 emp.DeptId = newDepId;
                 emp.Position = "Employee";
-
                 _context.Employees.Update(emp);
+
+                // --- PHẦN MỚI: Cập nhật DeptId trong EmployeeSummaryWorkUnits ---
+                // Lấy danh sách các bản ghi chấm công/tổng hợp công của nhân viên này
+                var workUnits = await _context.EmployeeSummaryWorkUnits
+                    .Where(w => w.EmpId == empId)
+                    .ToListAsync();
+
+                if (workUnits.Any())
+                {
+                    foreach (var item in workUnits)
+                    {
+                        // Logic quan trọng: Bạn có muốn cập nhật cả những phiếu ĐÃ KHÓA (isLocked) không?
+                        // Nếu chỉ muốn cập nhật phiếu chưa khóa, hãy mở comment dòng if dưới đây:
+                        // if (item.isLocked != true) 
+                        {
+                            item.DeptId = newDepId;
+                        }
+                    }
+                    _context.EmployeeSummaryWorkUnits.UpdateRange(workUnits);
+                }
+                // ---------------------------------------------------------------
+
                 await _context.SaveChangesAsync();
                 await tx.CommitAsync();
             }

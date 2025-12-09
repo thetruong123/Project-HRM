@@ -41,6 +41,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         // POST: api/trainings
         [HttpPost]
+        [Authorize(Policy = " Per-Trainings-Manage")]
         public async Task<IActionResult> CreateTraining([FromBody] Training training)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -62,6 +63,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         // PUT: api/trainings/5
         [HttpPut("{id}")]
+        [Authorize(Policy = " Per-Trainings-Manage")]
         public async Task<IActionResult> UpdateTraining(int id, [FromBody] Training training)
         {
             if (id != training.TrainingId) return BadRequest(new { message = "ID không khớp." });
@@ -83,6 +85,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         // DELETE: api/trainings/5
         [HttpDelete("{id}")]
+        [Authorize(Policy = " Per-Trainings-Manage")]
         public async Task<IActionResult> DeleteTraining(int id)
         {
             try
@@ -103,9 +106,10 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         // ==========================================
         // 2. QUẢN LÝ HỌC VIÊN (PARTICIPANTS)
         // ==========================================
-
+       
         // GET: api/trainings/5/participants
         [HttpGet("{id}/participants")]
+            [Authorize(Policy = " Per-Trainings-Manage")]
         public async Task<IActionResult> GetParticipants(int id)
         {
             var list = await _repo.GetParticipantsByTrainingId(id);
@@ -115,6 +119,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         // POST: api/trainings/5/participants
         // Body: [ "guid-1", "guid-2" ]
         [HttpPost("{id}/participants")]
+        [Authorize(Policy = " Per-Trainings-Manage")]
         public async Task<IActionResult> AddParticipants(int id, [FromBody] List<Guid> empIds)
         {
             try
@@ -131,6 +136,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         // PUT: api/trainings/participants/result
         // Body: { "TrainingId": 1, "EmpId": "...", "Score": 8.5, "Status": "Passed" }
         [HttpPut("participants/result")]
+        [Authorize(Policy = " Per-Trainings-Manage")]
         public async Task<IActionResult> UpdateResult([FromBody] UpdateResultDto dto)
         {
             try
@@ -150,6 +156,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         // DELETE: api/trainings/5/participants/guid-emp-id
         [HttpDelete("{trainingId}/participants/{empId}")]
+        [Authorize(Policy = " Per-Trainings-Manage")]
         public async Task<IActionResult> RemoveParticipant(int trainingId, Guid empId)
         {
             await _repo.RemoveParticipantAsync(trainingId, empId);

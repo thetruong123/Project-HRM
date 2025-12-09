@@ -7,24 +7,24 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Net.Http.Headers;
 using System.Threading.Tasks;
 
 namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 {
     public class LeavesController : Controller
     {
-        private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IHttpClientFactory _httpFactory;
 
-        public LeavesController(IHttpClientFactory httpClientFactory)
+        public LeavesController(IHttpClientFactory httpFactory)
         {
-            _httpClientFactory = httpClientFactory;
+            _httpFactory = httpFactory;
         }
 
-        private HttpClient GetAuthorizedClient()
+        private HttpClient GetClient()
         {
-            var client = _httpClientFactory.CreateClient();
+            var client = _httpFactory.CreateClient();
             client.BaseAddress = new Uri("https://localhost:7193/");
 
             var token = HttpContext.Session.GetString("JwtToken");
@@ -34,154 +34,121 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                     new AuthenticationHeaderValue("Bearer", token);
             }
 
-            client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             return client;
         }
 
-        // ======================================================
-        // MANAGER: xem đơn <= 3 ngày
-        // ======================================================
+        // ----------------------------- AUTH CHECK -----------------------------
+        private IActionResult? CheckAuth(HttpResponseMessage resp)
+        {
+            if (resp.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                return RedirectToAction("Login", "Auth");
+
+            if (resp.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                return RedirectToAction("AccessDenied", "Auth");
+
+            return null;
+        }
+
+        // ----------------------------- Helper: Get DeptId -----------------------------
+        private async Task<int?> GetDeptId(Guid empId, HttpClient client)
+        {
+            var resp = await client.GetAsync($"api/Employees/get-employee/{empId}");
+
+            var redirect = CheckAuth(resp);
+            if (redirect != null) return null;
+
+            if (!resp.IsSuccessStatusCode) return null;
+
+            var emp = await resp.Content.ReadFromJsonAsync<EmployeeDto>();
+            return emp?.DeptId;
+        }
+
+        // ----------------------------- MANAGER: xem đơn <= 3 ngày -----------------------------
         [HttpGet]
         public async Task<IActionResult> Manager()
         {
-            // Lấy empId từ claim
+            // Lấy Employee ID từ Claim
             var empIdStr = User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value;
-            if (string.IsNullOrEmpty(empIdStr) || !Guid.TryParse(empIdStr, out Guid empId))
-            {
-                TempData["error"] = "Không xác định được nhân viên!";
-                return RedirectToAction("Login", "Account");
-            }
+            if (!Guid.TryParse(empIdStr, out Guid empId))
+                return RedirectToAction("Login", "Auth");
 
-            var client = GetAuthorizedClient();
-            int? deptId = null;
-            try
-            {
-                var employee = await client.GetFromJsonAsync<EmployeeDto>($"api/Employees/get-employee/{empId}");
-                if (employee != null)
-                    deptId = employee.DeptId;
-            }
-            catch
+            var client = GetClient();
+
+            // Lấy phòng ban của user
+            var deptId = await GetDeptId(empId, client);
+            if (deptId == null)
             {
                 TempData["error"] = "Không lấy được thông tin phòng ban!";
                 return RedirectToAction("Index", "Home");
             }
 
-            List<LeaveViewModel>? leaves;
-            try
+            var url = $"api/leaves/by-dept-for-manager?deptId={deptId}&empId={empId}";
+            var resp = await client.GetAsync(url);
+
+            var redirect = CheckAuth(resp);
+            if (redirect != null) return redirect;
+
+            List<LeaveViewModel> leaves = new();
+
+            if (resp.IsSuccessStatusCode)
             {
-                var url = $"api/leaves/by-dept-for-manager?deptId={deptId}&empId={empId}";
-                var response = await client.GetAsync(url);
-                if (response.IsSuccessStatusCode)
-                {
-                    leaves = await response.Content.ReadFromJsonAsync<List<LeaveViewModel>>();
-                    TempData["success"] = "Lấy danh sách đơn nghỉ thành công!";
-                }
-                else
-                {
-                    var apiMsg = await response.Content.ReadFromJsonAsync<ApiMessage>();
-                    TempData["error"] = apiMsg?.message ?? "Lỗi khi lấy dữ liệu từ API!";
-                    leaves = new List<LeaveViewModel>();
-                }
+                leaves = await resp.Content.ReadFromJsonAsync<List<LeaveViewModel>>() ?? new();
             }
-            catch (Exception ex)
+            else
             {
-                TempData["error"] = "Lỗi khi gọi API: " + ex.Message;
-                leaves = new List<LeaveViewModel>();
+                TempData["error"] = await resp.Content.ReadAsStringAsync();
             }
 
-            var result = leaves.OrderByDescending(l => l.StartDate).ToList();
-            return View(result);
+            return View(leaves.OrderByDescending(x => x.StartDate));
         }
 
-
+        // ----------------------------- PARENT DEPARTMENT -----------------------------
         [HttpGet]
         public async Task<IActionResult> ParentDepartment()
         {
             var empIdStr = User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value;
-            if (string.IsNullOrEmpty(empIdStr) || !Guid.TryParse(empIdStr, out Guid empId))
-            {
-                TempData["error"] = "Không xác định được nhân viên!";
-                return RedirectToAction("Login", "Account");
-            }
+            if (!Guid.TryParse(empIdStr, out Guid empId))
+                return RedirectToAction("Login", "Auth");
 
-            var client = GetAuthorizedClient();
-            int? deptId = null;
-            try
-            {
-                var employee = await client.GetFromJsonAsync<EmployeeDto>($"api/Employees/get-employee/{empId}");
-                if (employee != null)
-                    deptId = employee.DeptId;
-            }
-            catch
+            var client = GetClient();
+
+            var deptId = await GetDeptId(empId, client);
+            if (deptId == null)
             {
                 TempData["error"] = "Không lấy được thông tin phòng ban!";
                 return RedirectToAction("Index", "Home");
             }
 
-            List<LeaveViewModel>? leaves;
-            try
+            var resp = await client.GetAsync($"api/leaves/child-head-leaves/{deptId}");
+
+            var redirect = CheckAuth(resp);
+            if (redirect != null) return redirect;
+
+            List<LeaveViewModel> leaves = new();
+
+            if (resp.IsSuccessStatusCode)
             {
-                var url = $"api/leaves/child-head-leaves/{deptId}";
-                var response = await client.GetAsync(url);
-
-                if (response.IsSuccessStatusCode)
-                {
-                    leaves = await response.Content.ReadFromJsonAsync<List<LeaveViewModel>>();
-                    TempData["success"] = "Lấy danh sách đơn nghỉ thành công!";
-                }
-                else
-                {
-                    var content = await response.Content.ReadAsStringAsync();
-
-                    try
-                    {
-                        var apiMsg = System.Text.Json.JsonSerializer.Deserialize<ApiMessage>(content);
-                        TempData["error"] = apiMsg?.message ?? "Lỗi khi lấy dữ liệu từ API!";
-                    }
-                    catch
-                    {
-                        TempData["error"] = "Lỗi khi lấy dữ liệu từ API: " + content;
-                    }
-
-                    leaves = new List<LeaveViewModel>();
-                }
+                leaves = await resp.Content.ReadFromJsonAsync<List<LeaveViewModel>>() ?? new();
             }
-            catch (Exception ex)
+            else
             {
-                TempData["error"] = "Lỗi khi gọi API: " + ex.Message;
-                leaves = new List<LeaveViewModel>();
+                TempData["error"] = await resp.Content.ReadAsStringAsync();
             }
 
-
-            var result = leaves.OrderByDescending(l => l.StartDate).ToList();
-            return View(result);
+            return View(leaves.OrderByDescending(x => x.StartDate));
         }
 
-
-
-        // ======================================================
-        // HR: xem đơn > 3 ngày + filter
-        // ======================================================
-        [HttpGet]
-        public async Task<IActionResult> Hr()
-        {
-           
-
-            return View();
-        }
-
-        // ======================================================
-        // FORM gửi yêu cầu nghỉ
-        // ======================================================
-        [HttpGet]
-        public IActionResult SendRequest()
+        // ----------------------------- HR -----------------------------
+        public IActionResult Hr()
         {
             return View();
         }
 
-        // ======================================================
-        // SUBMIT yêu cầu nghỉ -> gọi api/leaves/create
-        // ======================================================
+        // ----------------------------- FORM SEND REQUEST -----------------------------
+        [HttpGet]
+        public IActionResult SendRequest() => View();
+
+        // SUBMIT yêu cầu nghỉ
         [HttpPost]
         public async Task<IActionResult> SendRequest(CreateLeaveDto model)
         {
@@ -189,178 +156,108 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 return View(model);
 
             var empIdStr = User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value;
-            if (string.IsNullOrEmpty(empIdStr) || !Guid.TryParse(empIdStr, out Guid empId))
-            {
-                TempData["error"] = "Không xác định được nhân viên!";
-                return RedirectToAction("Login", "Account");
-            }
+
+            if (!Guid.TryParse(empIdStr, out Guid empId))
+                return RedirectToAction("Login", "Auth");
 
             model.EmpId = empId;
 
-            var client = GetAuthorizedClient();
-            var response = await client.PostAsJsonAsync("api/Leaves/create", model);
+            var client = GetClient();
+            var resp = await client.PostAsJsonAsync("api/Leaves/create", model);
 
-            // Nếu thành công → đọc message API trả về
-            if (response.IsSuccessStatusCode)
+            var redirect = CheckAuth(resp);
+            if (redirect != null) return redirect;
+
+            if (resp.IsSuccessStatusCode)
             {
-                var apiMsg = await response.Content.ReadFromJsonAsync<ApiMessage>();
-                TempData["success"] = apiMsg?.message ?? "Gửi yêu cầu nghỉ thành công!";
-
+                var msg = await resp.Content.ReadFromJsonAsync<ApiMessage>();
+                TempData["success"] = msg?.message ?? "Gửi thành công";
                 return RedirectToAction("SendRequest");
             }
 
-            // Nếu lỗi → đọc message lỗi từ API
-            var errorMsg = await response.Content.ReadAsStringAsync();
-            TempData["error"] = "Lỗi: " + errorMsg;
-
+            TempData["error"] = await resp.Content.ReadAsStringAsync();
             return View(model);
         }
 
-
-
-
-        // ======================================================
-        // MY LEAVE REQUESTS - Nhân viên xem đơn nghỉ của chính mình
-        // ======================================================
+        // ----------------------------- My Requests -----------------------------
         public async Task<IActionResult> MyLeavesRequest()
         {
             var empIdStr = User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value;
 
-            if (string.IsNullOrEmpty(empIdStr) || !Guid.TryParse(empIdStr, out Guid empId))
-            {
-                TempData["error"] = "Không thể xác định tài khoản nhân viên.";
-                return RedirectToAction("Login", "Account");
-            }
+            if (!Guid.TryParse(empIdStr, out Guid empId))
+                return RedirectToAction("Login", "Auth");
 
-            var client = GetAuthorizedClient();
+            var client = GetClient();
+            var resp = await client.GetAsync($"api/leaves/by-emp/{empId}");
 
-            List<LeaveDtos>? leaves;
+            var redirect = CheckAuth(resp);
+            if (redirect != null) return redirect;
 
-            try
-            {
-                leaves = await client.GetFromJsonAsync<List<LeaveDtos>>($"api/leaves/by-emp/{empId}");
-            }
-            catch
-            {
-                leaves = new List<LeaveDtos>();
-            }
+            List<LeaveDtos> leaves = new();
 
-            // Sort theo ngày gửi
-            var result = leaves
-                .OrderByDescending(l => l.RequestedAt)
-                .ToList();
+            if (resp.IsSuccessStatusCode)
+                leaves = await resp.Content.ReadFromJsonAsync<List<LeaveDtos>>() ?? new();
 
-            return View(result);  // tạo View MyLeavesRequest.cshtml
+            return View(leaves.OrderByDescending(x => x.RequestedAt));
         }
 
-        // ======================================================
-        // Xem chi tiết đơn nghỉ theo ID
-        // ======================================================
+        // ----------------------------- Detail -----------------------------
         [HttpGet]
         public async Task<IActionResult> MyRequestDetail(int id)
         {
-            var client = GetAuthorizedClient();
+            var client = GetClient();
+            var resp = await client.GetAsync($"api/leaves/{id}");
 
-            LeaveDtos? leave;
-            try
-            {
-                leave = await client.GetFromJsonAsync<LeaveDtos>($"api/leaves/{id}");
-            }
-            catch
-            {
-                leave = null;
-            }
+            var redirect = CheckAuth(resp);
+            if (redirect != null) return redirect;
 
-            if (leave == null)
-            {
-                TempData["error"] = "Không tìm thấy đơn nghỉ.";
-                return RedirectToAction("Manager"); // hoặc Hr / MyLeavesRequest tùy context
-            }
+            if (!resp.IsSuccessStatusCode)
+                return RedirectToAction("Manager");
 
-            return View(leave); // tạo view Details.cshtml để hiển thị chi tiết đơn nghỉ
+            var data = await resp.Content.ReadFromJsonAsync<LeaveDtos>();
+            return View(data);
         }
-        // ======================================================
-        // TIMEKEEPER: Xem lịch nghỉ đã duyệt theo phòng ban
-        // Gọi API: api/leaves/approved/department/{deptId}
-        // ======================================================
+
+        // ----------------------------- TIMEKEEPING -----------------------------
         [HttpGet]
         public async Task<IActionResult> Timekeeping(int? deptId)
         {
-            var client = GetAuthorizedClient();
+            var client = GetClient();
 
-            // 1. Nếu chưa chọn phòng ban (lần đầu vào trang), lấy phòng ban của người đang login làm mặc định
+            // Nếu chưa chọn deptId -> lấy deptId user
             if (!deptId.HasValue)
             {
                 var empIdStr = User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value;
-                if (!string.IsNullOrEmpty(empIdStr) && Guid.TryParse(empIdStr, out Guid empId))
-                {
-                    try
-                    {
-                        var employee = await client.GetFromJsonAsync<EmployeeDto>($"api/Employees/get-employee/{empId}");
-                        if (employee != null)
-                        {
-                            deptId = employee.DeptId;
-                        }
-                    }
-                    catch
-                    {
-                        // Không lấy được thông tin nhân viên thì thôi, để deptId = null
-                    }
-                }
+                if (Guid.TryParse(empIdStr, out Guid empId))
+                    deptId = await GetDeptId(empId, client);
             }
 
-            List<LeaveViewModel>? leaves = new List<LeaveViewModel>();
+            List<LeaveViewModel> leaves = new();
 
-            // 2. Nếu đã có deptId (từ param hoặc từ default user), gọi API lấy dữ liệu
             if (deptId.HasValue)
             {
-                try
-                {
-                    var url = $"api/leaves/approved/department/{deptId}";
-                    var response = await client.GetAsync(url);
+                var resp = await client.GetAsync($"api/leaves/approved/department/{deptId}");
 
-                    if (response.IsSuccessStatusCode)
-                    {
-                        leaves = await response.Content.ReadFromJsonAsync<List<LeaveViewModel>>();
-                        // Sắp xếp: Ngày nghỉ gần nhất lên đầu
-                        leaves = leaves?.OrderByDescending(l => l.StartDate).ToList();
-                        TempData["success"] = "Tải dữ liệu chấm công thành công!";
-                    }
-                    else
-                    {
-                        var content = await response.Content.ReadAsStringAsync();
-                        TempData["error"] = "Lỗi tải dữ liệu: " + content;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    TempData["error"] = "Lỗi kết nối API: " + ex.Message;
-                }
-            }
-            else
-            {
-                TempData["info"] = "Vui lòng chọn phòng ban để xem dữ liệu.";
+                var redirect = CheckAuth(resp);
+                if (redirect != null) return redirect;
+
+                if (resp.IsSuccessStatusCode)
+                    leaves = await resp.Content.ReadFromJsonAsync<List<LeaveViewModel>>() ?? new();
+                else
+                    TempData["error"] = await resp.Content.ReadAsStringAsync();
             }
 
-            // 3. (Tùy chọn) Gọi API lấy danh sách tất cả phòng ban để hiển thị Dropdown trong View
-            // Giả sử bạn có API: api/Departments
+            // Lấy list phòng ban (nếu API có)
             try
             {
-                var deptResponse = await client.GetAsync("api/Departments");
-                if (deptResponse.IsSuccessStatusCode)
-                {
-                    // Bạn cần tạo class DepartmentDto hoặc dùng dynamic
-                    var departments = await deptResponse.Content.ReadFromJsonAsync<List<dynamic>>();
-                    ViewBag.Departments = departments;
-                }
+                var resp = await client.GetAsync("api/Departments");
+                if (resp.IsSuccessStatusCode)
+                    ViewBag.Departments = await resp.Content.ReadFromJsonAsync<List<dynamic>>();
             }
-            catch { /* Bỏ qua nếu chưa có API lấy list phòng ban */ }
+            catch { }
 
-            // Lưu deptId hiện tại vào ViewBag để View set selected cho Dropdown
             ViewBag.CurrentDeptId = deptId;
-
-            return View(leaves ?? new List<LeaveViewModel>());
+            return View(leaves.OrderByDescending(x => x.StartDate));
         }
-
     }
 }

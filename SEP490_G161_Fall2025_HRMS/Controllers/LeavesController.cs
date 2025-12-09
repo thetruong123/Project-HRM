@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
@@ -22,6 +23,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         // Manager: xem đơn trong phòng mình (trừ bản thân, < 3 ngày)
         // ======================================================
         [HttpGet("by-dept-for-manager")]
+        [Authorize(Policy = ("Per-Leaves-ForHeadDepart"))]
         public async Task<IActionResult> GetByDepartForManager(
             [FromQuery] int? deptId,
             [FromQuery] Guid? empId)
@@ -35,6 +37,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         // Director: xem tất cả đơn > 3 ngày và tất cả đơn của trưởng phòng
         // ======================================================
         [HttpGet("for-director")]
+        [Authorize(Policy = ("Per-Leaves-ForDirector"))]
         public async Task<IActionResult> GetForDirector()
         {
             var data = await _repo.GetForDirector();
@@ -42,6 +45,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
         [HttpGet("child-head-leaves/{parentDeptId}")]
+        [Authorize(Policy = ("Per-Leaves-ForParentDepart"))]
         public async Task<IActionResult> GetLeavesOfChildHeads(int parentDeptId)
         {
             if (parentDeptId <= 0)
@@ -85,6 +89,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 		}
 
         [HttpPost("approve/{id}")]
+        [Authorize(Policy = ("Per-Leaves-Approve"))]
         public async Task<IActionResult> Approve(int id, [FromBody] UpdateLeaveStatusDto dto)
         {
             dto.LeaveId = id;
@@ -98,6 +103,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
 
         [HttpPost("reject/{id}")]
+        [Authorize(Policy = ("Per-Leaves-Reject"))]
         public async Task<IActionResult> Reject(int id, [FromBody] UpdateLeaveStatusDto dto)
         {
             dto.LeaveId = id;

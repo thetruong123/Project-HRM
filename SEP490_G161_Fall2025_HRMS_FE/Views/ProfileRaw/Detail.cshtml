@@ -4,6 +4,7 @@
     ViewData["Title"] = "Duyệt hồ sơ nhân viên";
     Layout = "_Layout_Admin";
     var reviewerId = User.FindFirst("EmpId")?.Value;
+    var token = Context.Session.GetString("JwtToken") ?? "";
 }
 
 <style>
@@ -281,11 +282,15 @@
 
 <script>
     document.addEventListener("DOMContentLoaded", function () {
+        // 2. Truyền token vào biến JavaScript
+        const jwtToken = '@token';
+
         const id = document.getElementById("reqId").value;
         const reviewerId = document.getElementById("reviewerId").value;
 
         // Helper: Hiển thị loading button
         function toggleLoading(btn, isLoading) {
+            if (!btn) return; // Phòng trường hợp nút bị null
             if (isLoading) {
                 btn.disabled = true;
                 btn.dataset.originalText = btn.innerHTML;
@@ -298,6 +303,13 @@
 
         // Helper: Gọi API
         async function sendReview(status, comment = null, btnElement) {
+            // Kiểm tra token trước khi gọi
+            if (!jwtToken) {
+                alert("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+                window.location.href = "/Auth/Login";
+                return;
+            }
+
             toggleLoading(btnElement, true);
 
             const payload = {
@@ -309,12 +321,28 @@
             try {
                 const res = await fetch(`https://localhost:7193/api/EmployeesProfileRaw/review/${id}`, {
                     method: "PUT",
-                    headers: { "Content-Type": "application/json" },
+                    headers: {
+                        "Content-Type": "application/json",
+                        // 3. Thêm Token vào Header
+                        "Authorization": `Bearer ${jwtToken}`
+                    },
                     body: JSON.stringify(payload)
                 });
 
+                // 4. Xử lý các lỗi xác thực (401/403)
+                if (res.status === 401) {
+                    alert("Phiên đăng nhập đã hết hạn.");
+                    window.location.href = "/Auth/Login";
+                    return;
+                }
+                if (res.status === 403) {
+                    alert("Bạn không có quyền thực hiện thao tác này.");
+                    // window.location.href = "/Auth/AccessDenied"; // Nếu muốn chuyển trang
+                    toggleLoading(btnElement, false);
+                    return;
+                }
+
                 if (res.ok) {
-                    // Show success alert (dùng alert thường hoặc thay bằng SweetAlert2 nếu có)
                     alert(`Thành công! Đã ${status === "Approved" ? "duyệt" : "từ chối"} yêu cầu.`);
                     window.location.href = "/ProfileRaw/Index";
                 } else {
@@ -330,34 +358,40 @@
         }
 
         // 1. Xử lý nút Duyệt
-        document.getElementById("btnApprove").addEventListener("click", function () {
-            if (confirm("Bạn có chắc chắn muốn duyệt thông tin này và cập nhật vào hồ sơ chính thức?")) {
-                sendReview("Approved", null, this);
-            }
-        });
+        const btnApprove = document.getElementById("btnApprove");
+        if (btnApprove) {
+            btnApprove.addEventListener("click", function () {
+                if (confirm("Bạn có chắc chắn muốn duyệt thông tin này và cập nhật vào hồ sơ chính thức?")) {
+                    sendReview("Approved", null, this);
+                }
+            });
+        }
 
         // 2. Xử lý nút Từ chối trong Modal
-        document.getElementById("btnConfirmReject").addEventListener("click", function () {
-            const reason = document.getElementById("rejectReason").value.trim();
-            const errorMsg = document.getElementById("rejectError");
+        const btnConfirmReject = document.getElementById("btnConfirmReject");
+        if (btnConfirmReject) {
+            btnConfirmReject.addEventListener("click", function () {
+                const reason = document.getElementById("rejectReason").value.trim();
+                const errorMsg = document.getElementById("rejectError");
 
-            if (!reason) {
-                errorMsg.classList.remove("d-none");
-                document.getElementById("rejectReason").focus();
-                return;
-            }
+                if (!reason) {
+                    errorMsg.classList.remove("d-none");
+                    document.getElementById("rejectReason").focus();
+                    return;
+                }
 
-            errorMsg.classList.add("d-none");
+                errorMsg.classList.add("d-none");
 
-            // Ẩn modal trước khi gọi API
-            const modalEl = document.getElementById('rejectModal');
-            const modal = bootstrap.Modal.getInstance(modalEl);
-            modal.hide();
+                // Ẩn modal trước khi gọi API
+                const modalEl = document.getElementById('rejectModal');
+                const modal = bootstrap.Modal.getInstance(modalEl);
+                modal.hide();
 
-            // Gọi API (truyền button này vào để hiện loading nếu muốn, hoặc dùng loading toàn trang)
-            // Ở đây ta dùng loading trên nút "Từ chối" ở modal thì không hợp lý vì modal đóng rồi.
-            // Ta có thể hiện loading overlay hoặc đơn giản là gọi hàm.
-            sendReview("Rejected", reason, document.querySelector('button[data-bs-target="#rejectModal"]'));
-        });
+                // Gọi API
+                // Lưu ý: Nút kích hoạt modal là nút "Từ chối" ban đầu
+                const triggerBtn = document.querySelector('button[data-bs-target="#rejectModal"]');
+                sendReview("Rejected", reason, triggerBtn);
+            });
+        }
     });
 </script>
