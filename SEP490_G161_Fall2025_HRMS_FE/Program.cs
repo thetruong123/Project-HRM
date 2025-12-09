@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
+using SEP490_G161_Fall2025_HRMS_FE.Middlewares;
 using SEP490_G161_Fall2025_HRMS_FE.Sevices;
 using System.Text;
 namespace SEP490_G161_Fall2025_HRMS_FE
@@ -20,10 +21,11 @@ namespace SEP490_G161_Fall2025_HRMS_FE
             builder.Services.AddControllersWithViews();
             builder.Services.AddHttpClient();
 
-            builder.Services.AddHttpContextAccessor();
             builder.Services.AddScoped<ApiClient>();
 
-			builder.Services.AddHttpClient("HRMSApi", client =>
+
+
+            builder.Services.AddHttpClient("HRMSApi", client =>
 			{
 				client.BaseAddress = new Uri("https://localhost:7193/api/");
 			});
@@ -97,6 +99,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE
             app.UseSession();
             app.UseAuthentication();
             app.UseAuthorization();
+            // Middleware xử lý token và redirect
+            app.UseMiddleware<ApiAuthMiddleware>();
 
             app.MapControllerRoute(
                 name: "default",

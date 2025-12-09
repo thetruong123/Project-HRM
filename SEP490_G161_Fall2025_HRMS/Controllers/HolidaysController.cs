@@ -1,8 +1,9 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.Dtos;
+using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Services;
 using SEP490_G161_Fall2025_HRMS.Services;
-using SEP490_G161_Fall2025_HRMS.Helpers;
 namespace SEP490_G161_Fall2025_HRMS.Controllers
 {
 	[ApiController]
@@ -17,7 +18,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 		}
 
 		[HttpGet]
-		public async Task<IActionResult> GetAll() => Ok(await _service.GetAllAsync());
+     
+        public async Task<IActionResult> GetAll() => Ok(await _service.GetAllAsync());
 
 		[HttpGet("{id:int}")]
 		public async Task<IActionResult> GetById(int id)
@@ -27,7 +29,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 		}
 
 		[HttpPost]
-		public async Task<IActionResult> Create([FromBody] HolidaysCreateDto dto)
+        [Authorize(Policy = "Per-Holidays-Create")]
+        public async Task<IActionResult> Create([FromBody] HolidaysCreateDto dto)
 		{
 			try
 			{
@@ -38,7 +41,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 		}
 
 		[HttpPut("{id:int}")]
-		public async Task<IActionResult> Update(int id, [FromBody] HolidaysUpdateDto dto)
+        [Authorize(Policy = "Per-Holidays-Update")]
+        public async Task<IActionResult> Update(int id, [FromBody] HolidaysUpdateDto dto)
 		{
 			try
 			{
@@ -49,7 +53,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 		}
 
 		[HttpDelete("{id:int}")]
-		public async Task<IActionResult> Delete(int id)
+        [Authorize(Policy = "Per-Holidays-Delete")]
+        public async Task<IActionResult> Delete(int id)
 		{
 			var ok = await _service.DeleteAsync(id);
 			return ok ? NoContent() : NotFound();

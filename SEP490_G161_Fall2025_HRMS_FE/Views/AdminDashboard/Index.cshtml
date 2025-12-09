@@ -1,6 +1,7 @@
 ﻿﻿@{
 ViewData["Title"] = "Admin Dashboard";
 Layout = "_Layout_Admin";
+var token = Context.Session.GetString("JwtToken") ?? "";
 }
 
 
@@ -128,15 +129,38 @@ Layout = "_Layout_Admin";
 
     <script>
         const API_BASE = "https://localhost:7193/api/AdminDashboard";
+        const JWT_TOKEN = "@token";
+                       async function secureFetch(url, options = {}) {
+            options.headers = {
+                ...(options.headers || {}),
+                "Authorization": `Bearer ${JWT_TOKEN}`
+            };
+
+            const res = await fetch(url, options);
+
+            if (res.status === 401) {
+                window.location.href = "/Auth/Login";
+                return null;
+            }
+            if (res.status === 403) {
+                window.location.href = "/Auth/AccessDenied";
+                return null;
+            }
+
+            return res.ok ? res : null;
+        }
+
 
                   async function loadDashboard() {
             try {
-                const [statsRes, topLeaveRes, deptRes, todayOtRes] = await Promise.all([
-                    fetch(`${API_BASE}/stats`),
-                    fetch(`${API_BASE}/top-leaves`),
-                    fetch(`${API_BASE}/departments`),
-                    fetch("https://localhost:7193/api/OvertimeRecord/today")
-                ]);
+                        const [statsRes, topLeaveRes, deptRes, todayOtRes] = await Promise.all([
+            secureFetch(`${API_BASE}/stats`),
+            secureFetch(`${API_BASE}/top-leaves`),
+            secureFetch(`${API_BASE}/departments`),
+            secureFetch("https://localhost:7193/api/OvertimeRecord/today")
+        ]);
+        if (!statsRes) return; // vì đã redirect 401
+
 
                 const stats = await statsRes.json();
                 const topLeaves = await topLeaveRes.json();

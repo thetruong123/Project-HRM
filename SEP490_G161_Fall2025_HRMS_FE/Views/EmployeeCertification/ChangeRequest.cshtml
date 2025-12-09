@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Duyệt yêu cầu chứng chỉ";
     Layout = "_Layout_Admin";
+    var token = Context.Session.GetString("JwtToken") ?? "";
 }
 
 <style>
@@ -589,7 +590,7 @@
                 reviewModal.show();
             });
         });
-
+        const jwtToken = '@token';
         submitBtn.onclick = async () => {
             const comment = document.getElementById("reviewComment").value.trim();
 
@@ -605,21 +606,33 @@
                 alert("❌ Vui lòng nhập lý do từ chối.");
                 return;
             }
-
+            if (!jwtToken) {
+                alert("⚠️ Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+                window.location.href = '/Auth/Login'; // Đường dẫn login của bạn
+                return;
+            }
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
-
+               
+        
             try {
                 const res = await fetch(`https://localhost:7193/api/EmployeeCertificationRaw/review/${reviewId}`, {
                     method: "POST",
-                    headers: { "Content-Type": "application/json" },
+                    headers: { "Content-Type": "application/json","Authorization": `Bearer ${jwtToken}` },
                     body: JSON.stringify({
                         Status: reviewAction,
                         Comment: comment,
                         ReviewerId: reviewerId
                     })
                 });
-
+                if (res.status === 403) {
+                    window.location.href = '/Auth/AccessDenied'; // Không có quyền truy cập resource này
+                    return;
+                }
+                if (res.status === 401) {
+                    window.location.href = '/Auth/Login'; // Token hết hạn hoặc không hợp lệ
+                    return;
+                }
                 if (res.ok) {
                     alert("✅ Đã duyệt yêu cầu thành công!");
                     location.reload();

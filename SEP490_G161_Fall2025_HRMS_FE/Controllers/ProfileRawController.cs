@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS_FE.Dtos;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 
@@ -36,7 +37,16 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             return client;
         }
+        private IActionResult? CheckAuth(HttpResponseMessage resp)
+        {
+            if (resp.StatusCode == HttpStatusCode.Unauthorized)
+                return RedirectToAction("Login", "Auth");
 
+            if (resp.StatusCode == HttpStatusCode.Forbidden)
+                return RedirectToAction("AccessDenied", "Auth");
+
+            return null; // OK
+        }
         // =============================
         // INDEX – danh sách yêu cầu pending
         // =============================
@@ -46,7 +56,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             {
                 var client = GetAuthorizedClient();
                 var response = await client.GetAsync("api/EmployeesProfileRaw/pending");
-
+                var redirect = CheckAuth(response);
+                if (redirect != null) return redirect;
                 // Token expired → redirect login
                 if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                 {
@@ -95,7 +106,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             {
                 var client = GetAuthorizedClient();
                 var response = await client.GetAsync($"api/EmployeesProfileRaw/{id}");
-
+                var redirect = CheckAuth(response);
+                if (redirect != null) return redirect;
                 if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                 {
                     TempData["Error"] = "Phiên đăng nhập đã hết hạn.";
@@ -121,6 +133,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
                 // 🔹 Lấy thông tin nhân viên hiện tại (cũ) từ API
                 var empResponse = await client.GetAsync($"api/Employees/get-employee/{data.EmpId}");
+                redirect = CheckAuth(empResponse);
+                if (redirect != null) return redirect;
                 if (empResponse.IsSuccessStatusCode)
                 {
                     var empJson = await empResponse.Content.ReadAsStringAsync();

@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Models;
@@ -71,6 +72,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         // ============================ REVIEW REQUEST ============================
         [HttpPost("review/{rawId}")]
+        [Authorize(Policy = ("Per-EmployeeCertificationRaw-Review"))]
         public async Task<IActionResult> ReviewRequest(int rawId, [FromBody] ReviewRequestDto reviewDto)
         {
             if (reviewDto == null)

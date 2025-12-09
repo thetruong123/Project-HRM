@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Quản lý yêu cầu hỗ trợ";
     Layout = "_Layout_Employee";
+    var token = Context.Session.GetString("JwtToken") ?? "";
 }
 
 <div class="container-fluid py-4 px-4">
@@ -334,135 +335,187 @@
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-    // Tooltip initialization
-    document.addEventListener("DOMContentLoaded", function(){
-        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-            return new bootstrap.Tooltip(tooltipTriggerEl);
-        });
-    });
+        // ================= CONFIG & GLOBAL VARS =================
+        const jwtToken = '@token';
+        // Lấy EmpId một lần duy nhất ở phạm vi toàn cục
+        const currentEmpId = '@Html.Raw(User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value)';
 
-    function openImagePreview(url) {
-        if(!url || url.includes("ui-avatars")) return;
-        const img = document.getElementById("previewImage");
-        img.src = url;
-        new bootstrap.Modal(document.getElementById("imagePreviewModal")).show();
-    }
+        // ================= HELPERS =================
 
-    // --- HÀM LỌC TỔNG HỢP (SEARCH + STATUS + PRIORITY) ---
-    // Thay thế cho các hàm searchTable và filterStatus cũ
-    function applyFilters() {
-        // 1. Lấy giá trị input
-        const searchText = document.getElementById("searchInput").value.toLowerCase();
-        const statusValue = document.getElementById("statusFilter").value;
-        const priorityValue = document.getElementById("priorityFilter").value;
-
-        // 2. Lấy các dòng bảng
-        const table = document.getElementById("ticketTable");
-        const rows = table.getElementsByTagName("tbody")[0].getElementsByTagName("tr");
-
-        // 3. Duyệt và kiểm tra điều kiện
-        for (let i = 0; i < rows.length; i++) {
-            const row = rows[i];
-
-            // Bỏ qua dòng "Không tìm thấy dữ liệu"
-            if (row.cells.length < 2) continue;
-
-            // Lấy dữ liệu từ dòng
-            const rowText = row.innerText.toLowerCase();
-            const rowStatus = row.getAttribute("data-status");
-            const rowPriority = row.getAttribute("data-priority");
-
-            // Logic kiểm tra (AND)
-            const isSearchMatch = rowText.includes(searchText);
-            const isStatusMatch = (statusValue === "all") || (rowStatus === statusValue);
-            const isPriorityMatch = (priorityValue === "all") || (rowPriority === priorityValue);
-
-            // Hiện nếu thỏa mãn TẤT CẢ
-            if (isSearchMatch && isStatusMatch && isPriorityMatch) {
-                row.style.display = "";
-            } else {
-                row.style.display = "none";
-            }
-        }
-    }
-
-    // --- API LOGIC ---
-
-    function openAssignModal(ticketId) {
-        document.getElementById("ticketIdAssign").value = ticketId;
-        new bootstrap.Modal(document.getElementById('assignModal')).show();
-    }
-
-    async function assignTicket() {
-        const ticketId = document.getElementById("ticketIdAssign").value;
-        const handlerId = document.getElementById("handlerSelect").value;
-
-        if (!handlerId) {
-            Swal.fire('Lỗi', 'Vui lòng chọn nhân viên xử lý', 'error');
-            return;
+        // 1. Hàm tạo Header chứa Token
+        function getAuthHeaders() {
+            return {
+                "Authorization": "Bearer " + jwtToken
+                // Lưu ý: Nếu gửi JSON body thì cần thêm "Content-Type": "application/json" ở từng hàm cụ thể
+            };
         }
 
-        const changedBy = "@User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value";
-        if(!changedBy) { Swal.fire('Lỗi', 'Không xác định được người dùng hiện tại', 'error'); return; }
-
-        const url = `https://localhost:7193/api/helpdesk/assign?ticketId=${ticketId}&assigneeId=${handlerId}&changedBy=${changedBy}`;
-
-        try {
-            const resp = await fetch(url, { method: "PUT" });
-            if (resp.ok) {
+        // 2. Hàm xử lý lỗi Auth (401/403)
+        function handleAuthError(response) {
+            // 401: Unauthorized -> Token hết hạn hoặc chưa đăng nhập
+            if (response.status === 401) {
                 Swal.fire({
-                    title: 'Thành công!',
-                    text: 'Đã giao việc cho nhân viên.',
-                    icon: 'success',
-                    timer: 1500,
-                    showConfirmButton: false
-                }).then(() => location.reload());
-            } else {
-                Swal.fire('Thất bại', await resp.text(), 'error');
+                    title: 'Hết phiên đăng nhập',
+                    text: 'Vui lòng đăng nhập lại để tiếp tục.',
+                    icon: 'warning',
+                    confirmButtonText: 'Đăng nhập lại'
+                }).then(() => {
+                    window.location.href = '/Auth/Login';
+                });
+                return true; // Đánh dấu là có lỗi
             }
-        } catch (err) {
-            Swal.fire('Lỗi hệ thống', 'Không thể kết nối tới server', 'error');
+
+            // 403: Forbidden -> Không có quyền truy cập
+            if (response.status === 403) {
+                Swal.fire('Truy cập bị từ chối', 'Bạn không có quyền thực hiện thao tác này.', 'error');
+                return true; // Đánh dấu là có lỗi
+            }
+
+            return false; // Không có lỗi Auth
         }
-    }
 
-    function openPriorityModal(ticketId, currentPriority) {
-        document.getElementById("ticketIdPriority").value = ticketId;
-        document.getElementById("prioritySelect").value = currentPriority;
-        new bootstrap.Modal(document.getElementById("priorityModal")).show();
-    }
+        // ================= UI & FILTER LOGIC =================
 
-    async function updatePriority() {
-        const ticketId = document.getElementById("ticketIdPriority").value;
-        const newPriority = document.getElementById("prioritySelect").value;
-        const changedBy = "@User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value";
-
-        const url = `https://localhost:7193/api/helpdesk/updatepriority`;
-
-        try {
-            const resp = await fetch(url, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ticketId: parseInt(ticketId), newPriority: parseInt(newPriority), changedBy })
+        document.addEventListener("DOMContentLoaded", function(){
+            // Tooltip initialization
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
             });
+        });
 
-            if (resp.ok) {
-                Swal.fire({
-                    title: 'Cập nhật!',
-                    text: 'Độ ưu tiên đã thay đổi.',
-                    icon: 'success',
-                    timer: 1500,
-                    showConfirmButton: false
-                }).then(() => location.reload());
-            } else {
-                Swal.fire('Thất bại', await resp.text(), 'error');
-            }
-        } catch(err) {
-             Swal.fire('Lỗi hệ thống', 'Không thể kết nối tới server', 'error');
+        function openImagePreview(url) {
+            if(!url || url.includes("ui-avatars")) return;
+            const img = document.getElementById("previewImage");
+            img.src = url;
+            new bootstrap.Modal(document.getElementById("imagePreviewModal")).show();
         }
-    }
-</script>
 
+        // Hàm lọc Client-side (Giữ nguyên logic cũ)
+        function applyFilters() {
+            const searchText = document.getElementById("searchInput").value.toLowerCase();
+            const statusValue = document.getElementById("statusFilter").value;
+            const priorityValue = document.getElementById("priorityFilter").value;
+            const table = document.getElementById("ticketTable");
+            const rows = table.getElementsByTagName("tbody")[0].getElementsByTagName("tr");
+
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                if (row.cells.length < 2) continue;
+
+                const rowText = row.innerText.toLowerCase();
+                const rowStatus = row.getAttribute("data-status");
+                const rowPriority = row.getAttribute("data-priority");
+
+                const isSearchMatch = rowText.includes(searchText);
+                const isStatusMatch = (statusValue === "all") || (rowStatus === statusValue);
+                const isPriorityMatch = (priorityValue === "all") || (rowPriority === priorityValue);
+
+                if (isSearchMatch && isStatusMatch && isPriorityMatch) {
+                    row.style.display = "";
+                } else {
+                    row.style.display = "none";
+                }
+            }
+        }
+
+        // ================= API ACTIONS =================
+
+        // --- 1. GIAO VIỆC (ASSIGN) ---
+        function openAssignModal(ticketId) {
+            document.getElementById("ticketIdAssign").value = ticketId;
+            new bootstrap.Modal(document.getElementById('assignModal')).show();
+        }
+
+        async function assignTicket() {
+            const ticketId = document.getElementById("ticketIdAssign").value;
+            const handlerId = document.getElementById("handlerSelect").value;
+
+            if (!handlerId) {
+                Swal.fire('Lỗi', 'Vui lòng chọn nhân viên xử lý', 'error');
+                return;
+            }
+
+            if(!currentEmpId) { Swal.fire('Lỗi', 'Không xác định được người dùng hiện tại', 'error'); return; }
+
+            const url = `https://localhost:7193/api/helpdesk/assign?ticketId=${ticketId}&assigneeId=${handlerId}&changedBy=${currentEmpId}`;
+
+            try {
+                //
+
+    [Image of JWT authentication flow diagram]
+
+                // Thêm Authorization Header vào request
+                const resp = await fetch(url, {
+                    method: "PUT",
+                    headers: getAuthHeaders() // Gọi hàm helper lấy header
+                });
+
+                // Kiểm tra 401/403 trước
+                if (handleAuthError(resp)) return;
+
+                if (resp.ok) {
+                    Swal.fire({
+                        title: 'Thành công!',
+                        text: 'Đã giao việc cho nhân viên.',
+                        icon: 'success',
+                        timer: 1500,
+                        showConfirmButton: false
+                    }).then(() => location.reload());
+                } else {
+                    Swal.fire('Thất bại', await resp.text(), 'error');
+                }
+            } catch (err) {
+                Swal.fire('Lỗi hệ thống', 'Không thể kết nối tới server', 'error');
+            }
+        }
+
+        // --- 2. CẬP NHẬT ƯU TIÊN (PRIORITY) ---
+        function openPriorityModal(ticketId, currentPriority) {
+            document.getElementById("ticketIdPriority").value = ticketId;
+            document.getElementById("prioritySelect").value = currentPriority;
+            new bootstrap.Modal(document.getElementById("priorityModal")).show();
+        }
+
+        async function updatePriority() {
+            const ticketId = document.getElementById("ticketIdPriority").value;
+            const newPriority = document.getElementById("prioritySelect").value;
+
+            const url = `https://localhost:7193/api/helpdesk/updatepriority`;
+
+            try {
+                const resp = await fetch(url, {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json", // Header bắt buộc cho body JSON
+                        "Authorization": "Bearer " + jwtToken // Header Auth
+                    },
+                    body: JSON.stringify({
+                        ticketId: parseInt(ticketId),
+                        newPriority: parseInt(newPriority),
+                        changedBy: currentEmpId
+                    })
+                });
+
+                // Kiểm tra 401/403 trước
+                if (handleAuthError(resp)) return;
+
+                if (resp.ok) {
+                    Swal.fire({
+                        title: 'Cập nhật!',
+                        text: 'Độ ưu tiên đã thay đổi.',
+                        icon: 'success',
+                        timer: 1500,
+                        showConfirmButton: false
+                    }).then(() => location.reload());
+                } else {
+                    Swal.fire('Thất bại', await resp.text(), 'error');
+                }
+            } catch(err) {
+                 Swal.fire('Lỗi hệ thống', 'Không thể kết nối tới server', 'error');
+            }
+        }
+</script>
 <style>
     /* Card & General */
     .card-modern {

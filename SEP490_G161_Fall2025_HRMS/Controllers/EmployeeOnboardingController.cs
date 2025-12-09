@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.AIModels;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Interfaces.IServices;
@@ -11,6 +12,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize(Policy = ("Per-EmployeeOnboarding-Manage"))]
     public class EmployeeOnboardingController : ControllerBase
     {
         private readonly IGeminiDocumentService _geminiDocumentService;
@@ -24,6 +26,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
         [HttpPost("add-from-resume")]
         [Consumes("multipart/form-data")]
+      
         public async Task<IActionResult> AddEmployeeFromResume([FromForm] AddEmployeeFromResumeDto input)
         {
             if (!ModelState.IsValid)

@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Chứng chỉ của tôi";
     Layout = "_Layout_Employee";
+    var token = Context.Session.GetString("JwtToken") ?? "";
 }
 
 <style>
@@ -343,11 +344,25 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.9.179/pdf.min.js"></script>
     <script>
         // ================= PREVIEW =================
+        const jwtToken = '@token';
         const certModal = new bootstrap.Modal(document.getElementById("certPreviewModal"));
         const certTitle = document.getElementById("certPreviewTitle");
         const canvas = document.getElementById("certPreviewCanvas");
         const iframe = document.getElementById("certPreviewIframe");
         const ctx = canvas.getContext("2d");
+        function handleApiResponse(response) {
+            if (response.status === 403) {
+                alert("⛔ Bạn không có quyền thực hiện thao tác này (Access Denied).");
+                window.location.href = '/Auth/AccessDenied'; // Chuyển hướng về trang Access Denied
+                return true; // Đã xử lý lỗi
+            }
+            if (response.status === 401) {
+                alert("⚠️ Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+                window.location.href = '/Auth/Login'; // Chuyển hướng về trang Login
+                return true; // Đã xử lý lỗi
+            }
+            return false; // Không phải lỗi Auth, tiếp tục xử lý bình thường
+        }
 
         async function renderPDF(url) {
             try {
@@ -433,11 +448,12 @@
                 const res = await fetch("https://localhost:7193/api/EmployeeCertificationRaw/create", {
                     method: "POST",
                     body: formData,
-                    headers: {
-                        "Authorization": "Bearer " + sessionStorage.getItem("JwtToken")
-                    }
+                            headers: {
+            "Authorization": "Bearer " + jwtToken
+            // Không set Content-Type để browser tự xử lý multipart/form-data
+        }
                 });
-
+                if (handleApiResponse(res)) return;
                 if(res.ok){
                     alert("Yêu cầu đã được gửi!");
                     form.reset();
@@ -519,11 +535,12 @@
                 const res = await fetch("https://localhost:7193/api/EmployeeCertificationRaw/create", {
                     method: "POST",
                     body: formData,
-                    headers: {
-                        "Authorization": "Bearer " + sessionStorage.getItem("JwtToken")
-                    }
+                            headers: {
+            "Authorization": "Bearer " + jwtToken
+            // Không set Content-Type để browser tự xử lý multipart/form-data
+        }
                 });
-
+                if (handleApiResponse(res)) return;
                 if(res.ok){
                     alert("Yêu cầu xóa đã được gửi!");
                     deleteModal.hide();

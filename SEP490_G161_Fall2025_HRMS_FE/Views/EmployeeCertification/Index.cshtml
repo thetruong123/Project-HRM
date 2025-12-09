@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Chứng chỉ / Bằng cấp";
     Layout = "_Layout_Admin";
+    var token = Context.Session.GetString("JwtToken") ?? "";
 }
 
 <style>
@@ -359,6 +360,22 @@
 }
 <script>
     const apiBase = "https://localhost:7193/api/EmployeesCertification";
+    const jwtToken = '@token'; // Lấy token từ Razor
+
+    // Hàm tiện ích để xử lý phản hồi chung (Check 401, 403)
+    async function handleApiResponse(res) {
+        if (res.status === 403) {
+            alert("⛔ Bạn không có quyền thực hiện thao tác này (Access Denied).");
+            window.location.href = '/Auth/AccessDenied'; // Chuyển hướng trang báo lỗi
+            return false;
+        }
+        if (res.status === 401) {
+            alert("⚠️ Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+            window.location.href = '/Auth/Login'; // Chuyển hướng login
+            return false;
+        }
+        return true;
+    }
 
     // ========== OPEN MODAL ADD ==========
     document.getElementById("btnAddCert").onclick = () => {
@@ -373,6 +390,10 @@
 
         const res = await fetch(`${apiBase}/add`, {
             method: "POST",
+            headers: {
+                    "Authorization": `Bearer ${jwtToken}`
+                    // Không set Content-Type khi dùng FormData, browser tự xử lý boundary
+                },
             body: formData
         });
 
@@ -389,18 +410,35 @@
         btn.addEventListener("click", async () => {
             const id = btn.dataset.certId;
 
-            const res = await fetch(`${apiBase}/detail/${id}`);
-            const data = await res.json();
+            try {
+                const res = await fetch(`${apiBase}/detail/${id}`, {
+                    method: "GET",
+                    headers: {
+                        "Authorization": `Bearer ${jwtToken}`
+                    }
+                });
 
-            document.getElementById("editCertId").value = id;
-            document.getElementById("editName").value = data.certificationName;
-            document.getElementById("editType").value = data.type;
-            document.getElementById("editOrg").value = data.issuingOrganization;
-            document.getElementById("editIssue").value = data.issueDate.split("T")[0];
-            document.getElementById("editExpire").value = data.expirationDate?.split("T")[0] ?? "";
-            document.getElementById("editDesc").value = data.description;
+                if (!await handleApiResponse(res)) return;
 
-            new bootstrap.Modal(document.getElementById("editCertModal")).show();
+                if (res.ok) {
+                    const data = await res.json();
+
+                    document.getElementById("editCertId").value = id;
+                    document.getElementById("editName").value = data.certificationName;
+                    document.getElementById("editType").value = data.type;
+                    document.getElementById("editOrg").value = data.issuingOrganization;
+                    document.getElementById("editIssue").value = data.issueDate.split("T")[0];
+                    document.getElementById("editExpire").value = data.expirationDate?.split("T")[0] ?? "";
+                    document.getElementById("editDesc").value = data.description;
+
+                    new bootstrap.Modal(document.getElementById("editCertModal")).show();
+                } else {
+                    alert("❌ Không thể tải thông tin chứng chỉ.");
+                }
+            } catch (err) {
+                console.error(err);
+                alert("❌ Lỗi kết nối đến máy chủ.");
+            }
         });
     });
 
@@ -411,20 +449,29 @@
         const id = document.getElementById("editCertId").value;
         const formData = new FormData(e.target);
 
-        const res = await fetch(`${apiBase}/update/${id}`, {
-            method: "PUT",
-            body: formData
-        });
+        try {
+            const res = await fetch(`${apiBase}/update/${id}`, {
+                method: "PUT",
+                headers: {
+                    "Authorization": `Bearer ${jwtToken}`
+                },
+                body: formData
+            });
 
-        if (res.ok) {
-            alert("Cập nhật thành công!");
-            location.reload();
-        } else {
-            alert("Lỗi: " + await res.text());
+            if (!await handleApiResponse(res)) return;
+
+            if (res.ok) {
+                alert("✅ Cập nhật thành công!");
+                location.reload();
+            } else {
+                const text = await res.text();
+                alert("❌ Lỗi: " + text);
+            }
+        } catch (err) {
+            console.error(err);
+            alert("❌ Lỗi kết nối đến máy chủ.");
         }
     };
-
-
     // ========== OPEN MODAL DELETE ==========
     let deleteId = null;
 
@@ -437,16 +484,29 @@
 
     // ========== CONFIRM DELETE ==========
     document.getElementById("confirmDeleteBtn").onclick = async () => {
-        const res = await fetch(`${apiBase}/delete/${deleteId}`, {
-            method: "DELETE"
-        });
+         if (!deleteId) return;
 
-        if (res.ok) {
-            alert("Đã xoá!");
-            location.reload();
-        } else {
-            alert("Lỗi: " + await res.text());
-        }
-    };
+         try {
+             const res = await fetch(`${apiBase}/delete/${deleteId}`, {
+                 method: "DELETE",
+                 headers: {
+                     "Authorization": `Bearer ${jwtToken}`
+                 }
+             });
+
+             if (!await handleApiResponse(res)) return;
+
+             if (res.ok) {
+                 alert("🗑️ Đã xoá thành công!");
+                 location.reload();
+             } else {
+                 const text = await res.text();
+                 alert("❌ Lỗi: " + text);
+             }
+         } catch (err) {
+             console.error(err);
+             alert("❌ Lỗi kết nối đến máy chủ.");
+         }
+     };
 </script>
 
