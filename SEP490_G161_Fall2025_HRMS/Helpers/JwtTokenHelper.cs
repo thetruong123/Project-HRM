@@ -35,26 +35,7 @@ public static class JwtTokenHelper
             new Claim(ClaimTypes.Email, user.Email ?? string.Empty)
         };
 
-        // Add roles and permissions from DB
-        if (user.Roles != null)
-        {
-            foreach (var role in user.Roles)
-            {
-                if (!string.IsNullOrEmpty(role?.Name))
-                    claims.Add(new Claim(ClaimTypes.Role, role.Name));
-
-                if (role?.Permissions != null)
-                {
-                    foreach (var perm in role.Permissions)
-                    {
-                        if (perm?.Resource?.ResourceName != null && !string.IsNullOrEmpty(perm.Action))
-                        {
-                            claims.Add(new Claim("Permission", $"Perm-{perm.Resource.ResourceName}-{perm.Action}"));
-                        }
-                    }
-                }
-            }
-        }
+       
 
         // Add extra claims nếu có
         if (extraClaims != null)

@@ -41,9 +41,6 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             // 🔹 Tạo danh sách claim cho JWT
             var claims = new List<Claim>
             {
-                new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
-                new Claim(ClaimTypes.Name, user.Username),
-                new Claim(ClaimTypes.Email, user.Email ?? "")
             };
 
             // 🔹 Thêm claim EmpId nếu employee tồn tại
@@ -55,15 +52,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             foreach (var role in roles)
                 claims.Add(new Claim(ClaimTypes.Role, role));
 
-            // 🔹 Thêm permission claim, loại bỏ trùng lặp
-            var permissions = user.Roles?
-                .SelectMany(r => r.Permissions)
-                .Select(p => $"Perm-{p.Resource.ResourceName}-{p.Action}")
-                .Distinct()
-                .ToList() ?? new List<string>();
 
-            foreach (var perm in permissions)
-                claims.Add(new Claim("Permission", perm));
 
             // 🔹 Sinh JWT token kèm claims
             var token = JwtTokenHelper.GenerateJwtToken(user, _config, claims);

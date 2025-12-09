@@ -93,7 +93,8 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
         public async Task<Employee?> GetEmployeeByUserId(int UserId)
         {
-            var emp = await _context.Employees.FirstOrDefaultAsync(e => e.UserId.Equals(UserId));
+            var emp = await _context.Employees
+                                .FirstOrDefaultAsync(e => e.UserId.Equals(UserId));
 
             return emp;
         }
