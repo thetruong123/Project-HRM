@@ -20,21 +20,28 @@
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     }
-    <!-- Bộ lọc -->
     <form id="filterForm" class="row g-3 mb-4" onsubmit="return false;">
         <div class="col-md-4">
             <input type="text" id="keyword" class="form-control" placeholder="Tìm theo tên nhân viên...">
         </div>
+
         <div class="col-md-3">
             <select id="status" class="form-select">
-                <option value="">-- Chọn trạng thái --</option>
+                <option value="">-- Tất cả trạng thái --</option>
                 <option value="Pending">Chờ duyệt</option>
                 <option value="Approved">Đã duyệt</option>
                 <option value="Rejected">Đã từ chối</option>
             </select>
         </div>
+
+        <div class="col-md-3">
+            <input type="month" id="filterMonth" class="form-control" title="Lọc theo tháng">
+        </div>
+
         <div class="col-md-2">
-            <button type="button" id="btnFilter" class="btn btn-primary w-100">Tìm kiếm</button>
+            <button type="button" id="btnFilter" class="btn btn-primary w-100">
+                <i class="bi bi-search"></i> Tìm kiếm
+            </button>
         </div>
     </form>
 
@@ -225,17 +232,58 @@
 
         // Filter bảng
         document.getElementById("btnFilter").addEventListener("click", () => {
-            const keyword = document.getElementById("keyword").value.toLowerCase();
+            // 1. Lấy giá trị input
+            const keyword = document.getElementById("keyword").value.toLowerCase().trim();
             const status = document.getElementById("status").value;
-            const rows = document.querySelectorAll("#leaveBody tr");
+            const filterMonth = document.getElementById("filterMonth").value; // Giá trị dạng "YYYY-MM" (VD: 2025-12)
 
+            const rows = document.querySelectorAll("#leaveBody tr");
             const statusMap = { "Pending": "Chờ duyệt", "Approved": "Đã duyệt", "Rejected": "Từ chối" };
 
             rows.forEach(r => {
-                const name = r.cells[1]?.innerText.toLowerCase() || "";
-                const rowStatus = r.cells[7]?.innerText || "";
-                const match = (!keyword || name.includes(keyword)) && (!status || rowStatus === statusMap[status]);
-                r.style.display = match ? "" : "none";
+                if (r.cells.length < 2) return; // Bỏ qua dòng "Không có dữ liệu"
+
+                // 2. Lấy text từ bảng (Trim kỹ để tránh lỗi khoảng trắng)
+                const name = (r.cells[1]?.innerText || "").toLowerCase().trim();
+                const startDateText = (r.cells[4]?.innerText || "").trim(); // VD: "08/12/2025"
+                const rowStatus = (r.cells[7]?.innerText || "").trim();
+
+                // 3. Logic so sánh
+                const matchName = !keyword || name.includes(keyword);
+
+                const targetStatusText = status ? statusMap[status] : "";
+                const matchStatus = !status || rowStatus.includes(targetStatusText);
+
+                let matchMonth = true;
+                // Chỉ lọc tháng nếu người dùng có chọn tháng
+                if (filterMonth && startDateText) {
+                    const parts = startDateText.split('/'); // Tách ["08", "12", "2025"]
+
+                    if (parts.length === 3) {
+                        const m = parts[1].trim(); // Tháng
+                        const y = parts[2].trim(); // Năm
+
+                        // Ghép lại thành "YYYY-MM" để so sánh với input
+                        // Lưu ý: Input type="month" luôn trả về 2 chữ số (VD: "05"),
+                        // Razor ToString("dd/MM/yyyy") cũng trả về 2 chữ số (VD: "05").
+                        // Nên ghép trực tiếp là an toàn nhất.
+                        const rowValue = `${y}-${m}`;
+
+                        if (rowValue !== filterMonth) {
+                            matchMonth = false;
+                        }
+                    } else {
+                        // Nếu định dạng ngày trong bảng bị sai, ẩn dòng đó
+                        matchMonth = false;
+                    }
+                }
+
+                // 4. Ẩn/Hiện
+                if (matchName && matchStatus && matchMonth) {
+                    r.style.display = "";
+                } else {
+                    r.style.display = "none";
+                }
             });
         });
     });

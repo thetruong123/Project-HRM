@@ -123,6 +123,9 @@
             <p id="sendWarning" style="color: red; font-size: 13px; display:none; margin-bottom: 10px;">
                 * Cần duyệt (Approve) tất cả nhân viên trước khi gửi.
             </p>
+            <button id="btnApproveAll" class="btn-approve-all" onclick="approveAllVisible()">
+                ✅ Approve All (Page)
+            </button>
             <button id="btnSendDirector" class="btn-send-director" onclick="sendToDirector()">
                 📤 Send to Director
             </button>
@@ -305,49 +308,103 @@
             `;
             return row;
         }
+        async function approveAllVisible() {
+            // Lọc ra những người chưa được duyệt (Pending hoặc Rejected) trong danh sách hiện tại
+            const itemsToApprove = currentSummaries.filter(x => x.acceptedByManager !== true);
 
+            if (itemsToApprove.length === 0) {
+                alert("Tất cả nhân viên trên trang này đã được duyệt.");
+                return;
+            }
+
+            if (!confirm(`Bạn có chắc muốn DUYỆT cho ${itemsToApprove.length} nhân viên đang hiển thị không?`)) return;
+
+            const btn = document.getElementById('btnApproveAll');
+            const originalText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = '⏳ Đang xử lý...';
+
+            try {
+                // Tạo danh sách các Promise để gọi API song song (tận dụng API ApproveEmpSummary cũ)
+                const promises = itemsToApprove.map(item => {
+                    const formData = new FormData();
+                    formData.append('empSumId', item.id);
+                    formData.append('isAprove', true); // true = Approve
+
+                    return fetch(`@Url.Action("ApproveEmpSummary", "Attendance")`, {
+                        method: "POST",
+                        body: formData
+                    }).then(res => res.json());
+                });
+
+                // Chờ tất cả request chạy xong
+                await Promise.all(promises);
+
+                alert("Đã duyệt xong!");
+                loadSummaries(); // Load lại dữ liệu để cập nhật giao diện
+            } catch (e) {
+                alert("Có lỗi xảy ra trong quá trình duyệt hàng loạt: " + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = originalText;
+            }
+        }
         // UPDATE: Hàm hiển thị trạng thái phòng ban & điều khiển nút Send
         function updateDeptStatusUI(deptName, summaries) {
             const deptInfo = document.getElementById('departmentInfo');
             deptInfo.style.display = 'flex';
             document.getElementById('deptName').textContent = deptName || 'N/A';
 
-            // Tính tổng Approved
             const totalApproved = summaries.filter(s => s.acceptedByManager === true).reduce((sum, s) => sum + s.totalWorkUnits, 0);
             document.getElementById('totalApprovedWU').textContent = totalApproved.toFixed(2);
 
-            // Cập nhật Badge Trạng thái Phòng ban
             const badge = document.getElementById('deptStatusBadge');
             const btnSend = document.getElementById('btnSendDirector');
+            const btnApproveAll = document.getElementById('btnApproveAll'); // Lấy nút Approve All
             const warningText = document.getElementById('sendWarning');
+
+            // Reset trạng thái nút
+            btnApproveAll.disabled = false;
+            btnApproveAll.classList.remove('btn-disabled');
 
             if (isDeptLocked) {
                 badge.className = 'status-badge status-locked'; badge.textContent = 'LOCKED (HOÀN THÀNH)';
+
                 btnSend.disabled = true; btnSend.classList.add('btn-disabled'); btnSend.textContent = '🔒 Đã Khóa';
+                btnApproveAll.disabled = true; btnApproveAll.classList.add('btn-disabled'); // Disable khi lock
+
                 warningText.style.display = 'none';
             }
             else if (isDeptSubmitted) {
                 badge.className = 'status-badge status-submitted'; badge.textContent = 'SUBMITTED (ĐÃ GỬI)';
+
                 btnSend.disabled = true; btnSend.classList.add('btn-disabled'); btnSend.textContent = '✔ Đã Gửi Đi';
+                btnApproveAll.disabled = true; btnApproveAll.classList.add('btn-disabled'); // Disable khi submitted
+
                 warningText.style.display = 'none';
             }
             else {
                 badge.className = 'status-badge status-pending'; badge.textContent = 'DRAFT (NHÁP)';
 
-                // Logic nút Send: Chỉ enable khi ALL Approved
-                // Lưu ý: summaries ở đây chỉ là trang hiện tại.
-                // Đúng ra nên check field từ BE, nhưng tạm thời check logic trên trang này + BE validate lại.
                 const anyPendingOrRejected = summaries.some(s => s.acceptedByManager !== true);
 
                 if (anyPendingOrRejected) {
                     btnSend.disabled = true;
                     btnSend.classList.add('btn-disabled');
                     warningText.style.display = 'block';
+
+                    // Nếu còn người chưa duyệt thì Enable nút Approve All
+                    btnApproveAll.disabled = false;
+                    btnApproveAll.classList.remove('btn-disabled');
                 } else {
                     btnSend.disabled = false;
                     btnSend.classList.remove('btn-disabled');
                     warningText.style.display = 'none';
                     btnSend.textContent = '📤 Send to Director';
+
+                    // Nếu duyệt hết rồi thì Disable nút Approve All cho đỡ bấm nhầm
+                    btnApproveAll.disabled = true;
+                    btnApproveAll.classList.add('btn-disabled');
                 }
             }
         }
@@ -1072,4 +1129,31 @@
         cursor: not-allowed;
         background: #9ca3af !important;
     }
+
+    .btn-approve-all {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%); /* Màu xanh lá giống nút Approve lẻ */
+        color: white;
+        border: none;
+        padding: 15px 30px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+        .btn-approve-all:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-approve-all:disabled, .btn-approve-all.btn-disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
 </style>

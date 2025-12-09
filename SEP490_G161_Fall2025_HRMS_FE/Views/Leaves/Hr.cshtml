@@ -85,24 +85,23 @@
 
     <div class="card card-dashboard mb-4">
         <div class="card-body p-4">
-            <form id="filterForm" class="row g-3">
-                <div class="col-md-4">
+            <form id="filterForm" class="row g-2">
+                <div class="col-md-3">
                     <label class="form-label text-muted small fw-bold">Tìm kiếm</label>
                     <div class="input-group">
                         <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
-                        <input id="keyword" type="text" class="form-control border-start-0 ps-0" placeholder="Tên nhân viên hoặc Mã NV...">
+                        <input id="keyword" type="text" class="form-control border-start-0 ps-0" placeholder="Tên hoặc Mã NV...">
                     </div>
                 </div>
-                <div class="col-md-3">
+
+                <div class="col-md-2">
                     <label class="form-label text-muted small fw-bold">Phòng ban</label>
                     <select id="department" class="form-select">
                         <option value="">-- Tất cả --</option>
-                        <option value="IT">Công nghệ thông tin (IT)</option>
-                        <option value="Kế toán">Kế toán - Tài chính</option>
-                        <option value="Nhân sự">Hành chính - Nhân sự</option>
                     </select>
                 </div>
-                <div class="col-md-3">
+
+                <div class="col-md-2">
                     <label class="form-label text-muted small fw-bold">Trạng thái</label>
                     <select id="status" class="form-select">
                         <option value="">-- Tất cả --</option>
@@ -111,9 +110,15 @@
                         <option value="Rejected">Đã từ chối</option>
                     </select>
                 </div>
+
+                <div class="col-md-3">
+                    <label class="form-label text-muted small fw-bold">Tháng nghỉ</label>
+                    <input type="month" id="filterMonth" class="form-control">
+                </div>
+
                 <div class="col-md-2 d-flex align-items-end">
                     <button type="button" class="btn btn-primary w-100 fw-bold" id="btnFilter">
-                        <i class="bi bi-funnel me-1"></i> Lọc dữ liệu
+                        <i class="bi bi-funnel me-1"></i> Lọc
                     </button>
                 </div>
             </form>
@@ -198,7 +203,7 @@
                 : name.substring(0, 2).toUpperCase();
         }
 
-        // Format ngày tháng
+        // Format ngày tháng (Hiển thị)
         function formatDate(dateStr) {
             if (!dateStr) return "";
             const d = new Date(dateStr);
@@ -218,7 +223,7 @@
         // ============================================
         // 1. LOAD DỮ LIỆU
         // ============================================
-              async function loadLeaves() {
+        async function loadLeaves() {
             const tbody = document.getElementById("leaveTableBody");
             tbody.innerHTML = ""; // clear cũ
 
@@ -228,9 +233,12 @@
 
                 // Build dynamic department dropdown
                 const deptSelect = document.getElementById("department");
-                const depts = [...new Set(data.map(d => d.department).filter(Boolean))]; // loại bỏ null/undefined
-                deptSelect.innerHTML = `<option value="">-- Tất cả --</option>` +
-                    depts.map(d => `<option value="${d}">${d}</option>`).join('');
+                // Chỉ render lại option nếu chưa có (tránh duplicate khi reload)
+                if (deptSelect.options.length <= 1) {
+                    const depts = [...new Set(data.map(d => d.department).filter(Boolean))];
+                    deptSelect.innerHTML = `<option value="">-- Tất cả --</option>` +
+                        depts.map(d => `<option value="${d}">${d}</option>`).join('');
+                }
 
                 if (data.length === 0) {
                     tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4">Không có dữ liệu</td></tr>`;
@@ -252,24 +260,29 @@
                         actionButtons = `<span class="text-muted small fst-italic">Đã xử lý</span>`;
                     }
 
-                           const row = `
-            <tr class="search-item" data-name="${(item.employeeName||'').toLowerCase()}" data-dept="${item.department||''}" data-status="${item.status}">
-                <td class="ps-4">
-                    <div>
-                        <div class="fw-bold">${item.employeeName}</div>
-                        <div class="small text-muted">ID: ${item.empNo}</div>
-                        <div class="badge bg-light text-secondary border mt-1">${item.department ?? "Chưa rõ"}</div>
-                    </div>
-                </td>
-                <td class="text-center">${item.type}</td>
-                <td class="text-center">${formatDate(item.startDate)}<br><small>đến</small><br>${formatDate(item.endDate)}</td>
-                <td class="text-center fw-bold">${item.days}</td>
-                <td>${reasonShort}${rejectReasonDisplay}</td>
-                <td class="text-center">${getStatusBadge(item.status)}</td>
-                <td class="text-center pe-4">${actionButtons}</td>
-            </tr>
-        `;
-
+                    // --- [SỬA LỖI Ở ĐÂY] ---
+                    // Đã thêm thuộc tính data-start-date="${item.startDate}" vào thẻ tr
+                    const row = `
+                    <tr class="search-item"
+                        data-name="${(item.employeeName||'').toLowerCase()}"
+                        data-dept="${item.department||''}"
+                        data-status="${item.status}"
+                        data-start-date="${item.startDate}">
+                        <td class="ps-4">
+                            <div>
+                                <div class="fw-bold">${item.employeeName}</div>
+                                <div class="small text-muted">ID: ${item.empNo}</div>
+                                <div class="badge bg-light text-secondary border mt-1">${item.department ?? "Chưa rõ"}</div>
+                            </div>
+                        </td>
+                        <td class="text-center">${item.type}</td>
+                        <td class="text-center">${formatDate(item.startDate)}<br><small>đến</small><br>${formatDate(item.endDate)}</td>
+                        <td class="text-center fw-bold">${item.days}</td>
+                        <td>${reasonShort}${rejectReasonDisplay}</td>
+                        <td class="text-center">${getStatusBadge(item.status)}</td>
+                        <td class="text-center pe-4">${actionButtons}</td>
+                    </tr>
+                    `;
                     tbody.insertAdjacentHTML("beforeend", row);
                 });
 
@@ -279,7 +292,6 @@
                 tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">Lỗi tải dữ liệu</td></tr>`;
             }
         }
-
 
         // ============================================
         // 2. XỬ LÝ DUYỆT (SWEETALERT2)
@@ -298,7 +310,7 @@
 
             if (result.isConfirmed) {
                 try {
-                    Swal.showLoading(); // Hiển thị loading
+                    Swal.showLoading();
                     const res = await fetch(`${API_BASE}/approve/${leaveId}`, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
@@ -326,7 +338,7 @@
 
         function openRejectModal(leaveId) {
             currentRejectId = leaveId;
-            document.getElementById('rejectReason').value = ""; // Reset form
+            document.getElementById('rejectReason').value = "";
             document.getElementById('rejectError').style.display = 'none';
             rejectModal.show();
         }
@@ -343,9 +355,7 @@
             }
 
             try {
-                // Đóng modal trước khi gọi API để UX mượt hơn
                 rejectModal.hide();
-
                 Swal.fire({ title: 'Đang xử lý...', didOpen: () => Swal.showLoading() });
 
                 const res = await fetch(`${API_BASE}/reject/${currentRejectId}`, {
@@ -372,9 +382,13 @@
         document.getElementById("btnFilter").addEventListener("click", filterTable);
 
         function filterTable() {
-            const keyword = document.getElementById("keyword").value.toLowerCase();
+            const keyword = document.getElementById("keyword").value.toLowerCase().trim();
             const department = document.getElementById("department").value;
             const status = document.getElementById("status").value;
+
+            // Lấy giá trị input month (VD: "2025-12")
+            const filterMonthElement = document.getElementById("filterMonth");
+            const filterMonth = filterMonthElement ? filterMonthElement.value : "";
 
             const rows = document.querySelectorAll(".search-item");
             let visibleCount = 0;
@@ -384,12 +398,25 @@
                 const dept = row.getAttribute("data-dept");
                 const rowStatus = row.getAttribute("data-status");
 
-                // Logic lọc
+                // Lấy ngày gốc từ thuộc tính vừa thêm (VD: "2025-12-08T00:00:00")
+                const rowDateRaw = row.getAttribute("data-start-date");
+
+                // 1. Logic lọc
                 const matchKeyword = !keyword || name.includes(keyword) || row.innerText.toLowerCase().includes(keyword);
                 const matchDept = !department || dept === department;
                 const matchStatus = !status || rowStatus === status;
 
-                if (matchKeyword && matchDept && matchStatus) {
+                // 2. Logic lọc Tháng
+                let matchMonth = true;
+                if (filterMonth && rowDateRaw) {
+                    // Cắt chuỗi ISO lấy 7 ký tự đầu: "2025-12"
+                    const rowMonth = rowDateRaw.substring(0, 7);
+                    if (rowMonth !== filterMonth) {
+                        matchMonth = false;
+                    }
+                }
+
+                if (matchKeyword && matchDept && matchStatus && matchMonth) {
                     row.style.display = "";
                     visibleCount++;
                 } else {
@@ -397,11 +424,11 @@
                 }
             });
 
-            // Hiện empty state nếu không có kết quả lọc
+            // Hiện empty state
             const emptyState = document.getElementById("emptyState");
             if (visibleCount === 0 && rows.length > 0) {
                 emptyState.classList.remove('d-none');
-                emptyState.querySelector('h6').innerText = "Không tìm thấy kết quả phù hợp với bộ lọc.";
+                emptyState.querySelector('h6').innerText = "Không tìm thấy kết quả phù hợp.";
             } else if (rows.length > 0) {
                 emptyState.classList.add('d-none');
             }

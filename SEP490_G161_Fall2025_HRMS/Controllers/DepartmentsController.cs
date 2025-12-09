@@ -194,5 +194,19 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
 
+        [HttpPut("{id}/appoint-head")]
+        public async Task<IActionResult> AppointDepartmentHead(int id, [FromBody] AppointHeadReq req)
+        {
+            try
+            {
+                await _service.AppointDepartmentHead(id, req.NewHeadId);
+                return Ok(new { message = "Bổ nhiệm trưởng phòng thành công." });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
     }
 }

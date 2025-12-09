@@ -15,5 +15,6 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
         Task DisableDepartment(int deptId);
         Task EnableDepartment(int deptId);
         Task<Department> MergeDepartmentsIntoNew(List<int> sourceDeptIds, string newDeptName, string newDeptAbbreviation, int? parentId = null);
+        Task AppointDepartmentHead(int deptId, Guid newHeadId);
     }
 }

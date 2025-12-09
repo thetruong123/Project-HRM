@@ -637,7 +637,11 @@
     {
       "Code": "MSG158",
       "Content": "Khóa học đã kết thúc, không thể xóa dữ liệu lịch sử. Hãy chuyển trạng thái sang 'Vắng mặt'."
+    },
+    {
+      "Code": "MSG159",
+      "Content": "Yêu cầu đã được xử lí rồi"
     }
-    
+
   ]
 }

@@ -708,6 +708,23 @@ public partial class HrmContext : DbContext
             auditEntry.IpAddress = _currentUserService.IpAddress;
             auditEntry.UserAgent = _currentUserService.UserAgent;
 
+            // --- [SỬA LẠI]: Đưa đoạn xác định Action ra ngoài vòng lặp Property ---
+            // Lý do: Action thuộc về Entity, không phải thuộc về từng cột. 
+            // Đặt ở đây để chắc chắn Action luôn có dữ liệu (Insert/Update/Delete).
+            switch (entry.State)
+            {
+                case EntityState.Added:
+                    auditEntry.Action = "Create";
+                    break;
+                case EntityState.Deleted:
+                    auditEntry.Action = "Delete";
+                    break;
+                case EntityState.Modified:
+                    auditEntry.Action = "Update";
+                    break;
+            }
+            // ---------------------------------------------------------------------
+
             auditEntries.Add(auditEntry);
 
             foreach (var property in entry.Properties)
@@ -726,16 +743,17 @@ public partial class HrmContext : DbContext
                     continue;
                 }
 
+                // --- [SỬA LẠI]: Trong vòng lặp này chỉ lấy giá trị (Values) ---
                 switch (entry.State)
                 {
                     case EntityState.Added:
                         auditEntry.NewValues[propertyName] = property.CurrentValue;
-                        auditEntry.Action = "Create";
+                        // Đã xóa dòng auditEntry.Action = "Create"; (Vì đã gán ở trên)
                         break;
 
                     case EntityState.Deleted:
                         auditEntry.OldValues[propertyName] = property.OriginalValue;
-                        auditEntry.Action = "Delete";
+                        // Đã xóa dòng auditEntry.Action = "Delete";
                         break;
 
                     case EntityState.Modified:
@@ -744,14 +762,12 @@ public partial class HrmContext : DbContext
                             auditEntry.ChangedColumns.Add(propertyName);
                             auditEntry.OldValues[propertyName] = property.OriginalValue;
                             auditEntry.NewValues[propertyName] = property.CurrentValue;
-                            auditEntry.Action = "Update";
+                            // Đã xóa dòng auditEntry.Action = "Update";
                         }
                         break;
                 }
             }
         }
-
-        // Lưu log lại để sau khi SaveChanges xong thì insert vào DB
         return auditEntries;
     }
     //==========Override SaveChangesAsync==========//

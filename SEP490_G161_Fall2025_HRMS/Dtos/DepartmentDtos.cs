@@ -10,4 +10,9 @@
         public string NewDeptAbbreviation { get; set; } = string.Empty;
         public int? ParentDeptId { get; set; } // optional
     }
+
+    public class AppointHeadReq
+    {
+        public Guid NewHeadId { get; set; }
+    }
 }
