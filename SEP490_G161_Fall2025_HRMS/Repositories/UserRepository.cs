@@ -23,14 +23,12 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             var passwordHash = HashPasswordSHA512(password);
 
             return await _context.Users
-                .Include(u => u.Roles)
-                    .ThenInclude(r => r.Permissions)
-                        .ThenInclude(p => p.Resource)
-                .Include(u => u.Groups)
-                .FirstOrDefaultAsync(u =>
-                    u.Email == email
-                    && u.PasswordHash == passwordHash
-                    && u.Status == "Active"); // chỉ allow Active
+                 .AsNoTracking() // ✅ tăng tốc
+                 .Include(u => u.Roles) // chỉ cần Role
+                 .FirstOrDefaultAsync(u =>
+                     u.Email == email &&
+                     u.PasswordHash == passwordHash &&
+                     u.Status == "Active");
         }
 
 
