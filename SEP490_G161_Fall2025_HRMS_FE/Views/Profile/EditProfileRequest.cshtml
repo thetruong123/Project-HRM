@@ -1,0 +1,167 @@
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Dtos.MyProfileRawDto
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+
+@{
+    ViewBag.Title = "Sửa yêu cầu cập nhật hồ sơ";
+    Layout = "_Layout_Employee";
+
+    var empIdClaim = HttpContextAccessor.HttpContext.User.FindFirst("EmpId")
+                      ?? HttpContextAccessor.HttpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+    var empId = empIdClaim?.Value;
+}
+
+<section class="py-4 bg-light">
+    <div class="container">
+
+        <div class="row justify-content-center mb-4">
+            <div class="col-md-8 text-center">
+                <h2 class="fw-bold">✏️ Sửa yêu cầu cập nhật hồ sơ</h2>
+                <p class="text-muted">
+                    Điều chỉnh lại thông tin bạn đã gửi trước đó. HR sẽ kiểm duyệt lại yêu cầu.
+                </p>
+            </div>
+        </div>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-4">
+
+                        <form method="post" asp-action="EditProfileRequest">
+
+                            <!-- Hidden fields -->
+                            <input type="hidden" name="Id" value="@Model.Id" />
+                            <input type="hidden" name="EmpId" value="@empId" />
+
+                            <h5 class="mb-3 fw-bold">Thông tin cần cập nhật</h5>
+
+                            <div class="row g-3">
+                                <!-- ===== Thông tin cá nhân ===== -->
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Họ đệm </label>
+                                    <input type="text" name="LastName" class="form-control" value="@Model.LastName" />
+                                </div> 
+                                <div class="col-md-6">
+                                    <label class="form-label">Tên</label>
+                                    <input type="text" name="FirstName" class="form-control" value="@Model.FirstName" />
+                                </div>
+                               
+                                <div class="col-md-6">
+                                    <label class="form-label">Ngày sinh</label>
+                                    <input type="date" name="Dob" class="form-control"
+                                           value="@(Model.Dob?.ToString("yyyy-MM-dd"))" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Giới tính</label>
+                                    <select name="Gender" class="form-select">
+                                        <option value="">-- Chọn giới tính --</option>
+                                        <option value="Male" selected="@(Model.Gender == "Male")">Nam</option>
+                                        <option value="Female" selected="@(Model.Gender == "Female")">Nữ</option>
+                                        <option value="Other" selected="@(Model.Gender == "Other")">Khác</option>
+                                    </select>
+                                </div>
+
+                                <!-- ===== Thông tin định danh ===== -->
+                                <div class="col-md-6">
+                                    <label class="form-label">Số CCCD</label>
+                                    <input type="text" name="CitizenIdNumber" class="form-control"
+                                           value="@Model.CitizenIdNumber" />
+                                </div>
+
+                                <!-- ===== Thông tin liên hệ ===== -->
+                                <div class="col-md-6">
+                                    <label class="form-label">Số điện thoại</label>
+                                    <input type="text" name="PhoneNumber" class="form-control"
+                                           value="@Model.PhoneNumber" />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Địa chỉ</label>
+                                    <input type="text" name="Address" class="form-control" value="@Model.Address" />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Email</label>
+                                    <input type="email" name="Email" class="form-control" value="@Model.Email" />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Nguyên quán</label>
+                                    <input type="text" name="NativePlace" class="form-control" value="@Model.NativePlace" />
+                                </div>
+
+                                <!-- ===== Trình độ & chuyên môn ===== -->
+                                <div class="col-md-4">
+                                    <label class="form-label">Trình độ học vấn</label>
+                                    <select name="EducationLevel" class="form-select">
+                                        <option value="">-- Chọn trình độ --</option>
+                                        <option value="9/12" selected="@(Model.EducationLevel == "9/12")">9/12</option>
+                                        <option value="12/12" selected="@(Model.EducationLevel == "12/12")">12/12</option>
+                                        <option value="Trung cấp" selected="@(Model.EducationLevel == "Trung cấp")">Trung cấp</option>
+                                        <option value="Cao đẳng" selected="@(Model.EducationLevel == "Cao đẳng")">Cao đẳng</option>
+                                        <option value="Đại học" selected="@(Model.EducationLevel == "Đại học")">Đại học</option>
+                                        <option value="Thạc sĩ" selected="@(Model.EducationLevel == "Thạc sĩ")">Thạc sĩ</option>
+                                        <option value="Tiến sĩ" selected="@(Model.EducationLevel == "Tiến sĩ")">Tiến sĩ</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Loại hình đào tạo</label>
+                                    <select name="TrainingType" class="form-select">
+                                        <option value="">-- Chọn loại hình --</option>
+                                        <option value="Chính quy" selected="@(Model.TrainingType == "Chính quy")">Chính quy</option>
+                                        <option value="Tại chức" selected="@(Model.TrainingType == "Tại chức")">Tại chức</option>
+                                        <option value="Liên thông" selected="@(Model.TrainingType == "Liên thông")">Liên thông</option>
+                                        <option value="Văn bằng 2" selected="@(Model.TrainingType == "Văn bằng 2")">Văn bằng 2</option>
+                                        <option value="Online" selected="@(Model.TrainingType == "Online")">Online</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Chuyên ngành</label>
+                                    <input type="text" name="Major" class="form-control" value="@Model.Major" />
+                                </div>
+
+                                <!-- ===== Khác ===== -->
+                                <div class="col-md-4">
+                                    <label class="form-label">Dân tộc</label>
+                                    <input type="text" name="Ethnicity" class="form-control" value="@Model.Ethnicity" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Tôn giáo</label>
+                                    <input type="text" name="Religion" class="form-control" value="@Model.Religion" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Tình trạng sức khỏe</label>
+                                    <select name="HealthStatus" class="form-select">
+                                        <option value="">-- Đánh giá sức khỏe --</option>
+                                        <option value="Tốt" selected="@(Model.HealthStatus == "Tốt")">Tốt</option>
+                                        <option value="Khá" selected="@(Model.HealthStatus == "Khá")">Khá</option>
+                                        <option value="Trung bình" selected="@(Model.HealthStatus == "Trung bình")">Trung bình</option>
+                                        <option value="Yếu" selected="@(Model.HealthStatus == "Yếu")">Yếu</option>
+                                    </select>
+                                </div>
+
+                            </div>
+
+                            <div class="text-end mt-4">
+                                <a href="/Profile/MyRequestDetail/@Model.Id" class="btn btn-secondary me-2">
+                                    Quay lại
+                                </a>
+
+                                <button type="submit" class="btn btn-warning text-white px-4">
+                                    Cập nhật yêu cầu
+                                </button>
+
+                                <a href="/Profile/MyProfileRequest" class="btn btn-secondary ms-2">
+                                    Lịch sử yêu cầu
+                                </a>
+                            </div>
+
+                        </form>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</section>

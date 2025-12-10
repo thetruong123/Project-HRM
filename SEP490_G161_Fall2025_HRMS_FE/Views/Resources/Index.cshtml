@@ -1,0 +1,355 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Models.ResourceViewModel>
+@using System.Security.Claims
+
+@{
+    ViewData["Title"] = "Quản lý Resource";
+    var roles = User.Claims
+                    .Where(c => c.Type == ClaimTypes.Role)
+                    .Select(c => c.Value)
+                    .ToList();
+    if (roles.Contains("Employee"))
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+    else if (roles.Contains("Admin"))
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml"; // Fallback nếu role khác
+    }
+}
+
+@section Styles {
+    <style>
+        /* CSS Mẫu bạn đưa */
+        :root {
+            --primary-color: #4e73df;
+            --secondary-color: #858796;
+        }
+
+        .page-header {
+            background: #fff;
+            padding: 1.5rem;
+            border-radius: 15px;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1);
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .table-card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1);
+            overflow: hidden;
+            background: #fff;
+            padding: 1rem;
+        }
+
+        .table thead th {
+            background-color: #f8f9fc;
+            color: #4e73df;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            border-bottom: 2px solid #e3e6f0;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .action-btn-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f8f9fa;
+            color: #6c757d;
+            transition: all 0.2s;
+            border: 1px solid #e3e6f0;
+            text-decoration: none;
+            cursor: pointer;
+            margin: 0 2px;
+        }
+
+            .action-btn-circle:hover {
+                background-color: #eaecf4;
+                color: var(--primary-color);
+            }
+
+        /* Thêm chút style cho Modal */
+        .modal-header {
+            background-color: #f8f9fc;
+            border-bottom: 1px solid #e3e6f0;
+        }
+    </style>
+}
+
+<!-- 1. Header & Nút Add -->
+<div class="page-header">
+    <h4 class="mb-0 text-gray-800 font-weight-bold">Danh sách Tài nguyên (Resources)</h4>
+    <button type="button" class="btn btn-primary" onclick="openCreateModal()">
+        <i class="fa fa-plus-circle me-2"></i>Thêm mới
+    </button>
+</div>
+
+<!-- 2. Bảng Danh sách -->
+<div class="card table-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Tên Tài nguyên</th>
+                    <th>Loại (Type)</th>
+                    <th>Path (API)</th>
+                    <th>Mô tả</th>
+                    <th class="text-center" style="width: 100px;">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.ResourceId</td>
+                            <td><span class="fw-bold">@item.ResourceName</span></td>
+                            <td><span class="badge bg-light text-dark border">@item.ResourceType</span></td>
+                            <td><code>@item.ResourcePath</code></td>
+                            <td>@item.Description</td>
+                            <td class="text-center">
+                                <!-- Nút Edit: Gắn dữ liệu vào data-attribute để JS đọc -->
+                                <a class="action-btn-circle" title="Chỉnh sửa"
+                                   onclick="openUpdateModal(@item.ResourceId, '@item.ResourceName', '@item.ResourceType', '@item.ResourcePath', '@item.Description')">
+                                    <i class="fas fa-pen"></i>
+                                </a>
+                                <!-- Nút Delete -->
+                                <a class="action-btn-circle text-danger" title="Xóa"
+                                   onclick="deleteResource(@item.ResourceId)">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">Chưa có dữ liệu</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 3. Modal Create -->
+<div class="modal fade" id="createModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Thêm Tài Nguyên Mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formCreate">
+                    <div class="mb-3">
+                        <label class="form-label">Tên Tài Nguyên <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="ResourceName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Path (API Endpoint) <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="ResourcePath" required placeholder="/api/...">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Loại (Type)</label>
+                        <input type="text" class="form-control" name="ResourceType" placeholder="Ví dụ: Menu, API...">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mô tả</label>
+                        <textarea class="form-control" name="Description" rows="2"></textarea>
+                    </div>
+                </form>
+                <div id="createError" class="alert alert-danger d-none mt-2"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary" onclick="submitCreate()">Lưu lại</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 4. Modal Update -->
+<div class="modal fade" id="updateModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Cập nhật Tài Nguyên</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formUpdate">
+                    <!-- Hidden ID -->
+                    <input type="hidden" name="ResourceId" id="upd_ResourceId">
+
+                    <div class="mb-3">
+                        <label class="form-label">Tên Tài Nguyên <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="ResourceName" id="upd_ResourceName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Path (API Endpoint) <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="ResourcePath" id="upd_ResourcePath" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Loại (Type)</label>
+                        <input type="text" class="form-control" name="ResourceType" id="upd_ResourceType">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mô tả</label>
+                        <textarea class="form-control" name="Description" id="upd_Description" rows="2"></textarea>
+                    </div>
+                </form>
+                <div id="updateError" class="alert alert-danger d-none mt-2"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary" onclick="submitUpdate()">Cập nhật</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // --- 1. XỬ LÝ CREATE ---
+        function openCreateModal() {
+            // Reset form
+            document.getElementById("formCreate").reset();
+            $('#createError').addClass('d-none');
+            // Show modal bootstrap
+            var myModal = new bootstrap.Modal(document.getElementById('createModal'));
+            myModal.show();
+        }
+
+        function submitCreate() {
+            var formData = new FormData(document.getElementById('formCreate'));
+
+            $.ajax({
+                url: '/Resources/Create',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (res) {
+                    // API trả về 200 OK
+                    if (res.success) {
+                        alert(res.message);
+                        window.location.reload();
+                    }
+                },
+                error: function (xhr) {
+                    // API trả về 400 BadRequest
+                    let res = null;
+                    try {
+                        res = JSON.parse(xhr.responseText);
+                    } catch {}
+
+                    $('#createError')
+                        .text(res?.message || "Có lỗi xảy ra")
+                        .removeClass('d-none');
+                }
+            });
+        }
+
+        // --- 2. XỬ LÝ UPDATE ---
+        // Hàm này được gọi khi ấn nút Bút chì
+        function openUpdateModal(id, name, type, path, desc) {
+            // Fill data vào form
+            $('#upd_ResourceId').val(id);
+            $('#upd_ResourceName').val(name);
+            $('#upd_ResourceType').val(type);
+            $('#upd_ResourcePath').val(path);
+            $('#upd_Description').val(desc);
+
+            $('#updateError').addClass('d-none');
+
+            var myModal = new bootstrap.Modal(document.getElementById('updateModal'));
+            myModal.show();
+        }
+
+        function submitUpdate() {
+            var formData = new FormData(document.getElementById('formUpdate'));
+
+            $.ajax({
+                url: '/Resources/Update',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (res) {
+                    alert(res?.message || "Cập nhật thành công");
+                    window.location.reload();
+                },
+                error: function(xhr) {
+                    let res;
+                    try { res = JSON.parse(xhr.responseText); } catch {}
+
+                    $('#updateError')
+                        .text(res?.message || "Lỗi không xác định")
+                        .removeClass('d-none');
+                }
+            });
+        }
+
+        // --- 3. XỬ LÝ DELETE & FORCE DELETE ---
+        function deleteResource(id) {
+            if (!confirm('Bạn có chắc muốn xóa tài nguyên này?')) return;
+
+            $.ajax({
+                url: '/Resources/Delete',
+                type: 'POST',
+                data: { id: id },
+                success: function (res) {
+                    if (res.success) {
+                        alert(res.message);
+                        window.location.reload();
+                    }
+                },
+                error: function (xhr) {
+                    let res;
+                    try { res = JSON.parse(xhr.responseText); } catch {}
+
+                    var msg = res?.message || "Lỗi khi xóa";
+
+                    // Logic: Nếu lỗi, hỏi người dùng có muốn Force Delete không
+                    if (confirm(msg + "\n\nBạn có muốn XÓA VĨNH VIỄN (bao gồm các quyền liên quan) không?")) {
+                        forceDeleteResource(id);
+                    }
+                }
+            });
+        }
+
+        function forceDeleteResource(id) {
+            $.ajax({
+                url: '/Resources/ForceDelete',
+                type: 'POST',
+                data: { id: id },
+                success: function (res) {
+                    alert(res.message);
+                    window.location.reload();
+                },
+                error: function (xhr) {
+                    let res;
+                    try { res = JSON.parse(xhr.responseText); } catch {}
+                    alert("Xóa thất bại: " + (res?.message || "Lỗi hệ thống"));
+                }
+            });
+        }
+    </script>
+}

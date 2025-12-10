@@ -1,18 +1,19 @@
-﻿using System;
+﻿using Microsoft.EntityFrameworkCore;
+using SEP490_G161_Fall2025_HRMS.Helpers.Models;
+using SEP490_G161_Fall2025_HRMS.Interfaces.IServices;
+using System;
 using System.Collections.Generic;
-using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 
 namespace SEP490_G161_Fall2025_HRMS.Models;
 
 public partial class HrmContext : DbContext
 {
-    public HrmContext()
-    {
-    }
-
-    public HrmContext(DbContextOptions<HrmContext> options)
+    private readonly ICurrentUserService _currentUserService;
+    public HrmContext(DbContextOptions<HrmContext> options, ICurrentUserService currentUserService)
         : base(options)
     {
+        _currentUserService = currentUserService;
     }
 
     public virtual DbSet<Attendance> Attendances { get; set; }
@@ -22,6 +23,7 @@ public partial class HrmContext : DbContext
     public virtual DbSet<Department> Departments { get; set; }
 
     public virtual DbSet<Employee> Employees { get; set; }
+    public virtual DbSet<EmployeeRaw> EmployeeRaws { get; set; }
 
 
     public virtual DbSet<HelpDeskLog> HelpDeskLogs { get; set; }
@@ -60,6 +62,13 @@ public partial class HrmContext : DbContext
     public virtual DbSet<Allowance> Allowances { get; set; } = null!;
     public DbSet<EmployeeSummaryWorkUnit> EmployeeSummaryWorkUnits { get; set; }
     public DbSet<DepartmentSummaryWorkUnit> DepartmentSummaryWorkUnits { get; set; }
+    public DbSet<EmployeeCertification> EmployeeCertifications { get; set; }
+    public DbSet<EmployeeCertificationRaw> EmployeeCertificationRaws{ get; set; }
+    public DbSet<EmployeeProfileRaw> EmployeeProfileRaws { get; set; }
+
+    public virtual DbSet<NotificationReceiver> NotificationReceivers { get; set; } = null!;
+
+
 
 
 
@@ -115,20 +124,53 @@ public partial class HrmContext : DbContext
         });
         modelBuilder.Entity<AuditLog>(entity =>
         {
-            entity.HasKey(e => e.LogId).HasName("PK__AuditLog__5E5499A811B218BB");
+            // 1. Đặt tên bảng (nếu muốn giữ tên bảng là AuditLog như cũ)
+            entity.ToTable("AuditLog");
 
-            entity.Property(e => e.LogId).HasColumnName("LogID");
-            entity.Property(e => e.Action).HasMaxLength(100);
-            entity.Property(e => e.Entity).HasMaxLength(100);
-            entity.Property(e => e.EntityId).HasColumnName("EntityID");
-            entity.Property(e => e.Timestamp)
-                .HasDefaultValueSql("(getdate())")
-                .HasColumnType("datetime");
-            entity.Property(e => e.UserId).HasColumnName("UserID");
+            // 2. Khóa chính (Sửa từ LogId -> Id)
+            entity.HasKey(e => e.Id);
 
-            entity.HasOne(d => d.User).WithMany(p => p.AuditLogs)
+            // 3. Cấu hình các cột chi tiết
+            entity.Property(e => e.Id)
+                .UseIdentityColumn(); // Tự động tăng (Identity 1,1)
+
+            entity.Property(e => e.Action)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            // Thay thế cột Entity cũ bằng TableName
+            entity.Property(e => e.TableName)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            // EntityId giờ là String để lưu được mọi loại ID
+            entity.Property(e => e.EntityId)
+                .HasMaxLength(100)
+                .IsRequired()
+                .HasColumnName("EntityID"); // Giữ convention tên cột viết hoa
+
+            // Các trường lưu JSON (tự động mapping vào nvarchar(max))
+            entity.Property(e => e.OldValues).IsUnicode(true);
+            entity.Property(e => e.NewValues).IsUnicode(true);
+            entity.Property(e => e.AffectedColumns).IsUnicode(true);
+
+            // Thông tin truy vết
+            entity.Property(e => e.IpAddress)
+                .HasMaxLength(50)
+                .IsUnicode(false); // IP thì không cần Unicode
+
+            entity.Property(e => e.UserAgent)
+                .IsUnicode(true); // UserAgent có thể dài, để nvarchar(max) là an toàn nhất
+
+            entity.Property(e => e.UserId)
+                .HasColumnName("UserID");
+
+            // 4. Cấu hình Khóa ngoại (Relationship)
+            entity.HasOne(d => d.User)
+                .WithMany(p => p.AuditLogs) // Bên Model User nhớ phải có: public virtual ICollection<AuditLog> AuditLogs { get; set; }
                 .HasForeignKey(d => d.UserId)
-                .HasConstraintName("FK__AuditLogs__UserI__5AEE82B9");
+                .OnDelete(DeleteBehavior.SetNull) // QUAN TRỌNG: Nếu xóa User, Log vẫn phải còn (UserId thành null), không được xóa mất Log.
+                .HasConstraintName("FK_AuditLog_User");
         });
 
         modelBuilder.Entity<Department>(entity =>
@@ -186,6 +228,34 @@ public partial class HrmContext : DbContext
             entity.HasOne(d => d.User).WithMany(p => p.Employees)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("FK__Employees__UserI__398D8EEE");
+        });
+        modelBuilder.Entity<EmployeeProfileRaw>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.HasOne(e => e.Emp)
+                  .WithMany(emp => emp.ProfileRawRequests)
+                  .HasForeignKey(e => e.EmpId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Reviewer)
+                  .WithMany()
+                  .HasForeignKey(e => e.ReviewerId)
+                  .OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<EmployeeCertificationRaw>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.HasOne(e => e.Emp)
+                  .WithMany(emp => emp.CertificationRawRequests)
+                  .HasForeignKey(e => e.EmpId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Reviewer)
+                  .WithMany()
+                  .HasForeignKey(e => e.ReviewerId)
+                  .OnDelete(DeleteBehavior.Restrict);
         });
 
 
@@ -488,23 +558,281 @@ public partial class HrmContext : DbContext
             entity.Property(e => e.Date).HasColumnType("date");
             entity.Property(e => e.Description).HasMaxLength(500);
         });
+        // EmployeeSummaryWorkUnit
         modelBuilder.Entity<EmployeeSummaryWorkUnit>(entity =>
         {
+            entity.HasKey(x => x.Id);
+
             entity.HasOne(x => x.Emp)
-               .WithMany()
-               .HasForeignKey(x => x.EmpId);
+                  .WithMany(e => e.EmployeeSummaryWorkUnits)
+                  .HasForeignKey(x => x.EmpId)
+                  .IsRequired()
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(x => x.CheckedBy)
+                  .WithMany()
+                  .HasForeignKey(x => x.CheckedById)
+                  .OnDelete(DeleteBehavior.NoAction);
+
             entity.HasOne(x => x.Dept)
-                .WithMany()
-                .HasForeignKey(x => x.DeptId);
+                  .WithMany(d => d.EmployeeSummaryWorkUnits)
+                  .HasForeignKey(x => x.DeptId)
+                  .IsRequired(false) // nullable nếu muốn optional
+                  .OnDelete(DeleteBehavior.Restrict);
         });
+
+        // DepartmentSummaryWorkUnit
         modelBuilder.Entity<DepartmentSummaryWorkUnit>(entity =>
         {
+            entity.HasKey(x => x.Id);
+
             entity.HasOne(x => x.Dept)
-            .WithMany()
-            .HasForeignKey(x => x.DeptId);
+                  .WithMany(d => d.DepartmentSummaryWorkUnits)
+                  .HasForeignKey(x => x.DeptId)
+                  .IsRequired() // non-nullable
+                  .OnDelete(DeleteBehavior.Restrict);
         });
+        modelBuilder.Entity<EmployeeCertification>(entity =>
+        {
+            entity.ToTable("EmployeeCertification");
+
+            entity.HasKey(e => e.Id)
+                  .HasName("PK_EmployeeCertification");
+
+            entity.Property(e => e.CertificationName).HasMaxLength(200);
+            entity.Property(e => e.Type).HasMaxLength(50);
+            entity.Property(e => e.IssuingOrganization).HasMaxLength(200);
+
+            entity.HasOne(e => e.Emp)
+                  .WithMany(e => e.EmployeeCertifications)
+                  .HasForeignKey(e => e.EmpId)
+                  .OnDelete(DeleteBehavior.Cascade)
+                  .HasConstraintName("FK_EmployeeCertification_Employee");
+        });
+
+        modelBuilder.Entity<NotificationReceiver>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.IsRead).HasDefaultValue(false);
+            entity.Property(e => e.ReadAt).IsRequired(false);
+
+            entity.HasOne(nr => nr.Notification)
+                .WithMany(n => n.NotificationReceivers) // cần thêm ICollection trong Notifications
+                .HasForeignKey(nr => nr.NotiId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(nr => nr.Receiver)
+                .WithMany() // hoặc thêm ICollection<NotificationReceiver> trong Employee nếu muốn
+                .HasForeignKey(nr => nr.ReceiverId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<EmployeeRaw>(entity =>
+        {
+            entity.ToTable("EmployeeRaw");
+
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Id)
+                  .ValueGeneratedOnAdd(); // tự tăng Identity
+
+            entity.Property(e => e.EmpNo).HasMaxLength(50);
+            entity.Property(e => e.FirstName).HasMaxLength(100);
+            entity.Property(e => e.LastName).HasMaxLength(100);
+            entity.Property(e => e.Gender).HasMaxLength(10);
+            entity.Property(e => e.CitizenIdNumber).HasMaxLength(20);
+            entity.Property(e => e.Address).HasMaxLength(255);
+            entity.Property(e => e.PhoneNumber).HasMaxLength(20);
+            entity.Property(e => e.Email).HasMaxLength(255);
+        });
+
+        modelBuilder.Entity<OvertimeRecord>(entity =>
+        {
+            entity.HasKey(e => e.RecordId).HasName("PK__Overtime__FBDF78C9C9688673");
+
+            entity.Property(e => e.RecordId).HasColumnName("RecordID");
+            entity.Property(e => e.Amount).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.EmpId).HasColumnName("EmpID");
+            entity.Property(e => e.Hours).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.Otdate).HasColumnName("OTDate");
+            entity.Property(e => e.PayrollId).HasColumnName("PayrollID");
+            entity.Property(e => e.Rate).HasColumnType("decimal(5, 2)");
+
+            // Quan hệ với nhân viên làm OT
+            entity.HasOne(d => d.Emp).WithMany(p => p.OvertimeRecords)
+                .HasForeignKey(d => d.EmpId)
+                .HasConstraintName("FK__OvertimeR__EmpID__6EF57B66");
+
+            // Quan hệ với Approver (hiện đang thiếu)
+            entity.HasOne(d => d.Approver)
+                  .WithMany() // Employee không cần collection OvertimeApproved
+                  .HasForeignKey(d => d.ApproveId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            // Quan hệ với Payroll
+            entity.HasOne(d => d.Payroll).WithMany(p => p.OvertimeRecords)
+                .HasForeignKey(d => d.PayrollId)
+                .HasConstraintName("FK__OvertimeR__Payro__6FE99F9F");
+        });
+        modelBuilder.Entity<OvertimeRecord>()
+    .HasOne(o => o.Updater)      // navigation property
+    .WithMany()                   // Employee có thể update nhiều record
+    .HasForeignKey(o => o.UpdatedBy)
+    .OnDelete(DeleteBehavior.Restrict); // tránh xóa cascade
+
         OnModelCreatingPartial(modelBuilder);
+
     }
 
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
+    //=======Hàm xử lý logic ghi log========//
+    private List<AuditEntry> OnBeforeSaveChanges(string userId)
+    {
+        ChangeTracker.DetectChanges();
+        var auditEntries = new List<AuditEntry>();
+
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            // Bỏ qua nếu là bảng AuditLog hoặc không có thay đổi, hoặc Detached
+            if (entry.Entity is AuditLog || entry.State == EntityState.Detached || entry.State == EntityState.Unchanged)
+                continue;
+
+            var auditEntry = new AuditEntry(entry);
+            auditEntry.TableName = entry.Entity.GetType().Name; // Lấy tên bảng
+            auditEntry.UserId = userId;
+            auditEntry.IpAddress = _currentUserService.IpAddress;
+            auditEntry.UserAgent = _currentUserService.UserAgent;
+
+            // --- [SỬA LẠI]: Đưa đoạn xác định Action ra ngoài vòng lặp Property ---
+            // Lý do: Action thuộc về Entity, không phải thuộc về từng cột. 
+            // Đặt ở đây để chắc chắn Action luôn có dữ liệu (Insert/Update/Delete).
+            switch (entry.State)
+            {
+                case EntityState.Added:
+                    auditEntry.Action = "Create";
+                    break;
+                case EntityState.Deleted:
+                    auditEntry.Action = "Delete";
+                    break;
+                case EntityState.Modified:
+                    auditEntry.Action = "Update";
+                    break;
+            }
+            // ---------------------------------------------------------------------
+
+            auditEntries.Add(auditEntry);
+
+            foreach (var property in entry.Properties)
+            {
+                if (property.IsTemporary)
+                {
+                    // Giá trị tạm (ví dụ ID tự tăng chưa sinh ra), lưu lại để xử lý sau
+                    auditEntry.TemporaryProperties.Add(property);
+                    continue;
+                }
+
+                string propertyName = property.Metadata.Name;
+                if (property.Metadata.IsPrimaryKey())
+                {
+                    auditEntry.KeyValues[propertyName] = property.CurrentValue;
+                    continue;
+                }
+
+                // --- [SỬA LẠI]: Trong vòng lặp này chỉ lấy giá trị (Values) ---
+                switch (entry.State)
+                {
+                    case EntityState.Added:
+                        auditEntry.NewValues[propertyName] = property.CurrentValue;
+                        // Đã xóa dòng auditEntry.Action = "Create"; (Vì đã gán ở trên)
+                        break;
+
+                    case EntityState.Deleted:
+                        auditEntry.OldValues[propertyName] = property.OriginalValue;
+                        // Đã xóa dòng auditEntry.Action = "Delete";
+                        break;
+
+                    case EntityState.Modified:
+                        if (property.IsModified)
+                        {
+                            auditEntry.ChangedColumns.Add(propertyName);
+                            auditEntry.OldValues[propertyName] = property.OriginalValue;
+                            auditEntry.NewValues[propertyName] = property.CurrentValue;
+                            // Đã xóa dòng auditEntry.Action = "Update";
+                        }
+                        break;
+                }
+            }
+        }
+        return auditEntries;
+    }
+    //==========Override SaveChangesAsync==========//
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        // Lấy UserId hiện tại
+        var userId = _currentUserService.UserId;
+
+        // B1: Chuẩn bị log trước khi lưu
+        var auditEntries = OnBeforeSaveChanges(userId);
+
+        // B2: Lưu dữ liệu chính vào DB
+        var result = await base.SaveChangesAsync(cancellationToken);
+
+        // B3: Xử lý Log sau khi đã có ID (với trường hợp Insert)
+        if (auditEntries != null && auditEntries.Count > 0)
+        {
+            await OnAfterSaveChanges(auditEntries);
+        }
+
+        return result;
+    }
+
+    private async Task OnAfterSaveChanges(List<AuditEntry> auditEntries)
+    {
+        // Bắt lỗi chặt ở đây để xem có ngoại lệ nào bị ẩn không
+        try
+        {
+            foreach (var auditEntry in auditEntries)
+            {
+                foreach (var prop in auditEntry.TemporaryProperties)
+                {
+                    if (prop.Metadata.IsPrimaryKey())
+                    {
+                        auditEntry.KeyValues[prop.Metadata.Name] = prop.CurrentValue;
+                    }
+                    else
+                    {
+                        auditEntry.NewValues[prop.Metadata.Name] = prop.CurrentValue;
+                    }
+                }
+
+                // --- DEBUG POINT 1: Kiểm tra đối tượng trước khi Add ---
+                var logEntity = auditEntry.ToAudit();
+
+                // Ép buộc trạng thái là Added để chắc chắn EF nhận diện
+                Entry(logEntity).State = EntityState.Added;
+                // Hoặc dùng: AuditLogs.Add(logEntity);
+            }
+
+            // --- DEBUG POINT 2: Hứng kết quả lưu ---
+            // result = Số dòng bị ảnh hưởng. Nếu > 0 là thành công.
+            int logResult = await base.SaveChangesAsync();
+
+            if (logResult == 0)
+            {
+                // Nếu chạy vào đây nghĩa là EF Core không thấy có gì để lưu!
+                System.Diagnostics.Debug.WriteLine("CẢNH BÁO: logResult = 0. Không có lệnh Insert nào được gửi đi.");
+            }
+        }
+        catch (Exception ex)
+        {
+            // --- DEBUG POINT 3: Xem lỗi thật sự là gì ---
+            // Đặt Breakpoint ở dòng dưới này
+            var errorMessage = ex.Message;
+            if (ex.InnerException != null)
+            {
+                var innerMessage = ex.InnerException.Message;
+            }
+            throw; // Ném lỗi ra để dừng chương trình
+        }
+    }
 }

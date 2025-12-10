@@ -1,0 +1,166 @@
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Models.RoleViewModel
+@using System.Security.Claims
+@{
+    ViewData["Title"] = $"Phân quyền cho: {Model.Name}";
+    var roles = User.Claims
+                     .Where(c => c.Type == ClaimTypes.Role)
+                     .Select(c => c.Value)
+                     .ToList();
+    if (roles.Contains("Employee"))
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+    else if (roles.Contains("Admin"))
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml"; // Fallback nếu role khác
+    }
+
+    // Lấy danh sách all permission và resource từ ViewBag
+    var allPermissions = ViewBag.AllPermissions as List<SEP490_G161_Fall2025_HRMS_FE.Models.PermissionViewModel> ?? new List<SEP490_G161_Fall2025_HRMS_FE.Models.PermissionViewModel>();
+    var resources = ViewBag.Resources as List<SEP490_G161_Fall2025_HRMS_FE.Models.ResourceViewModel> ?? new List<SEP490_G161_Fall2025_HRMS_FE.Models.ResourceViewModel>();
+
+    // Lấy ID các permission mà Role này ĐANG CÓ để checked
+    var currentPermissionIds = Model.Permissions?.Select(p => p.PermissionId).ToList() ?? new List<int>();
+}
+
+@section Styles {
+    <style>
+        .permission-card {
+            height: 100%;
+            border: 1px solid #e3e6f0;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+            .permission-card:hover {
+                box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+                border-color: #4e73df;
+            }
+
+        .permission-header {
+            background-color: #f8f9fc;
+            padding: 10px 15px;
+            font-weight: 700;
+            color: #4e73df;
+            border-bottom: 1px solid #e3e6f0;
+            border-radius: 8px 8px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .permission-body {
+            padding: 15px;
+        }
+
+        .form-check-input:checked {
+            background-color: #1cc88a;
+            border-color: #1cc88a;
+        }
+
+        .perm-label {
+            cursor: pointer;
+            font-size: 0.9rem;
+            user-select: none;
+        }
+    </style>
+}
+
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+        Phân quyền: <span class="text-primary">@Model.Name</span>
+    </h1>
+    <a href="/Roles/Index" class="btn btn-secondary shadow-sm">
+        <i class="fas fa-arrow-left fa-sm text-white-50 me-1"></i> Quay lại danh sách
+    </a>
+</div>
+
+<div class="row">
+    @if (resources.Any())
+    {
+        foreach (var res in resources)
+        {
+            // Lọc các permission thuộc resource này
+            var permsOfRes = allPermissions.Where(p => p.ResourceId == res.ResourceId).ToList();
+
+            // Nếu resource này chưa có permission nào thì có thể ẩn hoặc hiện thông báo
+            if (!permsOfRes.Any()) { continue; }
+
+            <div class="col-xl-4 col-md-6 mb-4">
+                <div class="permission-card bg-white">
+                    <div class="permission-header">
+                        <span>@res.ResourceName</span>
+                        <small class="text-muted">@res.ResourcePath</small>
+                    </div>
+                    <div class="permission-body">
+                        @foreach (var p in permsOfRes)
+                        {
+                            var isChecked = currentPermissionIds.Contains(p.PermissionId) ? "checked" : "";
+                            <div class="form-check mb-2">
+                                <input class="form-check-input perm-checkbox" type="checkbox"
+                                       id="perm_@p.PermissionId"
+                                       data-role-id="@Model.RoleId"
+                                       data-perm-id="@p.PermissionId"
+                                       @isChecked>
+                                <label class="form-check-label perm-label" for="perm_@p.PermissionId">
+                                    @p.Action
+                                </label>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="col-12 text-center text-muted">
+            Chưa có Resource/Permission nào được định nghĩa.
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Bắt sự kiện check/uncheck
+            $('.perm-checkbox').change(function() {
+                var checkbox = $(this);
+                var roleId = checkbox.data('role-id');
+                var permId = checkbox.data('perm-id');
+                var isChecked = checkbox.is(':checked'); // true = add, false = remove
+
+                // Disable tạm thời để tránh spam click
+                checkbox.prop('disabled', true);
+
+                $.ajax({
+                    url: '/Roles/TogglePermission',
+                    type: 'POST',
+                    data: {
+                        roleId: roleId,
+                        permissionId: permId,
+                        enable: isChecked
+                    },
+                    success: function(res) {
+                        // Thành công -> Mở lại checkbox
+                        // Có thể hiện toast thông báo nhỏ góc màn hình
+                        checkbox.prop('disabled', false);
+                        console.log("Updated permissions success");
+                    },
+                    error: function(xhr) {
+                        // Thất bại -> Revert lại trạng thái checkbox cũ & báo lỗi
+                        checkbox.prop('checked', !isChecked);
+                        checkbox.prop('disabled', false);
+
+                        let res; try { res = JSON.parse(xhr.responseText); } catch {}
+                        alert("Lỗi cập nhật: " + (res?.message || "Không xác định"));
+                    }
+                });
+            });
+        });
+    </script>
+}

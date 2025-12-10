@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.AIModels;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Interfaces.IServices;
@@ -11,6 +12,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize(Policy = ("Per-EmployeeOnboarding-Manage"))]
     public class EmployeeOnboardingController : ControllerBase
     {
         private readonly IGeminiDocumentService _geminiDocumentService;
@@ -24,6 +26,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
         [HttpPost("add-from-resume")]
         [Consumes("multipart/form-data")]
+        [Authorize(Policy = "Per-EmployeeOnboarding-Manage")]
         public async Task<IActionResult> AddEmployeeFromResume([FromForm] AddEmployeeFromResumeDto input)
         {
             if (!ModelState.IsValid)
@@ -32,9 +35,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
             var file = input.File;
             var deptId = input.DeptId;
-            if (file == null || file.Length == 0) 
+            if (file == null || file.Length == 0)
             {
-                _logger.LogWarning("Không có file được tải lên.");
                 return BadRequest("Vui lòng tải lên một file sơ yếu lý lịch.");
             }
 
@@ -43,7 +45,6 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var fileExtension = Path.GetExtension(file.FileName).ToLowerInvariant();
             if (!allowedExtensions.Contains(fileExtension))
             {
-                _logger.LogWarning($"Định dạng file không hợp lệ: {fileExtension}");
                 return BadRequest("Chỉ chấp nhận file PDF, JPG, JPEG, PNG.");
             }
 
@@ -56,31 +57,20 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     await file.CopyToAsync(memoryStream);
                     fileBytes = memoryStream.ToArray();
                 }
-
-                _logger.LogInformation($"Processing resume file: {file.FileName} for DeptId: {deptId}");
-
                 // Gửi file đến Gemini để trích xuất thông tin
                 var geminiResult = await _geminiDocumentService.ProcessResumeAsync(fileBytes, file.FileName);
 
                 if (geminiResult == null)
                 {
-                    _logger.LogError("Gemini Document Service không trả về kết quả.");
                     return StatusCode(StatusCodes.Status500InternalServerError, "Không thể trích xuất thông tin từ sơ yếu lý lịch.");
                 }
 
-                _logger.LogInformation($"Gemini extracted data: {JsonSerializer.Serialize(geminiResult)}");
+                // 2. Map dữ liệu từ Gemini sang Employee Entity
+                var employeeEntity = MapGeminiToEmployeeEntity(geminiResult, deptId);
 
-                // Ánh xạ dữ liệu từ GeminiEmployeeResult sang EmployeeDto
-                var employeeDto = MapGeminiResultToEmployeeDto(geminiResult, deptId);
-
-                // Mapping từ EmployeeDto sang Employee entity (để gọi Repository)
-                var employeeEntity = MapEmployeeDtoToEmployeeEntity(employeeDto);
-
-                // Gọi Repository để thêm nhân viên vào database
-                await _employeeRepository.AddNewEmp(employeeEntity);
-
-                _logger.LogInformation($"Successfully added new employee with EmpNo: {employeeEntity.EmpNo}");
-                return Ok(employeeDto); // Trả về DTO của nhân viên đã được thêm (hoặc một DTO phản hồi khác)
+                // 3. Lưu vào bảng Raw (gọi Repository)
+                var data = await _employeeRepository.AddNewEmployeeRaw(employeeEntity);
+                return Ok(data);
             }
             catch (ApplicationException ex)
             {
@@ -93,91 +83,182 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, "Đã xảy ra lỗi không mong muốn.");
             }
         }
-        private EmployeeDto MapGeminiResultToEmployeeDto(GeminiEmployeeResult geminiResult, int deptId)
+        [Authorize(Policy = "Per-EmployeeOnboarding-Manage")]
+        [HttpGet("get-emp-raw/{id}")]
+        public async Task<IActionResult> GetEmpRawById(int id)
         {
-            // Xử lý FirstName và LastName từ FullName
-            var firstName = geminiResult.FirstName;
-            var lastName = geminiResult.LastName;
-
-
-            // Xử lý DateOfBirth
-            DateOnly? dob = null;
-            if (!string.IsNullOrEmpty(geminiResult.DateOfBirth))
+            var result = await _employeeRepository.GetEmployeeRawById(id);
+            return Ok(result);
+        }
+        [Authorize(Policy = "Per-EmployeeOnboarding-Manage")]
+        [HttpPost("add-emp-from-raw")]
+        public async Task<IActionResult> AddEmpFromRaw(int empRawId)
+        {
+            // 1. Lấy dữ liệu thô từ bảng tạm
+            var empRaw = await _employeeRepository.GetEmployeeRawById(empRawId);
+            if (empRaw == null)
             {
-                if (DateOnly.TryParseExact(geminiResult.DateOfBirth, "yyyy-MM-dd",
-                    System.Globalization.CultureInfo.InvariantCulture,
-                    System.Globalization.DateTimeStyles.None, out DateOnly parsedDob))
-                {
-                    dob = parsedDob;
-                }
-                else
-                {
-                    _logger.LogWarning($"Could not parse DateOfBirth: {geminiResult.DateOfBirth}");
-                }
+                return NotFound($"Không tìm thấy hồ sơ tạm với ID {empRawId}.");
             }
 
-            // Xử lý Gender
-            string? gender = null;
-            if (!string.IsNullOrEmpty(geminiResult.Gender))
+            // 2. Khởi tạo Entity Employee và map TOÀN BỘ dữ liệu
+            var employeeEntity = new Employee
             {
-                var lowerGender = geminiResult.Gender.ToLowerInvariant();
-                if (lowerGender.Contains("nam") || lowerGender.Contains("male"))
-                {
-                    gender = "Male";
-                }
-                else if (lowerGender.Contains("nữ") || lowerGender.Contains("nu") || lowerGender.Contains("female"))
-                {
-                    gender = "Female";
-                }
-                else
-                {
-                    _logger.LogWarning($"Unrecognized gender value: {geminiResult.Gender}. Setting to null.");
-                }
-            }
+                // --- Thông tin cơ bản ---
+                FirstName = empRaw.FirstName,
+                LastName = empRaw.LastName,
+                Gender = empRaw.Gender,
+                Dob = empRaw.Dob, // Trong Raw là DateOnly? nên gán trực tiếp
+                DeptId = empRaw.DeptId,
 
-            // ✅ Xử lý CitizenIdNumber (dạng string, giữ nguyên 0 đầu)
-            string? citizenIdNumber = null;
-            if (!string.IsNullOrEmpty(geminiResult.CitizenIdNumber))
-            {
-                // Loại bỏ ký tự không phải số
-                citizenIdNumber = Regex.Replace(geminiResult.CitizenIdNumber, @"\D", "");
+                // --- Liên hệ ---
+                PhoneNumber = empRaw.PhoneNumber,
+                // Lưu ý: Email cá nhân từ CV sẽ bị ghi đè bởi Email công ty trong Repository
+                // Nếu muốn giữ email cá nhân, bạn cần thêm trường PersonalEmail vào bảng Employee
 
-                if (string.IsNullOrWhiteSpace(citizenIdNumber))
-                {
-                    _logger.LogWarning($"Invalid CitizenIdNumber: {geminiResult.CitizenIdNumber}");
-                    citizenIdNumber = null;
-                }
-            }
+                // --- Địa chỉ (Map theo logic đã thêm ở bước trước) ---
+                Address = empRaw.CurrentAddress,               // Nơi ở hiện tại
+                PermanentAddress = empRaw.Address, // Hộ khẩu thường trú (nếu Raw có cột này)
+                NativePlace = empRaw.NativePlace,       // Nguyên quán
 
-            return new EmployeeDto
-            {
-                FirstName = firstName,
-                LastName = lastName,
-                Dob = dob,
-                Gender = gender,
-                DeptId = deptId,
-                CitizenIdNumber = citizenIdNumber, // ✅ giờ là string
-                HireDate = DateOnly.FromDateTime(DateTime.Now)
+                // --- Giấy tờ tùy thân (CCCD) ---
+                CitizenIdNumber = empRaw.CitizenIdNumber,
+                CitizenIdIssuePlace = empRaw.CitizenIdIssuePlace,
+                // Cần parse từ string sang DateOnly nếu trong Raw lưu string
+                CitizenIdIssueDate = ParseStringToDateOnly(empRaw.CitizenIdIssueDate),
+
+                // --- Hồ sơ chi tiết (Sơ yếu lý lịch) ---
+                Ethnicity = empRaw.Ethnicity,           // Dân tộc
+                Religion = empRaw.Religion,             // Tôn giáo
+                EducationLevel = empRaw.EducationLevel, // Trình độ văn hóa
+                Major = empRaw.Major,                   // Chuyên môn
+                TrainingType = empRaw.TrainingType,     // Loại hình đào tạo
+                HealthStatus = empRaw.HealthStatus,     // Sức khỏe
+
+                // --- Chính trị ---
+                PartyEntryDate = ParseStringToDateOnly(empRaw.PartyEntryDate),
+                UnionEntryDate = ParseStringToDateOnly(empRaw.UnionEntryDate),
+
+                // --- Trạng thái ---
+                Status = "Active"
             };
+
+            try
+            {
+                // 3. Gọi Repository để sinh mã NV, tạo User và lưu vào DB chính
+                await _employeeRepository.AddNewEmp(employeeEntity);
+
+                // 4. Xóa bản ghi trong bảng Raw sau khi duyệt thành công
+                await _employeeRepository.DeleteEmpRaw(empRawId);
+
+                return Ok(employeeEntity);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Lỗi khi thêm nhân viên từ hồ sơ thô.");
+                return BadRequest($"Lỗi hệ thống: {ex.Message}");
+            }
         }
 
-
-        // Hàm để ánh xạ EmployeeDto sang Employee entity
-        // Đây là một ví dụ đơn giản, bạn có thể cần điều chỉnh
-        private Employee MapEmployeeDtoToEmployeeEntity(EmployeeDto dto)
+        [Authorize(Policy = "Per-EmployeeOnboarding-Manage")]
+        [HttpPut("update-emp-raw")]
+        public async Task<IActionResult> UpdateEmpRaw([FromBody] EmployeeRaw emp)
         {
-            return new Employee
+            var result = await _employeeRepository.UpdateEmpRaw(emp);
+            if (result.Success) return Ok(result);
+            return BadRequest(result);
+        }
+        [Authorize(Policy = "Per-EmployeeOnboarding-Manage")]
+        [HttpDelete("reject-emp-raw/{id}")]
+        public async Task<IActionResult> RejectEmpRaw(int id)
+        {
+            await _employeeRepository.DeleteEmpRaw(id);
+            return Ok();
+        }
+        // --- HÀM MAPPING CHI TIẾT ---
+        private Employee MapGeminiToEmployeeEntity(GeminiEmployeeResult res, int deptId)
+        {
+            var emp = new Employee();
+
+            // 1. Thông tin cơ bản
+            emp.FirstName = res.FirstName;
+            emp.LastName = res.LastName;
+            emp.Gender = ParseGender(res.Gender);
+            emp.Dob = ParseDateHelper(res.DateOfBirth);
+            emp.Email = res.Email;
+            emp.PhoneNumber = res.PhoneNumber;
+            emp.DeptId = deptId;
+            emp.HireDate = DateOnly.FromDateTime(DateTime.Now);
+
+            // 2. Địa chỉ
+            emp.Address = !string.IsNullOrEmpty(res.CurrentAddress) ? res.CurrentAddress : res.PermanentAddress;
+            emp.PermanentAddress = res.PermanentAddress; // Hộ khẩu thường trú
+            emp.NativePlace = res.NativePlace; // Nguyên quán
+
+            // 3. Giấy tờ & Nhân thân
+            emp.CitizenIdNumber = res.CitizenIdNumber;
+            emp.CitizenIdIssueDate = ParseDateHelper(res.CitizenIdIssueDate);
+            emp.CitizenIdIssuePlace = res.CitizenIdIssuePlace;
+
+            emp.Ethnicity = res.Ethnicity;
+            emp.Religion = res.Religion;
+            emp.HealthStatus = res.HealthStatus;
+
+            // 4. Trình độ
+            emp.EducationLevel = res.EducationLevel;
+            emp.Major = res.Major;
+            emp.TrainingType = res.TrainingType;
+
+            // 5. Đảng / Đoàn
+            emp.PartyEntryDate = ParseDateHelper(res.PartyEntryDate);
+            emp.UnionEntryDate = ParseDateHelper(res.UnionEntryDate);
+
+            return emp;
+        }
+
+        // Hàm phụ trợ: Xử lý ngày tháng an toàn
+        private DateOnly? ParseDateHelper(string? dateStr)
+        {
+            if (string.IsNullOrWhiteSpace(dateStr)) return null;
+            // Thử parse các định dạng phổ biến
+            string[] formats = { "yyyy-MM-dd", "dd/MM/yyyy", "MM/yyyy", "yyyy" };
+            if (DateOnly.TryParseExact(dateStr, formats, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var result))
             {
-                FirstName = dto.FirstName,
-                LastName = dto.LastName,
-                CitizenIdNumber = dto.CitizenIdNumber,
-                Dob = dto.Dob,
-                Gender = dto.Gender,
-                DeptId = dto.DeptId,
-                HireDate = dto.HireDate ?? DateOnly.FromDateTime(DateTime.Now), // Default HireDate nếu không có
-                // Các trường khác của Employee entity (EmpId, UserId, EmpNo, Status)
-                // sẽ được tạo/cập nhật trong Repository của bạn như bạn đã thiết kế.
-            };
+                return result;
+            }
+            // Nếu chỉ có năm (ví dụ "1999") -> Mặc định lấy 01/01
+            if (dateStr.Length == 4 && int.TryParse(dateStr, out int year))
+            {
+                return new DateOnly(year, 1, 1);
+            }
+            return null;
+        }
+
+        // Hàm phụ trợ: Xử lý giới tính
+        private string? ParseGender(string? gender)
+        {
+            if (string.IsNullOrEmpty(gender)) return null;
+            var g = gender.ToLower().Trim();
+            if (g.Contains("nam") || g.Contains("male")) return "Male";
+            if (g.Contains("nữ") || g.Contains("nu") || g.Contains("female")) return "Female";
+            return null;
+        }
+        // --- Hàm phụ trợ để chuyển đổi String -> DateOnly (Vì Raw lưu string, Entity lưu DateOnly) ---
+        private DateOnly? ParseStringToDateOnly(string? dateStr)
+        {
+            if (string.IsNullOrWhiteSpace(dateStr)) return null;
+            if (DateOnly.TryParse(dateStr, out var date))
+            {
+                return date;
+            }
+            // Fallback: Nếu format đặc biệt yyyy-MM-dd
+            if (DateOnly.TryParseExact(dateStr, "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var dateExact))
+            {
+                return dateExact;
+            }
+            return null;
         }
     }
 }

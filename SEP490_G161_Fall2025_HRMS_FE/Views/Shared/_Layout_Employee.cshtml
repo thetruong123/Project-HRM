@@ -1,83 +1,726 @@
-﻿
+@using System.Security.Claims;
+@{
+    var roles = User.Claims
+        .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
+        .Select(c => c.Value)
+        .Distinct()
+        .ToList();
+    var empId = User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value;
+    var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    // Hàm kiểm tra Active menu
+    string IsActive(string controller, string action = null)
+    {
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+        if (action != null)
+            return (currentController == controller && currentAction == action) ? "active" : "";
+        return (currentController == controller) ? "active" : "";
+    }
+
+    // Kiểm tra quyền quản lý chung
+    bool isManager = roles.Contains("Manager") || roles.Contains("Admin") || roles.Contains("Director") || roles.Contains("Checker");
+}
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - HRMS Employee</title>
+    <title>@ViewData["Title"] - HRMS Portal</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
     <style>
+        :root {
+            --primary-color: #0d6efd;
+            --bg-body: #f8fafc;
+            --nav-height: 64px;
+            --text-main: #334155;
+            --nav-bg: #ffffff;
+            --border-color: #e2e8f0;
+            --card-bg: #ffffff;
+            --hover-bg: #f1f5f9;
+        }
+
+        .dark {
+            --bg-body: #0f172a;
+            --nav-bg: #1e293b;
+            --text-main: #f8fafc;
+            --border-color: #334155;
+            --card-bg: #1e293b;
+            --hover-bg: #334155;
+        }
+
         body {
-            background-color: #f8f9fc;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            padding-top: var(--nav-height);
+            transition: background-color 0.3s, color 0.3s;
         }
 
-        .sidebar {
-            height: 100vh;
-            background-color: #2c3e50;
-            color: white;
-            position: fixed;
-            width: 230px;
+        /* Navbar & Menu */
+        .navbar-custom {
+            background-color: var(--nav-bg);
+            border-bottom: 1px solid var(--border-color);
+            height: var(--nav-height);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
         }
 
-            .sidebar a {
-                color: white;
-                text-decoration: none;
-                display: block;
-                padding: 12px 20px;
-                border-radius: 8px;
-                transition: background-color 0.3s;
+        .navbar-brand {
+            font-weight: 700;
+            color: var(--text-main) !important;
+        }
+
+        .nav-link {
+            font-weight: 500;
+            color: #64748b;
+            padding: 0.5rem 0.8rem !important;
+            border-radius: 6px;
+            transition: all 0.2s;
+            margin: 0 2px;
+        }
+
+        .dark .nav-link {
+            color: #94a3b8;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--primary-color) !important;
+            background-color: rgba(13, 110, 253, 0.08);
+        }
+
+        /* Dropdown refinements */
+        .dropdown-menu {
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+            background-color: var(--nav-bg);
+            padding: 0.5rem;
+        }
+
+        .dropdown-item {
+            color: var(--text-main);
+            border-radius: 6px;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+        }
+
+            .dropdown-item:hover {
+                background-color: var(--hover-bg);
             }
 
-                .sidebar a:hover, .sidebar a.active {
-                    background-color: #1abc9c;
-                }
-
-        .content {
-            margin-left: 240px;
-            padding: 20px;
+        .dark .dropdown-item:hover {
+            background-color: rgba(255, 255, 255, 0.1);
         }
 
-        .navbar {
-            background-color: white;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        .dropdown-header {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 700;
+            color: #94a3b8;
+        }
+
+        /* Notification Panel */
+        .notification-dropdown-menu {
+            width: 350px;
+            padding: 0;
+            max-height: 80vh;
+            overflow: hidden;
+            right: 0;
+            left: auto;
+        }
+
+        .notification-header {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+        }
+
+        .notification-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .notification-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background 0.2s;
+            display: block;
+            text-decoration: none;
+            color: var(--text-main);
+        }
+
+            .notification-item:hover {
+                background-color: var(--hover-bg);
+            }
+
+            .notification-item.unread {
+                background-color: rgba(13, 110, 253, 0.05);
+                border-left: 3px solid var(--primary-color);
+            }
+
+        .notification-time {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+
+        /* Icon Buttons */
+        .btn-icon {
+            color: var(--text-main);
+            padding: 0.5rem;
+            border-radius: 50%;
+            transition: 0.2s;
+            position: relative;
+            background: transparent;
+            border: none;
+        }
+
+            .btn-icon:hover {
+                background-color: var(--hover-bg);
+            }
+
+        /* Main Container */
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+            min-height: calc(100vh - var(--nav-height) - 60px);
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            object-fit: cover;
         }
     </style>
+    @RenderSection("Styles", required: false)
 </head>
+
 <body>
-    <!-- Sidebar -->
-    <div class="sidebar d-flex flex-column p-3">
-        <h4 class="text-center mt-2 mb-4">HRMS</h4>
-        <a asp-controller="EmployeeDashboard" asp-action="Index" class="active"><i class="bi bi-house-door"></i> Dashboard</a>
-        <a asp-controller="Profile" asp-action="MyProfile"><i class="bi bi-person"></i> Hồ sơ cá nhân</a>
-        <a asp-controller="EmployeeRequest" asp-action="Index"><i class="bi bi-journal-text"></i> Đơn từ</a>
-        <a asp-controller="EmployeeSalary" asp-action="Index"><i class="bi bi-cash-stack"></i> Lương thưởng</a>
-        <a asp-controller="EmployeeNotification" asp-action="Index"><i class="bi bi-bell"></i> Thông báo</a>
-        <a asp-controller="Overtimes" asp-action="OvertimesRequest"><i class="bi bi-chat-left-text"></i> Gửi yêu cầu tăng ca</a>
-       
-        <div class="mt-auto">
-            <form method="post" action="/Auth/Logout">
-                <button type="submit" class="dropdown-item text-danger">
-                    <i class="fa fa-sign-out-alt me-2"></i> Đăng xuất
-                </button>
-            </form>
+    <nav class="navbar navbar-expand-lg navbar-custom fixed-top">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand me-4" asp-controller="EmployeeDashboard" asp-action="Index">
+                <i class="bi bi-exclude me-2 text-primary"></i>
+                <span>HRMS</span><span class="text-primary ms-1">PORTAL</span>
+            </a>
+
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+                <i class="bi bi-list fs-2" style="color: var(--text-main);"></i>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarContent">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+
+                    <li class="nav-item">
+                        <a class="nav-link @IsActive("EmployeeDashboard")" asp-controller="EmployeeDashboard" asp-action="Index">
+                            <i class="bi bi-grid me-1"></i> Dashboard
+                        </a>
+                    </li>
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle @(IsActive("Profile") + IsActive("MyCertification") + IsActive("EmployeeSalary") + IsActive("Overtimes", "MyOvertimeRecord"))" href="#" data-bs-toggle="dropdown">
+                            <i class="bi bi-person me-1"></i> Cá nhân
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><h6 class="dropdown-header">Hồ sơ & Tài chính</h6></li>
+                            <li><a class="dropdown-item @IsActive("Profile")" asp-controller="Profile" asp-action="MyProfile"><i class="bi bi-person-vcard me-2"></i>Thông tin cá nhân</a></li>
+                            <li><a class="dropdown-item @IsActive("MyCertification")" asp-controller="MyCertification" asp-action="Index"><i class="bi bi-award me-2"></i>Chứng chỉ & Bằng cấp</a></li>
+                           
+                            <li><hr class="dropdown-divider"></li>
+                            <li><h6 class="dropdown-header">Lịch sử hoạt động</h6></li>
+                            <li><a class="dropdown-item @IsActive("Attendance")" asp-controller="Attendance" asp-action="MyAttendance"><i class="bi bi-calendar-check me-2"></i>Lịch sử điểm danh</a></li>
+                            <li><a class="dropdown-item @IsActive("Overtimes", "MyOvertimeRecord")" asp-controller="Overtimes" asp-action="MyOvertimeRecord"><i class="bi bi-clock-history me-2"></i>Lịch sử tăng ca</a></li>
+                            <li>
+                                <a class="dropdown-item @IsActive("Leaves", "MyLeavesRequest")" asp-controller="Leaves" asp-action="MyLeavesRequest">
+                                    <i class="bi bi-calendar-check me-2"></i>Lịch sử gửi đơn nghỉ phép
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item @IsActive("Departments", "MyDepartment")" asp-controller="Departments" asp-action="MyDepartment">
+                                    <i class="fa fa-users me-2 text-muted"></i>Đội ngũ của tôi
+                                </a>
+                            </li>
+                            @if (roles.Contains("Admin") || roles.Contains("Manager"))
+                            {
+                            <li><a class="dropdown-item @IsActive("Overtimes", "OvertimeRecord")" asp-controller="Overtimes" asp-action="OvertimeRecord"><i class="bi bi-list-check me-2"></i>Phiếu OT đã tạo(trưởng phòng)</a></li>
+                            }
+                        </ul>
+                    </li>
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle @(IsActive("Overtimes", "OvertimesRequest") + IsActive("EmployeeRequest") + IsActive("HelpDesk") + IsActive("TicketManager", "ProcessTicket"))" href="#" data-bs-toggle="dropdown">
+                            <i class="bi bi-briefcase me-1"></i> Công việc
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><h6 class="dropdown-header">Đăng ký & Đơn từ</h6></li>
+                            <li><a class="dropdown-item @IsActive("Leaves")" asp-controller="Leaves" asp-action="SendRequest"><i class="bi bi-send me-2"></i>Gửi đơn nghỉ phép</a></li>
+                            <li><a class="dropdown-item @IsActive("Overtimes", "OvertimesRequest")" asp-controller="Overtimes" asp-action="OvertimesRequest"><i class="bi bi-plus-circle me-2"></i>Đăng ký tăng ca</a></li>
+
+                            <li><hr class="dropdown-divider"></li>
+                            <li><h6 class="dropdown-header">Hỗ trợ kỹ thuật</h6></li>
+                            <li><a class="dropdown-item @IsActive("HelpDesk")" asp-controller="HelpDesk" asp-action="Index"><i class="bi bi-headset me-2"></i>Gửi yêu cầu IT</a></li>
+                            @if (roles.Contains("Admin") || roles.Contains("IT") || roles.Contains("IT Manager"))
+                            {
+                            <li><a class="dropdown-item @IsActive("TicketManager", "ProcessTicket")" asp-controller="TicketManager" asp-action="ProcessTicket"><i class="bi bi-ticket-perforated me-2"></i>Xử lý yêu cầu IT(Hỗ trợ kĩ thuật)</a></li>
+                            }
+                        </ul>
+                    </li>
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle @(IsActive("Training"))" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-mortarboard me-1"></i> <span>Đào tạo</span>
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a class="dropdown-item @IsActive("Training", "MyTrainings")" asp-controller="Training" asp-action="MyTrainings">
+                                    <i class="bi bi-journal-bookmark me-2 text-muted"></i>Khóa học của tôi
+                                </a>
+                            </li>
+                          
+                            @if (roles.Contains("Admin") || roles.Contains("Director") || roles.Contains("Checker"))
+                            {
+                                <li><hr class="dropdown-divider"></li>
+                                <li><h6 class="dropdown-header">Quản trị</h6></li>
+                                <li>
+                                    <a class="dropdown-item @IsActive("Training", "Index")" asp-controller="Training" asp-action="Index">
+                                        <i class="bi bi-kanban me-2 text-muted"></i>Quản lý Khóa học
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </li>
+                    
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle @(IsActive("Attendance", "Summary") + IsActive("Attendance", "DeptSummary") + IsActive("Leaves", "Manager") + IsActive("Overtimes", "ManagerOvertimeList"))" href="#" data-bs-toggle="dropdown">
+                                <i class="bi bi-graph-up-arrow me-1"></i> Quản lý
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li><h6 class="dropdown-header">Nhân sự & Chấm công</h6></li>
+                                @if (roles.Contains("Manager") || roles.Contains("Admin") || roles.Contains("Checker"))
+                                {
+                                    <li><a class="dropdown-item" asp-controller="Attendance" asp-action="Index"><i class="bi bi-table me-2"></i>Bảng chấm công</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Attendance" asp-action="Summary"><i class="bi bi-file-earmark-bar-graph me-2"></i>Báo cáo công</a></li>
+                                }
+                                @if (roles.Contains("Director") || roles.Contains("Admin"))
+                                {
+                                    <li><a class="dropdown-item" asp-controller="Attendance" asp-action="DeptSummary"><i class="bi bi-building me-2"></i>Tổng hợp công</a></li>
+                                }
+                            
+                                <li><hr class="dropdown-divider"></li>
+
+                                <li><h6 class="dropdown-header">Duyệt & Xử lý</h6></li>
+                            @if (roles.Contains("Manager"))
+                                {
+                                <li>
+                                    <a class="dropdown-item @IsActive("Leaves", "Manager")" asp-controller="Leaves" asp-action="Manager">
+                                        <i class="bi bi-person-check me-2"></i>Duyệt nghỉ phép cấp dưới (trưởng phòng)
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a class="dropdown-item @IsActive("Leaves", "ParentDepartment")" asp-controller="Leaves" asp-action="ParentDepartment">
+                                        <i class="bi bi-diagram-3 me-2"></i>Duyệt nghỉ phép phòng ban trực thuộc (phó tổng phòng ban cha)
+                                    </a>
+                                </li>
+                         
+
+                                <li><a class="dropdown-item" asp-controller="MyNotification" asp-action="MyNotification"><i class="bi bi-bell me-2"></i>Quản lý thông báo(trưởng phòng)</a></li>
+                                <li><a class="dropdown-item" asp-controller="Overtimes" asp-action="ParentOvertimeList"><i class="bi bi-clock me-2"></i>Duyệt OT (Phòng ban trực thuộc phó tổng)</a></li>
+                                <li><a class="dropdown-item" asp-controller="Overtimes" asp-action="ManagerOvertimeList"><i class="bi bi-diagram-3 me-2"></i>Duyệt OT (Cấp dưới)(trưởng phòng)</a></li>
+                                }
+                            @if( roles.Contains("HR") || roles.Contains("Admin") || roles.Contains("Director"))
+                                {
+                                    <li><a class="dropdown-item" asp-controller="Leaves" asp-action="HRLeavesRequest"><i class="bi bi-people me-2"></i>Quản lý đơn nghỉ phép (HR)</a></li>
+                                 }
+                            @if (roles.Contains("Accounting")){
+                                <li><a class="dropdown-item" asp-controller="Overtimes" asp-action="ListOvertimeRecord"><i class="bi bi-currency-dollar me-2"></i>Kế toán OT(kế toán)</a></li>
+                                }
+                            @if (roles.Contains("Admin") || roles.Contains("IT Manager"))
+                                {
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><h6 class="dropdown-header">Hệ thống</h6></li>
+                                    <li><a class="dropdown-item @IsActive("TicketManager", "Index")" asp-controller="TicketManager" asp-action="Index"><i class="bi bi-tools me-2"></i>Quản lý Ticket IT</a></li>
+                                    
+                                <li>
+                                    <a class="dropdown-item @IsActive("Resources")"
+                                       asp-controller="Resources" asp-action="Index">
+                                        <i class="fa fa-calendar-check me-2 text-muted"></i> Tài nguyên
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item @IsActive("Permissions")"
+                                       asp-controller="Permissions" asp-action="Index">
+                                        <i class="fa fa-id-card me-2 text-muted"></i> Quyền hạn
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item @IsActive("Roles")"
+                                       asp-controller="Roles" asp-action="Index">
+                                        <i class="fa fa-id-card me-2 text-muted"></i> Chức vụ
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item @IsActive("Users")" asp-controller="Users" asp-action="Index">
+                                        <i class="fa fa-users me-2 text-muted"></i> Tài khoản
+                                    </a>
+                                </li>
+                                }
+                            </ul>
+                        </li>
+                    
+                </ul>
+
+                <div class="d-flex align-items-center gap-2">
+
+                    <button class="btn-icon" id="themeToggle" title="Chế độ Tối/Sáng">
+                        <i class="bi bi-moon-fill"></i>
+                    </button>
+
+                    <div class="dropdown">
+                        <button class="btn-icon" data-bs-toggle="dropdown" aria-expanded="false" id="btnNoti">
+                            <i class="bi bi-bell fs-5"></i>
+                            <span id="unreadCountBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-light p-1" style="display:none; font-size: 0.65rem;">
+                                <span class="visually-hidden">New alerts</span>
+                            </span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end notification-dropdown-menu">
+                            <div class="notification-header d-flex justify-content-between align-items-center">
+                                <span>Thông báo</span>
+                                <a href="/MyNotification/MyNotification" class="small text-decoration-none">Xem tất cả</a>
+                            </div>
+                            <div id="notificationList" class="notification-list">
+                                <div class="text-center p-3 text-muted small">Đang tải...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="vr h-50 mx-2 d-none d-lg-block" style="color: var(--border-color)"></div>
+
+                    <div class="dropdown">
+                        <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle hide-arrow p-1 rounded hover-bg" data-bs-toggle="dropdown">
+                            <div class="text-end me-2 d-none d-lg-block">
+                                <span class="d-block fw-bold small text-truncate" style="max-width: 100px; color: var(--text-main);">User</span>
+                                <span class="d-block text-muted" style="font-size: 11px;">@roles.FirstOrDefault()</span>
+                            </div>
+                            <img src="https://ui-avatars.com/api/?name=User&background=0d6efd&color=fff" class="user-avatar" alt="User">
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><h6 class="dropdown-header">Tài khoản</h6></li>
+                            <li><a class="dropdown-item" href="/Profile/MyProfile"><i class="bi bi-person me-2"></i>Hồ sơ cá nhân</a></li>
+                            <li>
+                                <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
+                                    <i class="bi bi-shield-lock me-2"></i>Đổi mật khẩu
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="post" action="/Auth/Logout">
+                                    <button type="submit" class="dropdown-item text-danger">
+                                        <i class="bi bi-box-arrow-right me-2"></i> Đăng xuất
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </nav>
+    <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold text-primary">
+                        <i class="bi bi-key-fill me-2"></i>Đổi Mật Khẩu
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="changePasswordForm">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-muted">Mật khẩu hiện tại</label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="currentPassword" required placeholder="Nhập mật khẩu cũ">
+                                <button class="btn btn-outline-secondary border-start-0 toggle-password" type="button" data-target="#currentPassword">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-muted">Mật khẩu mới</label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="newPassword" required placeholder="Nhập mật khẩu mới">
+                                <button class="btn btn-outline-secondary border-start-0 toggle-password" type="button" data-target="#newPassword">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-muted">Xác nhận mật khẩu mới</label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="confirmNewPassword" required placeholder="Nhập lại mật khẩu mới">
+                                <button class="btn btn-outline-secondary border-start-0 toggle-password" type="button" data-target="#confirmNewPassword">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="changePasswordMessage" class="alert d-none p-2 small text-center rounded-3 mb-3"></div>
+
+                        <div class="d-grid">
+                            <button type="submit" id="btnSubmitChangePassword" class="btn btn-primary fw-semibold py-2">
+                                Xác nhận đổi
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
     </div>
+    <main class="main-container">
+        @RenderBody()
+    </main>
 
-    <!-- Main Content -->
-    <div class="content">
-       
+ 
+    @await Html.PartialAsync("_ChatWidget")
+    <footer class="text-center py-4 text-muted small mt-auto">
+        &copy; @DateTime.Now.Year VMED HRMS. Powered by ASP.NET Core
+    </footer>
 
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-
-        <footer class="text-center mt-4">
-            <p class="text-muted">© 2025 VMED HRMS | Powered by ASP.NET Core</p>
-        </footer>
-    </div>
-
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // --- 1. Theme Logic ---
+        $(document).ready(function() {
+            const themeToggle = $('#themeToggle');
+            const icon = themeToggle.find('i');
+
+            function setTheme(isDark) {
+                if (isDark) {
+                    $('html').addClass('dark');
+                    icon.removeClass('bi-moon-fill').addClass('bi-sun-fill');
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    $('html').removeClass('dark');
+                    icon.removeClass('bi-sun-fill').addClass('bi-moon-fill');
+                    localStorage.setItem('theme', 'light');
+                }
+            }
+
+            if (localStorage.getItem('theme') === 'dark') setTheme(true);
+
+            themeToggle.click(function() {
+                setTheme(!$('html').hasClass('dark'));
+            });
+        });
+
+        // --- 2. Notification Logic (Consolidated) ---
+        const empId = '@empId';
+        const apiBase = 'https://localhost:7193/api/Notifications';
+
+        $(document).ready(function() {
+            const badge = $('#unreadCountBadge');
+            const listContainer = $('#notificationList');
+
+            function loadNotifications() {
+                if(!empId) return;
+
+                // 2.1 Get Unread Count
+                $.get(`${apiBase}/Unread/${empId}`, function(count) {
+                    if (count > 0) {
+                        badge.text(count).show();
+                    } else {
+                        badge.hide();
+                    }
+                });
+
+                // 2.2 Get List (Chỉ load khi user mở dropdown để tối ưu, hoặc load định kỳ)
+                // Ở đây ta load luôn để user thấy ngay
+                $.get(`${apiBase}/ForUser/${empId}`, function(data) {
+                    listContainer.empty();
+                    if(!data || data.length === 0) {
+                        listContainer.html('<div class="text-center p-3 text-muted small">Không có thông báo mới</div>');
+                        return;
+                    }
+
+                    data.forEach(item => {
+                        const noti = item.notification;
+                        const isRead = item.isRead;
+                        const timeStr = new Date(noti.createAt).toLocaleString('vi-VN');
+
+                        const html = `
+                            <div class="notification-item ${!isRead ? 'unread' : ''}" data-id="${item.notiId}" data-read="${isRead}">
+                                <div class="small fw-semibold text-wrap">${noti.content}</div>
+                                <div class="notification-time"><i class="bi bi-clock"></i> ${timeStr}</div>
+                            </div>
+                        `;
+                        listContainer.append(html);
+                    });
+                });
+            }
+
+            // Click vào notification item
+            $(document).on('click', '.notification-item', function(e) {
+                e.preventDefault();
+                const notiId = $(this).data('id');
+                const isRead = $(this).data('read');
+
+                if (!isRead) {
+                    // Mark read
+                    $.post(`${apiBase}/MarkRead/${notiId}?empId=${empId}`)
+                        .done(() => window.location.href = `/MyNotification/Index/${notiId}`)
+                        .fail(() => console.error("Lỗi đánh dấu đã đọc"));
+                } else {
+                    window.location.href = `/MyNotification/Index/${notiId}`;
+                }
+            });
+
+            // Init & Polling
+            loadNotifications();
+            setInterval(loadNotifications, 30000); // 30s check 1 lần
+        });
+
+                // --- 3. Change Password Logic ---
+        $(document).ready(function() {
+
+            // 3.1 Toggle Eye Icon (Ẩn/Hiện mật khẩu) - Dùng Bootstrap Icon
+            $('.toggle-password').click(function() {
+                const btn = $(this);
+                const inputSelector = btn.data('target');
+                const input = $(inputSelector);
+                const icon = btn.find('i');
+
+                if (input.attr('type') === 'password') {
+                    input.attr('type', 'text');
+                    icon.removeClass('bi-eye').addClass('bi-eye-slash');
+                } else {
+                    input.attr('type', 'password');
+                    icon.removeClass('bi-eye-slash').addClass('bi-eye');
+                }
+            });
+
+            // 3.2 Handle Submit Form
+            $('#changePasswordForm').submit(function (e) {
+                e.preventDefault();
+
+                const btnSubmit = $('#btnSubmitChangePassword');
+                const originalBtnText = btnSubmit.html();
+                const messageEl = $('#changePasswordMessage');
+
+                // Reset thông báo
+                messageEl.addClass('d-none').removeClass('alert-danger alert-success');
+
+                // Lấy dữ liệu và trim()
+                const currentPassword = $('#currentPassword').val().trim();
+                const newPassword = $('#newPassword').val().trim();
+                const confirmNewPassword = $('#confirmNewPassword').val().trim();
+
+                // Lấy userId từ biến Razor @empId đã khai báo ở đầu trang layout
+                // Lưu ý: Layout của bạn dùng biến "empId", hãy chắc chắn API nhận UserId hay EmpId
+                // Ở đây tôi giả định convert sang Int để gửi UserId như bài trước
+                const userIdRaw = '@userId';
+                const userId = userIdRaw ? parseInt(userIdRaw) : 0;
+
+                // Validate cơ bản phía Client
+                if (!currentPassword || !newPassword) {
+                        messageEl.removeClass('d-none').addClass('alert-danger').text('Vui lòng nhập đầy đủ thông tin.');
+                        return;
+                }
+
+                if (newPassword !== confirmNewPassword) {
+                    messageEl.removeClass('d-none').addClass('alert-danger').text('Mật khẩu xác nhận không khớp.');
+                    return;
+                }
+
+                if (newPassword.length < 6) {
+                    messageEl.removeClass('d-none').addClass('alert-danger').text('Mật khẩu mới phải có ít nhất 6 ký tự.');
+                    return;
+                }
+
+                // Loading state
+                btnSubmit.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...');
+
+                // Gọi API
+                $.ajax({
+                    url: ' https://localhost:7193/api/Users/ChangePassword', // Đảm bảo đường dẫn API chính xác
+                    type: 'PUT',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        userId: userId,
+                        currentPassword: currentPassword,
+                        newPassword: newPassword
+                    }),
+                    success: function (res) {
+                        if (res.success) {
+                            messageEl
+                                .removeClass('d-none alert-danger')
+                                .addClass('alert-success')
+                                .html('<i class="bi bi-check-circle-fill me-1"></i> ' + res.message);
+
+                            $('#changePasswordForm')[0].reset();
+
+                            // Reset icon mắt
+                            $('.toggle-password i').removeClass('bi-eye-slash').addClass('bi-eye');
+                            $('input[type="text"]').attr('type', 'password');
+
+                            setTimeout(() => {
+                                $('#changePasswordModal').modal('hide');
+                            }, 1500);
+                        } else {
+                            // Trường hợp API trả về 200 nhưng success = false (tuỳ logic backend)
+                            messageEl.removeClass('d-none alert-success').addClass('alert-danger').text(res.message);
+                        }
+                    },
+                    error: function (err) {
+                        console.error(err);
+                        let apiMessage = 'Có lỗi xảy ra.';
+
+                        // Xử lý lấy message lỗi từ API trả về
+                        if (err.responseJSON && err.responseJSON.message) {
+                            apiMessage = err.responseJSON.message;
+                        } else if (err.responseText) {
+                            try {
+                                const jsonParams = JSON.parse(err.responseText);
+                                apiMessage = jsonParams.message || err.responseText;
+                            } catch(e) {
+                                apiMessage = err.responseText;
+                            }
+                        }
+
+                        messageEl
+                            .removeClass('d-none alert-success')
+                            .addClass('alert-danger')
+                            .html('<i class="bi bi-exclamation-triangle-fill me-1"></i> ' + apiMessage);
+                    },
+                    complete: function() {
+                        btnSubmit.prop('disabled', false).html(originalBtnText);
+                    }
+                });
+            });
+
+            // Reset form khi đóng modal
+            $('#changePasswordModal').on('hidden.bs.modal', function () {
+                    $('#changePasswordForm')[0].reset();
+                    $('#changePasswordMessage').addClass('d-none');
+                    // Reset icons
+                    $('.toggle-password i').removeClass('bi-eye-slash').addClass('bi-eye');
+                    $('input[type="text"]').attr('type', 'password');
+            });
+        });
+    </script>
+
     @RenderSection("Scripts", required: false)
 </body>
 </html>

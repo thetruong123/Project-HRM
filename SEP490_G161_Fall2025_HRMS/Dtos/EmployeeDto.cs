@@ -16,6 +16,8 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         [Required]
         [RegularExpression("^(Male|Female)$", ErrorMessage = "Giới tính chỉ được phép là 'Male' hoặc 'Female'.")]
         public string? Gender { get; set; }
+        public string? Address { get; set; }
+        public string? Status { get; set; }
         [Required]
         public int DeptId { get; set; }
         public DateOnly? HireDate { get; set; }
@@ -34,7 +36,17 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         [RegularExpression("^(Male|Female)$", ErrorMessage = "Giới tính chỉ được phép là 'Male' hoặc 'Female'.")]
         public string? Gender { get; set; }
 
+        public string? Address { get; set; }
+        public string? PhoneNumber { get; set; }
         public DateOnly HireDate { get; set; }
+
+        public string? NativePlace { get; set; }        // Nguyên quán
+        public string? Ethnicity { get; set; }          // Dân tộc
+        public string? EducationLevel { get; set; }     // Trình độ học vấn
+        public string? HealthStatus { get; set; }       // Tình trạng sức khỏe
+        public string? Religion { get; set; }           // Tôn giáo
+        public string? Major { get; set; }              // Chuyên môn
+        public string? TrainingType { get; set; }
     }
     public class EmployeeProfileDto
     {
@@ -44,6 +56,7 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         public DateOnly? Dob { get; set; }
         public string? Gender { get; set; }
         public int? DeptId { get; set; }
+        public string? Status { get; set; }
         public string? DeptName { get; set; }
         public DateOnly? HireDate { get; set; }
         public string? Position { get; set; }
@@ -73,8 +86,19 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         [Required]
         [RegularExpression("^(Male|Female)$", ErrorMessage = "Giới tính chỉ được phép là 'Male' hoặc 'Female'.")]
         public string? Gender { get; set; }
-      
+
+        public string? Address { get; set; }
+        public string? PhoneNumber { get; set; }
+
         public DateOnly? HireDate { get; set; }
+
+        public string? NativePlace { get; set; }        // Nguyên quán
+        public string? Ethnicity { get; set; }          // Dân tộc
+        public string? EducationLevel { get; set; }     // Trình độ học vấn
+        public string? HealthStatus { get; set; }       // Tình trạng sức khỏe
+        public string? Religion { get; set; }           // Tôn giáo
+        public string? Major { get; set; }              // Chuyên môn
+        public string? TrainingType { get; set; }       // Loại hình đào tạo
     }
     public class EmployeeDetailsDto
     {
@@ -83,6 +107,10 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         public string FirstName { get; set; }
         public string LastName { get; set; }
         public string Gender { get; set; }
+
+        public int? remainingLeaveDays { get; set; }
+        public string? PhoneNumber { get; set; }
+        public string? Address { get; set; }
         public string Position { get; set; }
         public DateOnly? Dob { get; set; }
         public DateOnly? HireDate { get; set; }
@@ -93,8 +121,16 @@ namespace SEP490_G161_Fall2025_HRMS.Dtos
         public string DepartmentName { get; set; }
         public string PhotoUrl { get; set; }
         public string Email { get; set; }
+        public string? NativePlace { get; set; }        // Nguyên quán
+        public string? Ethnicity { get; set; }          // Dân tộc
+        public string? EducationLevel { get; set; }     // Trình độ học vấn
+        public string? HealthStatus { get; set; }       // Tình trạng sức khỏe
+        public string? Religion { get; set; }           // Tôn giáo
+        public string? Major { get; set; }              // Chuyên môn
+        public string? TrainingType { get; set; }       // Loại hình đào tạo
         public List<string> Roles { get; set; }
         public List<string> Groups { get; set; }
+        public List<EmployeeCertificationDtos> Certifications { get; set; } = new List<EmployeeCertificationDtos>();
 
     }
 }

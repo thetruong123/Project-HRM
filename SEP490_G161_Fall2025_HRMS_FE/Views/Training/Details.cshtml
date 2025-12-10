@@ -1,0 +1,567 @@
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Models.Training
+@{
+    ViewData["Title"] = "Chi tiết khóa học";
+    var participants = ViewBag.Participants as List<SEP490_G161_Fall2025_HRMS_FE.Models.TrainingParticipant>;
+    var allEmployees = ViewBag.AllEmployees as List<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDetailsDto>;
+    Layout = "_Layout_Employee";
+    var today = DateOnly.FromDateTime(DateTime.Now);
+    // Tính toán thống kê nhanh
+    int total = participants.Count;
+    int passed = participants.Count(p => p.Status == "Passed");
+    int failed = participants.Count(p => p.Status == "Failed");
+
+    bool isEnded = Model.EndDate.HasValue && Model.EndDate.Value < today;
+}
+
+<style>
+    /* Gradient Card Header */
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #4e54c8 0%, #8f94fb 100%);
+    }
+
+    /* Avatar trong bảng */
+    .avatar-circle {
+        width: 40px;
+        height: 40px;
+        background-color: #e9ecef;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: #495057;
+        font-size: 14px;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    /* Soft Badges */
+    .badge-soft-success {
+        background-color: #d1e7dd;
+        color: #0f5132;
+    }
+
+    .badge-soft-danger {
+        background-color: #f8d7da;
+        color: #842029;
+    }
+
+    .badge-soft-warning {
+        background-color: #fff3cd;
+        color: #664d03;
+    }
+
+    .badge-soft-secondary {
+        background-color: #e2e3e5;
+        color: #41464b;
+    }
+
+    .badge-soft-info {
+        background-color: #cff4fc;
+        color: #055160;
+    }
+
+    /* Custom Checkbox List trong Modal */
+    .employee-list-container {
+        max-height: 300px;
+        overflow-y: auto;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+    }
+
+    .employee-item {
+        transition: background 0.2s;
+        cursor: pointer;
+    }
+
+        .employee-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .employee-item:last-child {
+            border-bottom: none !important;
+        }
+</style>
+
+<input type="hidden" id="jwtToken" value="@Context.Session.GetString("JwtToken")" />
+<input type="hidden" id="trainingId" value="@Model.TrainingId" />
+<input type="hidden" id="apiBaseUrl" value="https://localhost:7193" />
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/Trainings" class="text-decoration-none">Khóa học</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Chi tiết</li>
+        </ol>
+    </nav>
+
+    <div class="card shadow-sm border-0 mb-4 bg-gradient-primary text-white overflow-hidden">
+        <div class="card shadow-sm border-0 mb-4 bg-gradient-primary text-white overflow-hidden">
+            <div class="card-body p-4 position-relative">
+
+                <div class="row align-items-center position-relative" style="z-index: 1;">
+
+                    <div class="col-md-8">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-white text-primary me-2 fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 1px;">Training</span>
+                            <h2 class="fw-bold mb-0">@Model.Title</h2>
+                        </div>
+                        <p class="mb-3 opacity-75" style="max-width: 700px;">@Model.Description</p>
+
+                        <div class="d-flex flex-wrap gap-3">
+                            <div class="d-flex align-items-center bg-white bg-opacity-10 rounded px-3 py-2">
+                                <i class="bi bi-calendar3 me-2"></i>
+                                <span>@Model.StartDate?.ToString("dd/MM/yyyy") - @Model.EndDate?.ToString("dd/MM/yyyy")</span>
+                            </div>
+                            <div class="d-flex align-items-center bg-white bg-opacity-10 rounded px-3 py-2">
+                                <i class="bi bi-geo-alt-fill me-2"></i>
+                                <span>@Model.Location</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4 mt-4 mt-md-0">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <div class="bg-white text-dark rounded p-3 text-center h-100 shadow-sm">
+                                    <h3 class="fw-bold text-primary mb-0">@total</h3>
+                                    <small class="text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Học viên</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="bg-white text-dark rounded p-3 text-center h-100 shadow-sm">
+                                    <h3 class="fw-bold text-success mb-0">@passed</h3>
+                                    <small class="text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Đã Đạt</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="position-absolute top-0 end-0 p-5 bg-white opacity-10 rounded-circle" style="margin-top: -50px; margin-right: -50px; width: 200px; height: 200px;"></div>
+            </div>
+        </div>
+        </div>
+
+    <div class="card shadow border-0">
+        <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold text-dark">
+                <i class="bi bi-people-fill text-primary me-2"></i>Danh sách tham gia
+            </h5>
+            <div class="d-flex gap-2">
+                <button class="btn btn-outline-secondary btn-sm" onclick="location.reload()" title="Tải lại">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </button>
+                @if (!isEnded)
+                {
+                    <button class="btn btn-primary btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#addModal">
+                        <i class="bi bi-person-plus-fill me-1"></i> Thêm nhân viên
+                    </button>
+                }
+                else
+                {
+                    <span class="badge bg-secondary d-flex align-items-center py-2 px-3">
+                        <i class="bi bi-lock-fill me-2"></i> Đã khóa sổ
+                    </span>
+                }
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light text-secondary small text-uppercase">
+                        <tr>
+                            <th class="ps-4 py-3" style="width: 35%;">Nhân viên</th>
+                            <th class="py-3" style="width: 20%;">Trạng thái</th>
+                            <th class="py-3" style="width: 15%;">Điểm số</th>
+                            <th class="text-end pe-4 py-3" style="width: 30%;">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (participants.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center py-5">
+                                    <div class="text-muted">
+                                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                        Chưa có nhân viên nào tham gia khóa học này.
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var p in participants)
+                            {
+                                // Tạo avatar text từ tên (VD: Nguyen Van A -> NA)
+                                var initials = "U";
+                                if (!string.IsNullOrEmpty(p.Emp?.FirstName) && !string.IsNullOrEmpty(p.Emp?.LastName))
+                                {
+                                    initials = $"{p.Emp.LastName[0]}{p.Emp.FirstName[0]}";
+                                }
+
+                                <tr class="border-bottom-0">
+                                    <td class="ps-4 py-3">
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-circle me-3 flex-shrink-0">@initials</div>
+                                            <div>
+                                                <div class="fw-bold text-dark">@p.Emp?.LastName @p.Emp?.FirstName</div>
+                                                <small class="text-muted"><i class="bi bi-envelope me-1"></i>@p.Emp?.Email</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @if (p.Status == "Passed")
+                                        {
+                                            <span class="badge badge-soft-success rounded-pill px-3 py-2"><i class="bi bi-check-circle me-1"></i>Đạt</span>
+                                        }
+                                        else if (p.Status == "Failed")
+                                        {
+                                            <span class="badge badge-soft-danger rounded-pill px-3 py-2"><i class="bi bi-x-circle me-1"></i>Trượt</span>
+                                        }
+                                        else if (p.Status == "Absent")
+                                        {
+                                            <span class="badge badge-soft-warning rounded-pill px-3 py-2"><i class="bi bi-exclamation-circle me-1"></i>Vắng</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-soft-secondary rounded-pill px-3 py-2">@p.Status</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (p.Score.HasValue)
+                                        {
+                                            var scoreClass = p.Score >= 5 ? "text-success" : "text-danger";
+                                            <span class="fw-bold fs-5 @scoreClass">@p.Score</span>
+                                
+                                            <span class="text-muted small">/10</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">--</span>
+                                        }
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        @if (!isEnded)
+                                        {
+                                            // TRƯỜNG HỢP: KHÓA HỌC CÒN HẠN -> HIỆN NÚT NHƯ BÌNH THƯỜNG
+                                            <button class="btn btn-sm btn-white border shadow-sm me-1"
+                                                    data-bs-toggle="tooltip" title="Chấm điểm / Cập nhật"
+                                                    onclick="openGradeModal('@p.EmpId', '@p.Score', '@p.Status')">
+                                                <i class="bi bi-pencil-square text-primary"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-white border shadow-sm"
+                                                    data-bs-toggle="tooltip" title="Xóa khỏi lớp"
+                                                    onclick="removeParticipant('@p.EmpId')">
+                                                <i class="bi bi-trash text-danger"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            // TRƯỜNG HỢP: KHÓA HỌC ĐÃ KẾT THÚC -> HIỆN NÚT KHÓA (CHỈ XEM)
+                                            <button class="btn btn-sm btn-light border me-1" disabled title="Khóa học đã kết thúc">
+                                                <i class="bi bi-lock-fill text-muted"></i>
+                                            </button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold"><i class="bi bi-person-plus-fill text-primary me-2"></i>Thêm học viên</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="searchEmpInput" class="form-control border-start-0 ps-0" placeholder="Tìm kiếm theo tên hoặc email...">
+                    </div>
+                </div>
+
+                <label class="form-label small text-muted text-uppercase fw-bold">Danh sách nhân viên khả dụng</label>
+                <div class="employee-list-container bg-white">
+                    <div id="employeeList">
+                        @foreach (var emp in allEmployees)
+                        {
+                            if (!participants.Any(p => p.EmpId == emp.EmpId))
+                            {
+                                <div class="employee-item p-3 border-bottom d-flex align-items-center" data-search="@emp.FirstName @emp.LastName @emp.Email">
+                                    <div class="form-check w-100 m-0 d-flex align-items-center">
+                                        <input class="form-check-input me-3" type="checkbox" value="@emp.EmpId" id="chk_@emp.EmpId" style="transform: scale(1.2);">
+                                        <label class="form-check-label w-100 cursor-pointer" for="chk_@emp.EmpId">
+                                            <div class="fw-bold">@emp.LastName @emp.FirstName</div>
+                                            <div class="small text-muted">@emp.Email</div>
+                                        </label>
+                                    </div>
+                                </div>
+                            }
+                        }
+                        <div id="noResult" class="p-4 text-center text-muted d-none">
+                            <small>Không tìm thấy nhân viên phù hợp</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-2 d-flex justify-content-between align-items-center">
+                    <small class="text-muted" id="selectedCount">Đã chọn: 0</small>
+                    <small class="text-primary cursor-pointer" onclick="document.querySelectorAll('.form-check-input').forEach(c => c.checked = false); updateCount();">Bỏ chọn tất cả</small>
+                </div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-link text-decoration-none text-muted" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary px-4" onclick="addParticipants()">
+                    <i class="bi bi-check-lg me-1"></i> Lưu danh sách
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="gradeModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fs-6">Cập nhật kết quả</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <input type="hidden" id="gradeEmpId" />
+
+                <div class="mb-4">
+                    <label class="form-label fw-bold text-secondary small text-uppercase">Điểm số (0 - 10)</label>
+                    <div class="input-group input-group-lg">
+                        <input type="number" id="inputScore" class="form-control text-center fw-bold text-primary" step="0.1" min="0" max="10" placeholder="0.0">
+                        <span class="input-group-text bg-light text-muted">/10</span>
+                    </div>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label fw-bold text-secondary small text-uppercase">Trạng thái</label>
+                    <select id="selectStatus" class="form-select">
+                        <option value="">-- Tự động --</option>
+                        <option value="Passed" class="text-success fw-bold">Passed (Đạt)</option>
+                        <option value="Failed" class="text-danger fw-bold">Failed (Trượt)</option>
+                        <option value="Absent" class="text-warning fw-bold">Absent (Vắng)</option>
+                        <option value="Cancelled">Cancelled (Hủy)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer p-2 bg-light row g-1 mx-0">
+                <div class="col-6">
+                    <button type="button" class="btn btn-white w-100 border" data-bs-dismiss="modal">Đóng</button>
+                </div>
+                <div class="col-6">
+                    <button type="button" class="btn btn-primary w-100" onclick="updateResult()">Lưu</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = document.getElementById('apiBaseUrl').value;
+    const TRAINING_ID = document.getElementById('trainingId').value;
+    const TOKEN = document.getElementById('jwtToken').value;
+
+    // --- 1. HÀM HỖ TRỢ BỎ DẤU TIẾNG VIỆT ---
+    function removeVietnameseTones(str) {
+        str = str.replace(/à|á|ạ|ả|ã|â|ầ|ấ|ậ|ẩ|ẫ|ă|ằ|ắ|ặ|ẳ|ẵ/g, "a");
+        str = str.replace(/è|é|ẹ|ẻ|ẽ|ê|ề|ế|ệ|ể|ễ/g, "e");
+        str = str.replace(/ì|í|ị|ỉ|ĩ/g, "i");
+        str = str.replace(/ò|ó|ọ|ỏ|õ|ô|ồ|ố|ộ|ổ|ỗ|ơ|ờ|ớ|ợ|ở|ỡ/g, "o");
+        str = str.replace(/ù|ú|ụ|ủ|ũ|ư|ừ|ứ|ự|ử|ữ/g, "u");
+        str = str.replace(/ỳ|ý|ỵ|ỷ|ỹ/g, "y");
+        str = str.replace(/đ/g, "d");
+        str = str.replace(/À|Á|Ạ|Ả|Ã|Â|Ầ|Ấ|Ậ|Ẩ|Ẫ|Ă|Ằ|Ắ|Ặ|Ẳ|Ẵ/g, "A");
+        str = str.replace(/È|É|Ẹ|Ẻ|Ẽ|Ê|Ề|Ế|Ệ|Ể|Ễ/g, "E");
+        str = str.replace(/Ì|Í|Ị|Ỉ|Ĩ/g, "I");
+        str = str.replace(/Ò|Ó|Ọ|Ỏ|Õ|Ô|Ồ|Ố|Ộ|Ổ|Ỗ|Ơ|Ờ|Ớ|Ợ|Ở|Ỡ/g, "O");
+        str = str.replace(/Ù|Ú|Ụ|Ủ|Ũ|Ư|Ừ|Ứ|Ự|Ử|Ữ/g, "U");
+        str = str.replace(/Ỳ|Ý|Ỵ|Ỷ|Ỹ/g, "Y");
+        str = str.replace(/Đ/g, "D");
+        // Một số bộ ký tự đặc biệt
+        str = str.replace(/\u0300|\u0301|\u0303|\u0309|\u0323/g, "");
+        return str;
+    }
+
+    // --- 2. LOGIC TÌM KIẾM (Đã sửa lỗi) ---
+    document.getElementById('searchEmpInput').addEventListener('input', function() {
+        // Lấy giá trị nhập vào và bỏ dấu, chuyển thường
+        const rawKeyword = this.value.trim();
+        const keyword = removeVietnameseTones(rawKeyword).toLowerCase();
+
+        const items = document.querySelectorAll('.employee-item');
+        let hasResult = false;
+
+        items.forEach(item => {
+            // Lấy dữ liệu tìm kiếm từ attribute và bỏ dấu
+            const rawData = item.getAttribute('data-search') || "";
+            const data = removeVietnameseTones(rawData).toLowerCase();
+
+            // So sánh: Tìm thấy nếu chuỗi data chứa từ khóa
+            if (data.includes(keyword)) {
+                item.classList.remove('d-none');
+                item.classList.add('d-flex'); // Quan trọng: thêm lại d-flex để căn chỉnh
+                hasResult = true;
+            } else {
+                item.classList.add('d-none');
+                item.classList.remove('d-flex'); // Quan trọng: bỏ d-flex để ẩn hoàn toàn
+            }
+        });
+
+        // Xử lý hiển thị thông báo "Không tìm thấy"
+        const noResultDiv = document.getElementById('noResult');
+        if (!hasResult) {
+            noResultDiv.classList.remove('d-none');
+        } else {
+            noResultDiv.classList.add('d-none');
+        }
+    });
+
+    // --- 3. CÁC LOGIC KHÁC (GIỮ NGUYÊN) ---
+
+    // Tooltips Bootstrap
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+      return new bootstrap.Tooltip(tooltipTriggerEl)
+    });
+
+    // Đếm số lượng đã chọn
+    document.querySelectorAll('.form-check-input').forEach(cb => {
+        cb.addEventListener('change', updateCount);
+    });
+
+    function updateCount() {
+        const count = document.querySelectorAll('.form-check-input:checked').length;
+        document.getElementById('selectedCount').innerText = `Đã chọn: ${count}`;
+    }
+
+    // --- API CALLS ---
+
+    async function callApi(endpoint, method, body = null) {
+        const headers = {
+            'Authorization': `Bearer ${TOKEN}`,
+            'Content-Type': 'application/json'
+        };
+        const config = { method, headers };
+        if (body) config.body = JSON.stringify(body);
+
+        try {
+            const res = await fetch(`${API_URL}${endpoint}`, config);
+            if (!res.ok) {
+                const err = await res.json();
+                alert(err.message || "Có lỗi xảy ra");
+                return false;
+            }
+            return true;
+        } catch (e) {
+            console.error(e);
+            alert("Lỗi kết nối server");
+            return false;
+        }
+    }
+
+    async function addParticipants() {
+        const checkboxes = document.querySelectorAll('#employeeList .form-check-input:checked');
+        const selectedValues = Array.from(checkboxes).map(cb => cb.value);
+
+        if (selectedValues.length === 0) {
+            alert("Vui lòng chọn ít nhất 1 nhân viên");
+            return;
+        }
+
+        const success = await callApi(`/api/trainings/${TRAINING_ID}/participants`, 'POST', selectedValues);
+        if (success) location.reload();
+    }
+
+    function openGradeModal(empId, score, status) {
+        document.getElementById('gradeEmpId').value = empId;
+        document.getElementById('inputScore').value = score || '';
+        document.getElementById('selectStatus').value = (status === 'Passed' || status === 'Failed') ? '' : status;
+        new bootstrap.Modal(document.getElementById('gradeModal')).show();
+    }
+
+    async function updateResult() {
+        const empId = document.getElementById('gradeEmpId').value;
+        const scoreVal = document.getElementById('inputScore').value;
+        const status = document.getElementById('selectStatus').value;
+
+        let score = null;
+        if(scoreVal !== "") {
+            score = parseFloat(scoreVal);
+            if(score < 0 || score > 10) {
+                alert("Điểm số phải từ 0 đến 10");
+                return;
+            }
+        }
+
+        const body = {
+            TrainingId: parseInt(TRAINING_ID),
+            EmpId: empId,
+            Score: score,
+            Status: status || null
+        };
+
+        const success = await callApi(`/api/trainings/participants/result`, 'PUT', body);
+        if (success) location.reload();
+    }
+
+    async function removeParticipant(empId) {
+        if (!confirm("Bạn có chắc muốn xóa nhân viên này khỏi khóa học?")) return;
+        const success = await callApi(`/api/trainings/${TRAINING_ID}/participants/${empId}`, 'DELETE');
+        if (success) location.reload();
+    }
+    async function callApi(endpoint, method, body = null) {
+        const headers = {
+            'Authorization': `Bearer ${TOKEN}`,
+            'Content-Type': 'application/json'
+        };
+        const config = { method, headers };
+        if (body) config.body = JSON.stringify(body);
+
+        try {
+            const res = await fetch(`${API_URL}${endpoint}`, config);
+
+            // Nếu có lỗi (status không phải 200-299)
+            if (!res.ok) {
+                // 1. Thử đọc nội dung trả về
+                const text = await res.text();
+                let errorMessage = "Có lỗi xảy ra từ phía máy chủ";
+
+                try {
+                    // 2. Cố gắng parse JSON
+                    const data = JSON.parse(text);
+                    // 3. Lấy message từ JSON (ưu tiên message, nếu ko có thì lấy title hoặc hiển thị cả cục)
+                    if (data.message) {
+                        errorMessage = data.message;
+                    } else if (data.title) {
+                        errorMessage = data.title;
+                    }
+                } catch (e) {
+                    // Nếu không phải JSON (VD: lỗi 500 HTML chết server), log ra console để dev xem
+                    console.error("Server Error HTML:", text);
+                }
+
+                // 4. Hiển thị đúng lỗi từ Backend (VD: Khóa học đã kết thúc...)
+                alert(errorMessage);
+                return false;
+            }
+            return true;
+        } catch (e) {
+            console.error(e);
+            alert("Không thể kết nối tới Server (Network Error)");
+            return false;
+        }
+    }
+</script>

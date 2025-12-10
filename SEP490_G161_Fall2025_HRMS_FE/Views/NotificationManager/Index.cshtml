@@ -1,0 +1,527 @@
+﻿@model dynamic
+@using System.Security.Claims
+
+@{
+    ViewData["Title"] = "Quản lý thông báo";
+    var roles = User.Claims
+                    .Where(c => c.Type == ClaimTypes.Role)
+                    .Select(c => c.Value)
+                    .ToList();
+    if (roles.Contains("Employee"))
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+    else if (roles.Contains("Admin"))
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml"; // Fallback nếu role khác
+    }
+    var token = Context.Session.GetString("JwtToken") ?? "";
+}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+<style>
+    /* Avatar style */
+    .avatar-sm {
+        width: 36px;
+        height: 36px;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    /* Table hover effect */
+    .table-hover tbody tr:hover {
+        background-color: #f8f9fa;
+        transition: background-color 0.2s;
+    }
+
+    /* Soft Badges - Màu nền nhạt, chữ đậm */
+    .badge-soft-danger {
+        background-color: rgba(220, 53, 69, 0.1);
+        color: #dc3545;
+    }
+
+    .badge-soft-warning {
+        background-color: rgba(255, 193, 7, 0.15);
+        color: #856404;
+    }
+
+    .badge-soft-success {
+        background-color: rgba(25, 135, 84, 0.1);
+        color: #198754;
+    }
+
+    .badge-soft-info {
+        background-color: rgba(13, 202, 240, 0.1);
+        color: #0dcaf0;
+    }
+
+    .badge-soft-secondary {
+        background-color: rgba(108, 117, 125, 0.1);
+        color: #6c757d;
+    }
+
+    .badge-pill {
+        padding-right: 0.6em;
+        padding-left: 0.6em;
+        border-radius: 10rem;
+    }
+
+    /* Text truncation */
+    .text-truncate-2 {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 0.9rem;
+        color: #6c757d;
+    }
+
+    .fw-medium {
+        font-weight: 500;
+    }
+</style>
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-dark mb-1"><i class="bi bi-bell-fill text-primary me-2"></i>Quản lý thông báo</h3>
+            <span class="text-muted small">Quản lý tin tức và thông báo nội bộ</span>
+        </div>
+        <button type="button" class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#addNotificationModal">
+            <i class="bi bi-plus-lg me-1"></i> Thêm mới
+        </button>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-3">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
+                        <input type="text" id="searchInput" class="form-control bg-light border-start-0" placeholder="Tìm kiếm nội dung, người gửi...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="filterPrority">
+                        <option value="">-- Tất cả mức độ --</option>
+                        <option value="2">Cao / Khẩn cấp</option>
+                        <option value="1">Trung bình</option>
+                        <option value="0">Thấp</option>
+                    </select>
+                </div>
+                <div class="col-md-5 text-end">
+                    <button class="btn btn-outline-secondary" onclick="loadNotifications()"><i class="bi bi-arrow-clockwise"></i> Tải lại</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow border-0 rounded-3">
+        <div class="card-body p-0">
+            <div id="loading" class="text-center py-5">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2 text-muted fw-medium">Đang tải dữ liệu...</p>
+            </div>
+
+            <div class="table-responsive">
+                <table id="notiTable" class="table table-hover align-middle mb-0 d-none">
+                    <thead class="bg-light text-secondary text-uppercase small fw-bold">
+                        <tr>
+                            <th class="ps-4">Nội dung</th>
+                            <th>Người gửi</th>
+                            <th>Thời gian</th>
+                            <th>Hiệu lực</th>
+                            <th class="text-center">Ưu tiên</th>
+                            <th class="text-center">Trạng thái</th>
+                            <th class="text-end pe-4">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody id="notiBody" class="border-top-0"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addNotificationModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form id="notificationForm" class="needs-validation" novalidate>
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle me-2"></i>Tạo thông báo mới</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium">Phòng ban</label>
+                            <select class="form-select" id="deptId" name="deptId">
+                                <option value="">-- Toàn công ty --</option>
+                                @foreach (var d in ViewBag.Departments)
+                                {
+                                    <option value="@d.DeptID">@d.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium">Người nhận cụ thể</label>
+                            <select id="receiverId" name="receiverId" class="form-control">
+                                <option value="">-- Tất cả --</option>
+                                @foreach (var e in ViewBag.Employees)
+                                {
+                                    <option value="@e.EmpId">@e.EmpNo - @e.FirstName @e.LastName</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-medium">Tiêu đề <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="content" name="content" required placeholder="Nhập tiêu đề ngắn gọn...">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-medium">Mô tả chi tiết</label>
+                            <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-medium">Ngày bắt đầu <span class="text-danger">*</span></label>
+                            <input type="datetime-local" class="form-control" id="startDate" name="startDate" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-medium">Ngày kết thúc <span class="text-danger">*</span></label>
+                            <input type="datetime-local" class="form-control" id="endDate" name="endDate" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-medium">Mức ưu tiên</label>
+                            <select class="form-select" id="prority" name="prority">
+                                <option value="0" selected>Thấp</option>
+                                <option value="1">Trung bình</option>
+                                <option value="2">Cao / Khẩn cấp</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary px-4">Lưu thông báo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editNotificationModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form id="editNotificationForm" class="needs-validation" novalidate>
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square me-2"></i>Cập nhật thông báo</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <input type="hidden" id="editNotiId">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium">Phòng ban</label>
+                            <select class="form-select" id="editDeptId" name="deptId">
+                                <option value="">-- Toàn công ty --</option>
+                                @foreach (var d in ViewBag.Departments)
+                                {
+                                    <option value="@d.DeptID">@d.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium">Người nhận</label>
+                            <select id="editReceiverId" name="receiverId" class="form-control">
+                                <option value="">-- Tất cả --</option>
+                                @foreach (var e in ViewBag.Employees)
+                                {
+                                    <option value="@e.EmpId">@e.EmpNo - @e.FirstName @e.LastName</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-medium">Tiêu đề <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editContent" name="content" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-medium">Mô tả</label>
+                            <textarea class="form-control" id="editDescription" name="description" rows="3"></textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-medium">Ngày bắt đầu</label>
+                            <input type="datetime-local" class="form-control" id="editStartDate" name="startDate">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-medium">Ngày kết thúc</label>
+                            <input type="datetime-local" class="form-control" id="editEndDate" name="endDate">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-medium">Mức ưu tiên</label>
+                            <select class="form-select" id="editPrority" name="prority">
+                                <option value="0">Thấp</option>
+                                <option value="1">Trung bình</option>
+                                <option value="2">Cao / Khẩn cấp</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-info text-white px-4">Cập nhật</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        $(document).ready(function () {
+              const jwtToken = '@token';
+            const senderId = '@User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value';
+            let allNotifications = []; // Biến lưu toàn bộ data để search client-side
+
+            // --- CẤU HÌNH SELECT2 ---
+            const select2Config = { theme: "bootstrap-5", width: '100%', placeholder: "-- Chọn nhân viên --", allowClear: true };
+            $("#receiverId").select2({ ...select2Config, dropdownParent: $("#addNotificationModal") });
+            $("#editReceiverId").select2({ ...select2Config, dropdownParent: $("#editNotificationModal") });
+
+            // --- HELPER FUNCTIONS ---
+
+            // 1. Format hiển thị ngày giờ trong bảng
+            function formatDateDisplay(dateStr) {
+                if (!dateStr) return '<span class="text-muted small">--</span>';
+                const d = new Date(dateStr);
+                return `<div class="d-flex flex-column line-height-sm">
+                            <span class="fw-medium">${d.toLocaleDateString("vi-VN")}</span>
+                            <span class="small text-muted">${d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</span>
+                        </div>`;
+            }
+
+            // 2. Format ngày giờ để GÁN VÀO INPUT datetime-local (Khắc phục lỗi Edit Date)
+            function formatDateTimeForInput(dateStr) {
+                if (!dateStr) return "";
+                const d = new Date(dateStr);
+                // Trừ đi timezone offset để toISOString trả về giờ địa phương thay vì giờ UTC
+                // Công thức: Time gốc - (Offset phút * 60000)
+                const localDate = new Date(d.getTime() - (d.getTimezoneOffset() * 60000));
+                return localDate.toISOString().slice(0, 16); // Lấy định dạng YYYY-MM-DDTHH:mm
+            }
+
+            // 3. Render mức độ ưu tiên (Logic mới: 0=Thấp, 1=Trung, 2=Cao)
+            function renderPrority(p) {
+                const v = parseInt(p || 0); // Null/Undefined về 0
+                if (v === 2) return `<span class="badge badge-pill badge-soft-danger">Cao / Khẩn</span>`;
+                if (v === 1) return `<span class="badge badge-pill badge-soft-warning">Trung bình</span>`;
+                return `<span class="badge badge-pill badge-soft-secondary">Thấp</span>`;
+            }
+
+            // --- LOAD DATA ---
+            window.loadNotifications = function() {
+                $("#loading").removeClass("d-none");
+                $("#notiTable").addClass("d-none");
+
+                $.ajax({
+                    url: "https://localhost:7193/api/Notifications/list",
+                    method: "GET",
+                    success: function (data) {
+                        allNotifications = data || [];
+                        renderTable(allNotifications);
+                        $("#loading").addClass("d-none");
+                        $("#notiTable").removeClass("d-none");
+                    },
+                    error: function (err) {
+                        console.error(err);
+                        $("#loading").html(`<div class="text-danger py-4">Không thể tải dữ liệu. Vui lòng thử lại.</div>`);
+                    }
+                });
+            };
+
+            function renderTable(data) {
+                const tbody = $("#notiBody");
+                if (!data || data.length === 0) {
+                    tbody.html(`<tr><td colspan="7" class="text-center py-5 text-muted">Chưa có thông báo nào</td></tr>`);
+                    return;
+                }
+
+                let rows = "";
+                data.forEach(n => {
+                    const isExpired = n.endDate && new Date(n.endDate) < new Date();
+                    const statusBadge = n.endDate
+                        ? (isExpired ? `<span class="badge badge-soft-secondary">Hết hạn</span>` : `<span class="badge badge-soft-success">Hiệu lực</span>`)
+                        : `<span class="badge badge-soft-info">Vô hạn</span>`;
+
+                    rows += `
+                        <tr class="${isExpired ? "opacity-75" : ""}">
+                            <td class="ps-4">
+                                <div class="fw-bold text-dark mb-1">${n.content}</div>
+                                <div class="text-truncate-2" style="max-width: 320px;">${n.description ?? "Không có mô tả"}</div>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <img src="${n.senderAvatar ?? "/images/default.png"}" class="avatar-sm" onerror="this.src='https://ui-avatars.com/api/?name=${n.senderName}&background=random'">
+                                    <span class="small fw-medium text-dark">${n.senderName ?? "Hệ thống"}</span>
+                                </div>
+                            </td>
+                            <td>${formatDateDisplay(n.createAt)}</td>
+                            <td>
+                                <div class="small">
+                                    <div class="mb-1"><i class="bi bi-play-circle text-success me-1"></i> ${formatDateDisplay(n.startDate)}</div>
+                                    <div><i class="bi bi-stop-circle text-danger me-1"></i> ${formatDateDisplay(n.endDate)}</div>
+                                </div>
+                            </td>
+                            <td class="text-center">${renderPrority(n.prority)}</td>
+                            <td class="text-center">${statusBadge}</td>
+                            <td class="text-end pe-4">
+                                <button class="btn btn-sm btn-outline-primary me-1" onclick='openEditModal(${JSON.stringify(n)})' title="Sửa"><i class="bi bi-pencil-square"></i></button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteNotification(${n.notiId})" title="Xóa"><i class="bi bi-trash"></i></button>
+                            </td>
+                        </tr>`;
+                });
+                tbody.html(rows);
+            }
+
+            // --- FILTER ---
+            function applyFilter() {
+                const text = $("#searchInput").val().toLowerCase();
+                const prority = $("#filterPrority").val();
+
+                const filtered = allNotifications.filter(n => {
+                    const matchText = (n.content?.toLowerCase().includes(text) || n.senderName?.toLowerCase().includes(text));
+                    const matchPrority = prority === "" ? true : (parseInt(n.prority || 0) == parseInt(prority));
+                    return matchText && matchPrority;
+                });
+                renderTable(filtered);
+            }
+            $("#searchInput").on("keyup", applyFilter);
+            $("#filterPrority").on("change", applyFilter);
+
+            // --- ADD ---
+            $("#notificationForm").submit(function (e) {
+                e.preventDefault();
+                if (!senderId) { Swal.fire("Lỗi", "Không xác định người gửi", "error"); return; }
+                if (!this.checkValidity()) { e.stopPropagation(); $(this).addClass('was-validated'); return; }
+
+                const payload = {
+                    senderId: senderId,
+                    receiverId: $("#receiverId").val() || null,
+                    deptId: $("#deptId").val() ? parseInt($("#deptId").val()) : null,
+                    content: $("#content").val(),
+                    description: $("#description").val() || "",
+                    createAt: new Date().toISOString(),
+                    updateAt: new Date().toISOString(),
+                    startDate: $("#startDate").val() ? new Date($("#startDate").val()).toISOString() : null,
+                    endDate: $("#endDate").val() ? new Date($("#endDate").val()).toISOString() : null,
+                    prority: parseInt($("#prority").val() || 0) // Mặc định 0 là Thấp
+                };
+
+                $.ajax({
+                    url: 'https://localhost:7193/api/Notifications/add',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(payload),
+                    success: function () {
+                        $("#addNotificationModal").modal('hide');
+                        $("#notificationForm")[0].reset();
+                        $("#notificationForm").removeClass('was-validated');
+                        $("#receiverId").val(null).trigger("change");
+                        loadNotifications();
+                        Swal.fire({ icon: 'success', title: 'Thành công', text: 'Đã thêm thông báo', timer: 1500, showConfirmButton: false });
+                    },
+                    error: handleAjaxError
+                });
+            });
+
+            // --- EDIT ---
+            window.openEditModal = function(noti) {
+                $("#editNotiId").val(noti.notiId);
+                $("#editContent").val(noti.content);
+                $("#editDescription").val(noti.description ?? "");
+                $("#editDeptId").val(noti.deptId ?? "");
+                $("#editReceiverId").val(noti.receiverId ?? "").trigger("change");
+
+                // SỬ DỤNG HÀM FIX LỖI DATE TẠI ĐÂY
+                $("#editStartDate").val(formatDateTimeForInput(noti.startDate));
+                $("#editEndDate").val(formatDateTimeForInput(noti.endDate));
+
+                $("#editPrority").val(noti.prority ?? 0);
+                $("#editNotificationModal").modal("show");
+            };
+
+            $("#editNotificationForm").submit(function(e) {
+                e.preventDefault();
+                const notiId = $("#editNotiId").val();
+                const payload = {
+                    content: $("#editContent").val(),
+                    description: $("#editDescription").val(),
+                    deptId: $("#editDeptId").val() ? parseInt($("#editDeptId").val()) : null,
+                    receiverId: $("#editReceiverId").val() || null,
+                    startDate: $("#editStartDate").val() ? new Date($("#editStartDate").val()).toISOString() : null,
+                    endDate: $("#editEndDate").val() ? new Date($("#editEndDate").val()).toISOString() : null,
+                    prority: parseInt($("#editPrority").val() || 0)
+                };
+
+                $.ajax({
+                    url: `https://localhost:7193/api/Notifications/update/${notiId}`,
+                    method: "PUT",
+                    contentType: "application/json",
+                    data: JSON.stringify(payload),
+                    success: function() {
+                        $("#editNotificationModal").modal("hide");
+                        loadNotifications();
+                        Swal.fire({ icon: 'success', title: 'Cập nhật', text: 'Đã lưu thay đổi', timer: 1500, showConfirmButton: false });
+                    },
+                    error: handleAjaxError
+                });
+            });
+
+            // --- DELETE ---
+            window.deleteNotification = function (id) {
+                Swal.fire({
+                    title: 'Xóa thông báo?',
+                    text: "Thông báo này sẽ bị ẩn khỏi danh sách",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc3545',
+                    confirmButtonText: 'Xóa ngay',
+                    cancelButtonText: 'Hủy'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: `https://localhost:7193/api/Notifications/delete/${id}`,
+                            method: "PUT",
+                            success: function () {
+                                loadNotifications();
+                                Swal.fire('Đã xóa!', 'Thông báo đã được ẩn thành công.', 'success');
+                            },
+                            error: handleAjaxError
+                        });
+                    }
+                })
+            };
+
+            function handleAjaxError(xhr) {
+                let msg = "Có lỗi xảy ra!";
+                if (xhr.responseJSON && xhr.responseJSON.errors) msg = JSON.stringify(xhr.responseJSON.errors);
+                else if (xhr.responseText) msg = xhr.responseText;
+                Swal.fire("Lỗi", msg, "error");
+            }
+
+            // Init
+            loadNotifications();
+        });
+    </script>
+}

@@ -1,0 +1,494 @@
+﻿@model DepartmentViewModel
+@using SEP490_G161_Fall2025_HRMS_FE.Dtos
+
+@{
+    ViewData["Title"] = "Chi tiết phòng ban";
+    Layout = "_Layout_Admin";
+
+    var allEmployees = ViewBag.Employees as List<EmployeeDetailsDto> ?? new();
+    var head = ViewBag.Head as EmployeeDetailsDto;
+    // Lọc nhân viên thường (trừ trưởng phòng)
+    var regularEmployees = allEmployees
+                           .Where(e => head == null || e.EmpId != head.EmpId)
+                           .ToList();
+}
+
+<style>
+    :root {
+        --primary-color: #435ebe;
+        --secondary-color: #8c98a9;
+        --bg-gray: #f2f7ff;
+    }
+
+    body {
+        background-color: var(--bg-gray);
+    }
+
+    /* General Card Styling */
+    .card-modern {
+        border: none;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+        background: white;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        height: 100%;
+    }
+
+        .card-modern:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+        }
+
+    /* Header Section */
+    .page-header-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #2b3442;
+    }
+
+    .breadcrumb-item a {
+        text-decoration: none;
+        color: var(--secondary-color);
+    }
+
+    .breadcrumb-item.active {
+        color: var(--primary-color);
+        font-weight: 600;
+    }
+
+    /* Info Icons */
+    .icon-box {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-right: 1rem;
+    }
+
+        .icon-box.blue {
+            background-color: #e3f2fd;
+            color: #1e88e5;
+        }
+
+        .icon-box.purple {
+            background-color: #f3e5f5;
+            color: #8e24aa;
+        }
+
+        .icon-box.green {
+            background-color: #e8f5e9;
+            color: #43a047;
+        }
+
+    /* Manager Card (Hero) */
+    .manager-card {
+        background: linear-gradient(135deg, #ffffff 0%, #f8fbff 100%);
+        border: 1px solid #eef2f6;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+        .manager-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, #435ebe, #38bdf8);
+        }
+
+    .avatar-lg {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 4px solid white;
+        box-shadow: 0 5px 15px rgba(67, 94, 190, 0.15);
+    }
+
+    .role-badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-top: 8px;
+    }
+
+        .role-badge.head {
+            background-color: #fff4e5;
+            color: #b76e00;
+        }
+
+        .role-badge.staff {
+            background-color: #eef2ff;
+            color: #435ebe;
+        }
+
+    /* Org Chart Connector Lines */
+    .org-connector {
+        position: relative;
+        height: 40px;
+        width: 2px;
+        background-color: #cbd5e1;
+        margin: 0 auto;
+    }
+
+        .org-connector::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 10px;
+            background-color: #cbd5e1;
+            border-radius: 50%;
+        }
+
+    /* Staff Grid */
+    .staff-card {
+        padding: 1.25rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    .avatar-md {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        object-fit: cover;
+        margin-bottom: 0.75rem;
+        border: 2px solid #f1f5f9;
+    }
+
+    /* Table Styling */
+    .table-custom thead th {
+        background-color: #f8fafc;
+        color: #64748b;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        border-bottom: 2px solid #e2e8f0;
+        padding: 1rem;
+    }
+
+    .table-custom tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: #f8fafc;
+    }
+</style>
+
+<div class="container-fluid py-4 px-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "Departments")">Danh sách</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Chi tiết</li>
+                </ol>
+            </nav>
+            <h2 class="page-header-title mb-0">@Model.Name</h2>
+        </div>
+        <a href="@Url.Action("Index", "Departments")" class="btn btn-outline-secondary rounded-pill px-4">
+            <i class="bi bi-arrow-left me-2"></i>Quay lại
+        </a>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7 col-xl-8">
+            <div class="card card-modern p-4">
+                <h5 class="fw-bold mb-4 text-secondary text-uppercase small ls-1">Thông tin chung</h5>
+
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-box blue"><i class="bi bi-qr-code"></i></div>
+                            <div>
+                                <div class="text-muted small">Mã viết tắt</div>
+                                <div class="fw-bold fs-5">@(Model.Abbreviation ?? "N/A")</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-box green"><i class="bi bi-people-fill"></i></div>
+                            <div>
+                                <div class="text-muted small">Tổng nhân sự</div>
+                                <div class="fw-bold fs-5">@allEmployees.Count <span class="fs-6 fw-normal text-muted">nhân viên</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-box purple"><i class="bi bi-diagram-3"></i></div>
+                            <div>
+                                <div class="text-muted small">Trực thuộc</div>
+                                <div class="fw-bold">
+                                    @(Model.ParentID.HasValue ? $"Phòng ban ID #{Model.ParentID}" : "Cấp cao nhất (Root)")
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-box" style="background: #fff3e0; color: #f57c00;"><i class="bi bi-calendar-check"></i></div>
+                            <div>
+                                <div class="text-muted small">Trạng thái</div>
+                                <div class="fw-bold text-success">Đang hoạt động</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5 col-xl-4">
+            <div class="card card-modern manager-card p-4 h-100 d-flex flex-column justify-content-center">
+                <div class="mb-3 text-uppercase small fw-bold text-muted">Lãnh đạo phòng ban</div>
+
+                @if (head != null)
+                {
+                    <a href="@Url.Action("Detail", "EmployeesManager", new { empId = head.EmpId })" class="text-decoration-none text-dark">
+                        <div class="position-relative d-inline-block">
+                            <img src="@(string.IsNullOrEmpty(head.PhotoUrl) ? "https://via.placeholder.com/150" : head.PhotoUrl)"
+                                 class="avatar-lg mb-3" alt="Manager">
+                            <span class="position-absolute bottom-0 end-0 bg-success border border-white rounded-circle p-2" title="Active"></span>
+                        </div>
+                        <h4 class="fw-bold mb-1">@head.FullName</h4>
+                        <div class="role-badge head mb-3"><i class="bi bi-star-fill me-1"></i>Trưởng phòng</div>
+
+                        <div class="d-flex justify-content-center gap-2 mt-2">
+                            <button class="btn btn-sm btn-light rounded-circle" title="Gọi điện"><i class="bi bi-telephone"></i></button>
+                            <button class="btn btn-sm btn-light rounded-circle" title="Gửi Email"><i class="bi bi-envelope"></i></button>
+                            <button class="btn btn-sm btn-light rounded-circle" title="Xem hồ sơ"><i class="bi bi-arrow-right"></i></button>
+                        </div>
+                    </a>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <div class="avatar-lg bg-light d-flex align-items-center justify-content-center mx-auto mb-3 text-muted">
+                            <i class="bi bi-person-x fs-1"></i>
+                        </div>
+                        <h5 class="text-muted">Chưa bổ nhiệm trưởng phòng</h5>
+
+                        @if (regularEmployees.Any())
+                        {
+                            <button type="button"
+                                    class="btn btn-sm btn-primary mt-3 shadow-sm"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#appointModal">
+                                <i class="bi bi-award me-1"></i> Bổ nhiệm ngay
+                            </button>
+                        }
+                        else
+                        {
+                            <div class="alert alert-warning mt-3 small">
+                                Cần thêm nhân viên vào phòng ban trước khi bổ nhiệm.
+                            </div>
+                            <button class="btn btn-sm btn-outline-primary mt-2" onclick="document.getElementById('addEmpBtn').click()">
+                                <i class="bi bi-plus-lg"></i> Thêm nhân viên
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (regularEmployees.Any() && head != null)
+    {
+        <div class="row">
+            <div class="col-12 text-center">
+                <div class="org-connector"></div>
+            </div>
+        </div>
+
+        <div class="mb-5">
+            <h5 class="fw-bold mb-3 ps-2 border-start border-4 border-primary">Đội ngũ nhân viên (@regularEmployees.Count)</h5>
+            <div class="row g-3">
+                @foreach (var emp in regularEmployees.Take(6)) // Chỉ hiện 6 người đầu, còn lại xem ở bảng
+                {
+                    <div class="col-6 col-md-4 col-lg-2">
+                        <a href="@Url.Action("Detail", "EmployeesManager", new { empId = emp.EmpId })" class="text-decoration-none text-dark">
+                            <div class="card card-modern staff-card h-100">
+                                <img src="@(string.IsNullOrEmpty(emp.PhotoUrl) ? "https://via.placeholder.com/150" : emp.PhotoUrl)"
+                                     class="avatar-md" alt="@emp.FullName">
+                                <div class="fw-bold text-truncate w-100" title="@emp.FullName">@emp.FullName</div>
+                                <div class="text-muted small text-truncate w-100">@emp.Position</div>
+                            </div>
+                        </a>
+                    </div>
+                }
+                @if (regularEmployees.Count > 6)
+                {
+                    <div class="col-6 col-md-4 col-lg-2">
+                        <div class="card card-modern staff-card h-100 justify-content-center bg-light">
+                            <div class="fw-bold text-primary fs-4">+@(regularEmployees.Count - 6)</div>
+                            <div class="small text-muted">Nhân viên khác</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="card card-modern">
+        <div class="card-header bg-white border-bottom-0 pt-4 px-4 pb-0 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0">Danh sách chi tiết</h5>
+            <div class="input-group w-auto">
+                <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
+                <input type="text" class="form-control bg-light border-start-0" placeholder="Tìm nhân viên..." id="searchEmp">
+            </div>
+        </div>
+        <div class="card-body p-0 mt-3">
+            @if (!allEmployees.Any())
+            {
+                <div class="text-center py-5">
+                    <img src="https://cdn-icons-png.flaticon.com/512/7486/7486754.png" width="80" class="opacity-50 mb-3" alt="Empty">
+                    <p class="text-muted">Chưa có dữ liệu nhân viên trong phòng ban này.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover table-custom align-middle mb-0" id="empTable">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Nhân viên</th>
+                                <th>Liên hệ</th>
+                                <th>Chức vụ</th>
+                                <th>Vai trò</th>
+                                <th class="text-end pe-4">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var emp in allEmployees)
+                            {
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="d-flex align-items-center">
+                                            <img src="@(string.IsNullOrEmpty(emp.PhotoUrl) ? "https://via.placeholder.com/40" : emp.PhotoUrl)"
+                                                 class="rounded-circle me-3" width="40" height="40" style="object-fit:cover;">
+                                            <div>
+                                                <div class="fw-bold text-dark">@emp.FullName</div>
+                                                <div class="text-muted small">ID: @emp.EmpId</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="small"><i class="bi bi-envelope me-2 text-muted"></i>@emp.Email</div>
+                                        <div class="small"><i class="bi bi-telephone me-2 text-muted"></i>@(emp.PhoneNumber ?? "---")</div>
+                                    </td>
+                                    <td>
+                                        <span class="fw-medium text-secondary">@emp.Position</span>
+                                    </td>
+                                    <td>
+                                        @if (head != null && emp.EmpId == head.EmpId)
+                                        {
+                                            <span class="badge bg-warning text-dark rounded-pill">Trưởng phòng</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-light text-secondary border rounded-pill">Nhân viên</span>
+                                        }
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        <a href="@Url.Action("Detail", "EmployeesManager", new { empId = emp.EmpId })"
+                                           class="btn btn-sm btn-light text-primary">
+                                            Xem chi tiết
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="appointModal" tabindex="-1" aria-labelledby="appointModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <form asp-action="AppointHead" asp-controller="Departments" method="post">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title fw-bold" id="appointModalLabel">
+                        <i class="bi bi-award-fill me-2"></i>Bổ nhiệm trưởng phòng
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body p-4">
+                    <input type="hidden" name="deptId" value="@Model.DeptID" />
+
+                    <div class="text-center mb-4">
+                        <div class="avatar-md bg-light text-primary d-inline-flex align-items-center justify-content-center rounded-circle mb-2">
+                            <i class="bi bi-person-check fs-2"></i>
+                        </div>
+                        <p class="text-muted small">Chọn một nhân viên từ danh sách dưới đây để thăng chức làm Trưởng phòng.</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label fw-bold text-secondary small text-uppercase">Ứng viên sáng giá</label>
+                        <select name="newHeadId" class="form-select form-select-lg" required>
+                            <option value="" disabled selected>-- Chọn nhân viên --</option>
+                            @foreach (var emp in regularEmployees)
+                            {
+                                <option value="@emp.EmpId">
+                                    @emp.FullName - @emp.EmpNo 
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="alert alert-info mt-3 d-flex align-items-start small">
+                        <i class="bi bi-info-circle-fill me-2 mt-1"></i>
+                        <div>
+                            <strong>Lưu ý:</strong> Nhân viên được chọn sẽ thay đổi chức vụ thành "Manager" và quản lý các thành viên còn lại trong phòng.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy bỏ</button>
+                    <button type="submit" class="btn btn-primary px-4">Xác nhận bổ nhiệm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Simple Client-side Search Script
+    document.getElementById('searchEmp').addEventListener('keyup', function() {
+        let searchText = this.value.toLowerCase();
+        let tableRows = document.querySelectorAll('#empTable tbody tr');
+
+        tableRows.forEach(row => {
+            let name = row.cells[0].innerText.toLowerCase();
+            let email = row.cells[1].innerText.toLowerCase();
+
+            if(name.includes(searchText) || email.includes(searchText)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    });
+</script>

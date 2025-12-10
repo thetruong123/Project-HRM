@@ -1,27 +1,48 @@
 ﻿@model SEP490_G161_Fall2025_HRMS_FE.Models.HelpDeskTicketVM
-@{
-    // Lấy role từ session
-    var role = Context.Session.GetString("RoleName") ?? "";
+@using System.Security.Claims
 
+@{
+    // Lấy roles từ claims
+    var roles = User.Claims
+                    .Where(c => c.Type == ClaimTypes.Role)
+                    .Select(c => c.Value)
+                    .ToList();
+    var priorities = new List<(int Value, string Name)>
+    {
+        (1, "Khẩn"),
+        (2, "Cao"),
+        (3, "Trung Bình"),
+        (4, "Thấp"),
+        (5, "Rất Thấp")
+    };
     // Chọn layout theo role
-    if (role == "Employee")
+    if (roles.Contains("Employee"))
     {
         Layout = "~/Views/Shared/_Layout_Employee.cshtml";
     }
-    else if (role == "Admin")
+    else if (roles.Contains("Admin"))
     {
         Layout = "~/Views/Shared/_Layout_Admin.cshtml";
     }
     else
     {
-        Layout = "~/Views/Shared/_Layout.cshtml"; // default
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml"; // Fallback nếu role khác
     }
 
-    ViewData["Title"] = "Gửi yêu cầu hỗ trợ mới";
+    ViewData["Title"] = "Yêu cầu hỗ trợ IT";
 }
 
-
 <section class="container py-4">
+
+    <!-- Hiển thị thông báo từ ViewBag -->
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger">@ViewBag.Error</div>
+    }
+    @if (ViewBag.Message != null)
+    {
+        <div class="alert alert-success">@ViewBag.Message</div>
+    }
 
     <!-- Header -->
     <div class="mb-4">
@@ -34,23 +55,34 @@
     <!-- Form -->
     <div class="card shadow-sm border-0">
         <div class="card-body p-4">
-            <form asp-action="Create" method="post">
+            <form asp-action="Create" method="post" enctype="multipart/form-data">
+
                 <div class="mb-3">
                     <label asp-for="Title" class="form-label fw-semibold text-primary">Tiêu đề</label>
-                    <input asp-for="Title" class="form-control border-primary-subtle shadow-sm" placeholder="VD: Không truy cập được hệ thống HRMS" required />
-                    <span asp-validation-for="Title" class="text-danger small"></span>
+                    <input asp-for="Title" class="form-control border-primary-subtle shadow-sm" required />
                 </div>
 
                 <div class="mb-3">
                     <label asp-for="Description" class="form-label fw-semibold text-primary">Mô tả chi tiết</label>
-                    <textarea asp-for="Description" class="form-control border-primary-subtle shadow-sm" rows="5" placeholder="Mô tả cụ thể vấn đề bạn gặp phải..." required></textarea>
-                    <span asp-validation-for="Description" class="text-danger small"></span>
+                    <textarea asp-for="Description" class="form-control border-primary-subtle shadow-sm" rows="5" required></textarea>
                 </div>
 
+                <!-- PHẦN UPLOAD FILE -->
+                <div class="mb-3">
+                    <label asp-for="File" class="form-label fw-semibold text-primary">Ảnh/File đính kèm</label>
+                    <input asp-for="File" type="file" class="form-control border-primary-subtle shadow-sm" />
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Priority" class="form-label fw-semibold text-primary">Mức ưu tiên</label>
+                    <select asp-for="Priority" class="form-select border-primary-subtle shadow-sm" required>
+                        <option value="">-- Chọn mức ưu tiên --</option>
+                        @foreach (var p in priorities)
+                        {
+                            <option value="@p.Value">@p.Name</option>
+                        }
+                    </select>
+                </div>
                 <div class="d-flex justify-content-end mt-4">
-                    <a asp-action="Index" class="btn btn-outline-secondary me-2 px-4">
-                        <i class="bi bi-arrow-left"></i> Quay lại
-                    </a>
                     <button type="submit" class="btn btn-primary px-4 shadow-sm">
                         <i class="bi bi-send"></i> Gửi yêu cầu
                     </button>
@@ -61,6 +93,5 @@
 </section>
 
 @section Scripts {
-    <!-- ✅ Validation Scripts -->
     <partial name="_ValidationScriptsPartial" />
 }

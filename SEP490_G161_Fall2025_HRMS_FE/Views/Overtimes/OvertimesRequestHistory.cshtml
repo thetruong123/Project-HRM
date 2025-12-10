@@ -1,0 +1,404 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.OvertimeRequestResponseDto>
+
+@{
+    ViewData["Title"] = "Lịch sử Overtime";
+    Layout = "_Layout_Employee";
+}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<style>
+    /* Tổng thể */
+    body {
+        background-color: #f8f9fa;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .page-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+
+    /* Card Style */
+    .card-modern {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        background: #fff;
+        transition: transform 0.2s;
+    }
+
+    /* Table Styling */
+    .table-custom thead th {
+        background-color: #f1f5f9;
+        color: #475569;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        border-bottom: 2px solid #e2e8f0;
+        padding: 12px;
+    }
+
+    .table-custom tbody td {
+        padding: 12px;
+        vertical-align: middle;
+        color: #334155;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .table-custom tbody tr:hover {
+        background-color: #f8fafc;
+    }
+
+    /* Soft Badges */
+    .badge-soft {
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 0.75rem;
+    }
+
+    .badge-soft-warning {
+        background-color: #fff7ed;
+        color: #c2410c;
+    }
+
+    .badge-soft-success {
+        background-color: #f0fdf4;
+        color: #15803d;
+    }
+
+    .badge-soft-danger {
+        background-color: #fef2f2;
+        color: #b91c1c;
+    }
+
+    /* Buttons */
+    .btn-icon {
+        width: 32px;
+        height: 32px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        border: none;
+        transition: all 0.2s;
+    }
+
+        .btn-icon:hover {
+            transform: translateY(-2px);
+        }
+
+    .btn-edit {
+        background-color: #e0f2fe;
+        color: #0369a1;
+    }
+
+    .btn-delete {
+        background-color: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .search-box input, .search-box select {
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        padding: 10px;
+    }
+
+    .filter-label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #64748b;
+        margin-bottom: 4px;
+        text-transform: uppercase;
+    }
+</style>
+
+<div class="container py-4">
+
+    <div class="page-header">
+        <div>
+            <h2 class="page-title"><i class="bi bi-clock-history me-2 text-primary"></i>Lịch sử Overtime</h2>
+            <p class="text-muted mb-0">Theo dõi và quản lý các yêu cầu làm thêm giờ của bạn.</p>
+        </div>
+        <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i> Quay lại
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success border-0 shadow-sm mb-4"><i class="bi bi-check-circle me-2"></i>@TempData["Success"]</div>
+    }
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger border-0 shadow-sm mb-4"><i class="bi bi-exclamation-triangle me-2"></i>@ViewBag.Error</div>
+    }
+
+    <div class="card card-modern mb-4">
+        <div class="card-body p-4">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="filter-label"><i class="bi bi-funnel me-1"></i>Trạng thái</label>
+                    <select id="statusFilter" class="form-select border-0 bg-light">
+                        <option value="">-- Tất cả trạng thái --</option>
+                        <option value="Pending">🕒 Chờ duyệt</option>
+                        <option value="Approved">✅ Đã duyệt</option>
+                        <option value="Rejected">❌ Từ chối</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="filter-label"><i class="bi bi-calendar-event me-1"></i>Từ ngày</label>
+                    <input type="date" id="fromDate" class="form-control border-0 bg-light" />
+                </div>
+                <div class="col-md-3">
+                    <label class="filter-label"><i class="bi bi-calendar-event me-1"></i>Đến ngày</label>
+                    <input type="date" id="toDate" class="form-control border-0 bg-light" />
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button class="btn btn-light w-100 text-secondary" onclick="resetFilters()">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i> Đặt lại
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card card-modern">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-custom mb-0" id="otTable">
+                    <thead>
+                        <tr>
+                            <th>Ngày OT</th>
+                            <th>Lý do</th>
+                            <th>Ngày gửi</th>
+                            <th class="text-center">Trạng thái</th>
+                            <th>Người duyệt</th>
+                            <th>Phản hồi</th>
+                            <th class="text-center" width="100px">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center py-5">
+                                    <div class="text-muted">
+                                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                        Bạn chưa có yêu cầu Overtime nào.
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td class="ot-date fw-bold" data-date="@item.OtDate.ToString("yyyy-MM-dd")">
+                                        @item.OtDate.ToString("dd/MM/yyyy")
+                                    </td>
+
+                                    <td>
+                                        <span class="d-inline-block text-truncate" style="max-width: 200px;" title="@item.Reason">
+                                            @item.Reason
+                                        </span>
+                                    </td>
+
+                                    <td class="text-muted small">@item.RequestDate.ToString("dd/MM/yyyy HH:mm")</td>
+
+                                    <td class="text-center status" data-status="@item.Status">
+                                        @if (item.Status == "Pending")
+                                        {
+                                            <span class="badge badge-soft badge-soft-warning">Pending</span>
+                                        }
+                                        else if (item.Status == "Approved")
+                                        {
+                                            <span class="badge badge-soft badge-soft-success">Approved</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-soft badge-soft-danger">Rejected</span>
+                                        }
+                                    </td>
+
+                                    <td class="small">@(item.ApproverName ?? "-")</td>
+
+                                    <td class="small">
+                                        @if (item.Status == "Rejected")
+                                        {
+                                            <span class="text-danger"><i class="bi bi-info-circle me-1"></i>@item.RejectReason</span>
+                                        }
+                                        else if (item.Status == "Approved" && item.ApprovedAt.HasValue)
+                                        {
+                                            <span class="text-success"><i class="bi bi-check2-all me-1"></i>@item.ApprovedAt.Value.ToString("dd/MM/yyyy")</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+
+                                    <td class="text-center">
+                                        @if (item.Status == "Pending")
+                                        {
+                                            <button class="btn-icon btn-edit me-1" onclick="openEditModal(@item.OtId)" title="Chỉnh sửa">
+                                                <i class="bi bi-pencil-fill"></i>
+                                            </button>
+                                           
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small"><i class="bi bi-lock-fill"></i></span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @if (Model.Any())
+        {
+            <div class="card-footer bg-white border-top-0 py-3">
+                <small class="text-muted">Hiển thị @Model.Count() bản ghi.</small>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <form asp-action="UpdateOvertimeRequest" method="post">
+                <div class="modal-header bg-light border-bottom-0">
+                    <h5 class="modal-title fw-bold text-primary"><i class="bi bi-pencil-square me-2"></i>Cập nhật Overtime</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body p-4">
+                    <input type="hidden" name="OtId" id="edit_otId" />
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase text-muted">Ngày Overtime</label>
+                        <input type="date" name="OtDate" id="edit_otDate" class="form-control bg-light border-0 py-2" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase text-muted">Lý do làm thêm</label>
+                        <textarea name="Reason" id="edit_reason" class="form-control bg-light border-0" rows="4" placeholder="Nhập lý do chi tiết..." required></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<form id="deleteForm" action="/OvertimeRequest/Delete" method="post" style="display:none;">
+    <input type="hidden" name="id" id="delete_id" />
+</form>
+
+<script>
+    // 1. Logic Modal Sửa
+    function openEditModal(otId) {
+        // Tìm dòng dữ liệu tương ứng trong bảng (cách này an toàn hơn querySelector chuỗi)
+        // Lưu ý: Cần đảm bảo Nút Sửa có thuộc tính onclick chứa otId
+        const btn = document.querySelector(`button[onclick="openEditModal(${otId})"]`);
+        const row = btn.closest('tr');
+
+        const otDate = row.querySelector('.ot-date').dataset.date;
+        // Lý do ở cột thứ 2 (index 1)
+        const reason = row.cells[1].innerText.trim();
+
+        document.getElementById('edit_otId').value = otId;
+        document.getElementById('edit_otDate').value = otDate;
+        document.getElementById('edit_reason').value = reason;
+
+        new bootstrap.Modal(document.getElementById('editModal')).show();
+    }
+
+    // 2. Logic Xóa với SweetAlert2
+    function confirmDelete(id) {
+        Swal.fire({
+            title: 'Hủy yêu cầu?',
+            text: "Bạn có chắc chắn muốn hủy yêu cầu Overtime này không?",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Đồng ý hủy',
+            cancelButtonText: 'Không'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Submit form xóa (giả sử bạn có Action Delete nhận id)
+                // Nếu dùng API fetch thì thay đổi đoạn này
+
+                // Cách 1: Gọi Form Submit (nếu dùng MVC Action Delete)
+                 const form = document.getElementById('deleteForm');
+                 // Cần chỉnh lại action trong form html cho đúng route của bạn
+                 // form.action = `/OvertimeRequest/Delete/${id}`; // Hoặc dùng input hidden
+                 document.getElementById('delete_id').value = id;
+                 // form.submit();
+
+                 // Demo UX xóa trên giao diện (Bạn hãy thay bằng code gọi Server thực tế)
+                 Swal.fire('Đã xóa!', 'Yêu cầu đã được hủy.', 'success').then(() => {
+                     location.reload(); // Reload lại trang sau khi xóa
+                 });
+            }
+        })
+    }
+
+    // 3. Logic Bộ lọc
+    const statusFilter = document.getElementById("statusFilter");
+    const fromDate = document.getElementById("fromDate");
+    const toDate = document.getElementById("toDate");
+    const rows = document.querySelectorAll("#otTable tbody tr");
+
+    function filterTable() {
+        const statusVal = statusFilter.value;
+        const fromVal = fromDate.value;
+        const toVal = toDate.value;
+
+        rows.forEach(row => {
+            // Nếu là dòng "Không có dữ liệu" thì bỏ qua
+            if(row.cells.length === 1) return;
+
+            const rowStatus = row.querySelector(".status").dataset.status;
+            const rowDate = row.querySelector(".ot-date").dataset.date;
+
+            let show = true;
+
+            if (statusVal && rowStatus !== statusVal) show = false;
+            if (fromVal && rowDate < fromVal) show = false;
+            if (toVal && rowDate > toVal) show = false;
+
+            row.style.display = show ? "" : "none";
+        });
+    }
+
+    function resetFilters() {
+        statusFilter.value = "";
+        fromDate.value = "";
+        toDate.value = "";
+        filterTable();
+    }
+
+    statusFilter.addEventListener("change", filterTable);
+    fromDate.addEventListener("change", filterTable);
+    toDate.addEventListener("change", filterTable);
+</script>

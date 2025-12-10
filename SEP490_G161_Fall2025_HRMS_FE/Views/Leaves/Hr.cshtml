@@ -1,0 +1,454 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.LeaveDtos>
+@{
+    ViewData["Title"] = "Quản lý duyệt đơn nghỉ";
+    Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    var token = Context.Session.GetString("JwtToken") ?? "";
+}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<style>
+    body {
+        background-color: #f4f6f9;
+    }
+
+    .card-dashboard {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.05);
+    }
+
+    .avatar-circle {
+        width: 40px;
+        height: 40px;
+        background-color: #e9ecef;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: #495057;
+        font-size: 14px;
+        margin-right: 10px;
+    }
+
+    .table thead th {
+        background-color: #f8f9fa;
+        border-bottom: 2px solid #e9ecef;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        color: #6c757d;
+        font-weight: 600;
+    }
+
+    .status-badge {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 500;
+    }
+
+    .status-pending {
+        background-color: #fff3cd;
+        color: #856404;
+    }
+
+    .status-approved {
+        background-color: #d4edda;
+        color: #155724;
+    }
+
+    .status-rejected {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+
+    .btn-icon {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+    }
+</style>
+
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-dark mb-1"><i class="bi bi-check2-circle text-primary me-2"></i>Xử lý đơn nghỉ phép</h3>
+            <p class="text-muted mb-0">Dành cho Giám đốc & Bộ phận nhân sự</p>
+        </div>
+        <button onclick="loadLeaves()" class="btn btn-outline-primary"><i class="bi bi-arrow-clockwise me-1"></i> Tải lại</button>
+    </div>
+
+    <div class="card card-dashboard mb-4">
+        <div class="card-body p-4">
+            <form id="filterForm" class="row g-2">
+                <div class="col-md-3">
+                    <label class="form-label text-muted small fw-bold">Tìm kiếm</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
+                        <input id="keyword" type="text" class="form-control border-start-0 ps-0" placeholder="Tên hoặc Mã NV...">
+                    </div>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label text-muted small fw-bold">Phòng ban</label>
+                    <select id="department" class="form-select">
+                        <option value="">-- Tất cả --</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label text-muted small fw-bold">Trạng thái</label>
+                    <select id="status" class="form-select">
+                        <option value="">-- Tất cả --</option>
+                        <option value="Pending">Chờ duyệt</option>
+                        <option value="Approved">Đã duyệt</option>
+                        <option value="Rejected">Đã từ chối</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label text-muted small fw-bold">Tháng nghỉ</label>
+                    <input type="month" id="filterMonth" class="form-control">
+                </div>
+
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="button" class="btn btn-primary w-100 fw-bold" id="btnFilter">
+                        <i class="bi bi-funnel me-1"></i> Lọc
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card card-dashboard">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table align-middle table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">Nhân viên</th>
+                            <th class="text-center">Thông tin nghỉ</th>
+                            <th class="text-center">Thời gian</th>
+                            <th class="text-center">Số ngày</th>
+                            <th>Lý do</th>
+                            <th class="text-center">Trạng thái</th>
+                            <th class="text-center pe-4" style="min-width: 120px;">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaveTableBody">
+                        <tr id="loadingRow">
+                            <td colspan="7" class="text-center py-5">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="text-muted mt-2">Đang tải dữ liệu...</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div id="emptyState" class="text-center py-5 d-none">
+                <img src="https://cdn-icons-png.flaticon.com/512/7486/7486754.png" width="80" class="mb-3 opacity-50" alt="No data">
+                <h6 class="text-muted">Không tìm thấy đơn nghỉ nào phù hợp.</h6>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill me-2"></i>Từ chối đơn nghỉ</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="mb-2">Vui lòng nhập lý do từ chối để nhân viên được biết:</p>
+                <textarea id="rejectReason" class="form-control" rows="4" placeholder="Ví dụ: Nhân sự không đủ trong thời gian này..."></textarea>
+                <div class="invalid-feedback d-block" id="rejectError" style="display:none !important"></div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-danger px-4" id="confirmReject">Xác nhận từ chối</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // ================= CONFIG =================
+        const approverId = '@User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value';
+        const API_BASE = "https://localhost:7193/api/leaves";
+        const jwtToken = '@token';
+
+        // --- Hàm helper tạo Header ---
+        function getAuthHeaders() {
+            return {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + jwtToken
+            };
+        }
+
+        // --- [MỚI] Hàm xử lý lỗi xác thực tập trung (401 & 403) ---
+        function handleAuthError(response) {
+            // Lỗi 401: Hết phiên đăng nhập
+            if (response.status === 401) {
+                Swal.fire('Hết phiên', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 'warning').then(() => {
+                    window.location.href = '/Auth/Login';
+                });
+                return true; // Đã xử lý lỗi
+            }
+            // Lỗi 403: Không có quyền (Access Denied)
+            if (response.status === 403) {
+                Swal.fire('Truy cập bị từ chối', 'Bạn không có quyền thực hiện thao tác này.', 'error');
+                
+                window.location.href = '/Auth/AccessDenied';
+                return true; // Đã xử lý lỗi
+            }
+            return false; // Không phải lỗi Auth, tiếp tục xử lý bình thường
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            if (!approverId) {
+                Swal.fire('Lỗi', 'Không tìm thấy thông tin người duyệt (ApproverId)!', 'error');
+                return;
+            }
+            loadLeaves();
+        });
+
+        // ================= UTILS =================
+        function getInitials(name) {
+            if (!name) return "NV";
+            const names = name.split(' ');
+            return names.length > 1
+                ? (names[names.length - 2][0] + names[names.length - 1][0]).toUpperCase()
+                : name.substring(0, 2).toUpperCase();
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return "";
+            const d = new Date(dateStr);
+            return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+
+        function getStatusBadge(status) {
+            switch(status) {
+                case 'Pending': return `<span class="status-badge status-pending"><i class="bi bi-hourglass-split me-1"></i>Chờ duyệt</span>`;
+                case 'Approved': return `<span class="status-badge status-approved"><i class="bi bi-check-circle me-1"></i>Đã duyệt</span>`;
+                case 'Rejected': return `<span class="status-badge status-rejected"><i class="bi bi-x-circle me-1"></i>Từ chối</span>`;
+                default: return `<span class="badge bg-secondary">${status}</span>`;
+            }
+        }
+
+        // ================= 1. LOAD DỮ LIỆU =================
+        async function loadLeaves() {
+            const tbody = document.getElementById("leaveTableBody");
+            tbody.innerHTML = "";
+
+            try {
+                const res = await fetch(`${API_BASE}/for-director`, {
+                    method: "GET",
+                    headers: {
+                        "Authorization": "Bearer " + jwtToken // Chỉ cần Authorization cho GET
+                    }
+                });
+
+                // [SỬA]: Gọi hàm check lỗi Auth (401/403)
+                if (handleAuthError(res)) return;
+
+                if (!res.ok) throw new Error("Lỗi tải dữ liệu");
+
+                const data = await res.json();
+                const deptSelect = document.getElementById("department");
+                if (deptSelect.options.length <= 1) {
+                    const depts = [...new Set(data.map(d => d.department).filter(Boolean))];
+                    deptSelect.innerHTML = `<option value="">-- Tất cả --</option>` +
+                        depts.map(d => `<option value="${d}">${d}</option>`).join('');
+                }
+
+                if (data.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4">Không có dữ liệu</td></tr>`;
+                    return;
+                }
+
+                data.forEach(item => {
+                    const reasonShort = item.reason?.length > 30 ? item.reason.substring(0,30) + '...' : (item.reason||"");
+                    const rejectReasonDisplay = item.rejectReason ? `<div class="text-danger small mt-1">${item.rejectReason}</div>` : '';
+
+                    let actionButtons = '';
+                    if (item.status === 'Pending') {
+                        actionButtons = `
+                            <button class="btn btn-success btn-icon me-2" onclick="approveLeave('${item.leaveId}')"><i class="bi bi-check-lg"></i></button>
+                            <button class="btn btn-danger btn-icon" onclick="openRejectModal('${item.leaveId}')"><i class="bi bi-x-lg"></i></button>
+                        `;
+                    } else {
+                        actionButtons = `<span class="text-muted small fst-italic">Đã xử lý</span>`;
+                    }
+
+                    const row = `
+                    <tr class="search-item"
+                        data-name="${(item.employeeName||'').toLowerCase()}"
+                        data-dept="${item.department||''}"
+                        data-status="${item.status}"
+                        data-start-date="${item.startDate}">
+                        <td class="ps-4">
+                            <div>
+                                <div class="fw-bold">${item.employeeName}</div>
+                                <div class="small text-muted">ID: ${item.empNo}</div>
+                                <div class="badge bg-light text-secondary border mt-1">${item.department ?? "Chưa rõ"}</div>
+                            </div>
+                        </td>
+                        <td class="text-center">${item.type}</td>
+                        <td class="text-center">${formatDate(item.startDate)}<br><small>đến</small><br>${formatDate(item.endDate)}</td>
+                        <td class="text-center fw-bold">${item.days}</td>
+                        <td>${reasonShort}${rejectReasonDisplay}</td>
+                        <td class="text-center">${getStatusBadge(item.status)}</td>
+                        <td class="text-center pe-4">${actionButtons}</td>
+                    </tr>
+                    `;
+                    tbody.insertAdjacentHTML("beforeend", row);
+                });
+                filterTable();
+            } catch(err) {
+                console.error(err);
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">Lỗi kết nối hoặc không có quyền truy cập</td></tr>`;
+            }
+        }
+
+        // ================= 2. DUYỆT (APPROVE) =================
+        async function approveLeave(leaveId) {
+            const result = await Swal.fire({
+                title: 'Xác nhận duyệt?',
+                text: "Bạn có chắc muốn duyệt đơn nghỉ này?",
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#198754',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Đồng ý duyệt',
+                cancelButtonText: 'Hủy'
+            });
+
+            if (result.isConfirmed) {
+                try {
+                    Swal.showLoading();
+                    const res = await fetch(`${API_BASE}/approve/${leaveId}`, {
+                        method: "POST",
+                        headers: getAuthHeaders(),
+                        body: JSON.stringify({ ApproverId: approverId })
+                    });
+
+                    // [SỬA]: Check Auth
+                    if (handleAuthError(res)) return;
+
+                    if (res.ok) {
+                        await Swal.fire('Thành công!', 'Đơn nghỉ đã được duyệt.', 'success');
+                        loadLeaves();
+                    } else {
+                        const msg = await res.text();
+                        Swal.fire('Thất bại', msg, 'error');
+                    }
+                } catch (e) {
+                    Swal.fire('Lỗi', 'Có lỗi xảy ra khi kết nối server.', 'error');
+                }
+            }
+        }
+
+        // ================= 3. TỪ CHỐI (REJECT) =================
+        let currentRejectId = null;
+        const rejectModal = new bootstrap.Modal(document.getElementById('rejectModal'));
+
+        function openRejectModal(leaveId) {
+            currentRejectId = leaveId;
+            document.getElementById('rejectReason').value = "";
+            document.getElementById('rejectError').style.display = 'none';
+            rejectModal.show();
+        }
+
+        document.getElementById('confirmReject').addEventListener('click', async () => {
+            if (!currentRejectId) return;
+
+            const reason = document.getElementById('rejectReason').value.trim();
+            if (!reason) {
+                document.getElementById('rejectError').innerText = "Vui lòng nhập lý do từ chối!";
+                document.getElementById('rejectError').style.display = 'block';
+                return;
+            }
+
+            try {
+                rejectModal.hide();
+                Swal.fire({ title: 'Đang xử lý...', didOpen: () => Swal.showLoading() });
+
+                const res = await fetch(`${API_BASE}/reject/${currentRejectId}`, {
+                    method: "POST",
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ ApproverId: approverId, RejectReason: reason })
+                });
+
+                // [SỬA]: Check Auth
+                if (handleAuthError(res)) return;
+
+                if (res.ok) {
+                    await Swal.fire('Đã từ chối', 'Đơn nghỉ đã bị từ chối.', 'success');
+                    loadLeaves();
+                } else {
+                    const msg = await res.text();
+                    Swal.fire('Lỗi', msg, 'error');
+                }
+            } catch (e) {
+                Swal.fire('Lỗi hệ thống', e.message, 'error');
+            }
+        });
+
+        // ================= 4. FILTER =================
+        document.getElementById("btnFilter").addEventListener("click", filterTable);
+
+        function filterTable() {
+            const keyword = document.getElementById("keyword").value.toLowerCase().trim();
+            const department = document.getElementById("department").value;
+            const status = document.getElementById("status").value;
+            const filterMonthElement = document.getElementById("filterMonth");
+            const filterMonth = filterMonthElement ? filterMonthElement.value : "";
+
+            const rows = document.querySelectorAll(".search-item");
+            let visibleCount = 0;
+
+            rows.forEach(row => {
+                const name = row.getAttribute("data-name");
+                const dept = row.getAttribute("data-dept");
+                const rowStatus = row.getAttribute("data-status");
+                const rowDateRaw = row.getAttribute("data-start-date");
+
+                const matchKeyword = !keyword || name.includes(keyword) || row.innerText.toLowerCase().includes(keyword);
+                const matchDept = !department || dept === department;
+                const matchStatus = !status || rowStatus === status;
+
+                let matchMonth = true;
+                if (filterMonth && rowDateRaw) {
+                    if (rowDateRaw.substring(0, 7) !== filterMonth) matchMonth = false;
+                }
+
+                if (matchKeyword && matchDept && matchStatus && matchMonth) {
+                    row.style.display = "";
+                    visibleCount++;
+                } else {
+                    row.style.display = "none";
+                }
+            });
+
+            const emptyState = document.getElementById("emptyState");
+            if (visibleCount === 0 && rows.length > 0) {
+                emptyState.classList.remove('d-none');
+                emptyState.querySelector('h6').innerText = "Không tìm thấy kết quả phù hợp.";
+            } else if (rows.length > 0) {
+                emptyState.classList.add('d-none');
+            }
+        }
+    </script>
+}

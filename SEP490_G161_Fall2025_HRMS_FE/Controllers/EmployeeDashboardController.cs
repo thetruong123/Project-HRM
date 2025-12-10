@@ -2,6 +2,7 @@
 using SEP490_G161_Fall2025_HRMS_FE.Dtos;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using SEP490_G161_Fall2025_HRMS_FE.Models;
 
 namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 {
@@ -34,8 +35,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
         public async Task<IActionResult> Index()
         {
-            // 1️⃣ Lấy EmpId từ session
-            var empIdStr = HttpContext.Session.GetString("EmpId");
+            var empIdStr = User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value;
             if (string.IsNullOrEmpty(empIdStr))
             {
                 TempData["Error"] = "Không tìm thấy thông tin nhân viên.";
@@ -50,24 +50,35 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             try
             {
-                // 2️⃣ Gọi API lấy thông tin employee
                 var client = GetAuthorizedClient();
-                var response = await client.GetAsync($"api/Employees/get-employee/{empId}");
 
-                if (!response.IsSuccessStatusCode)
+                // 1️⃣ Lấy thông tin nhân viên
+                var empResponse = await client.GetAsync($"api/Employees/get-employee/{empId}");
+                if (!empResponse.IsSuccessStatusCode)
                 {
                     TempData["Error"] = "Không thể tải thông tin nhân viên.";
                     return View();
                 }
+                var empJson = await empResponse.Content.ReadAsStringAsync();
+                var employee = JsonSerializer.Deserialize<EmployeeDto>(empJson, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
-                var json = await response.Content.ReadAsStringAsync();
-                var employee = JsonSerializer.Deserialize<EmployeeDto>(json, new JsonSerializerOptions
+                // 2️⃣ Lấy OT hôm nay
+                var otResponse = await client.GetAsync($"api/OvertimeRecord/by-emp/today/{empId}");
+                List<OvertimeRecordDto> otToday = new();
+                if (otResponse.IsSuccessStatusCode)
                 {
-                    PropertyNameCaseInsensitive = true
-                });
+                    var otJson = await otResponse.Content.ReadAsStringAsync();
+                    otToday = JsonSerializer.Deserialize<List<OvertimeRecordDto>>(otJson, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                }
 
-                // 3️⃣ Truyền thông tin employee xuống view
-                return View(employee);
+                // 3️⃣ Tạo ViewModel truyền xuống View
+                var model = new EmployeeDashboardViewModel
+                {
+                    Employee = employee,
+                    TodayOvertimes = otToday
+                };
+
+                return View(model);
             }
             catch (Exception ex)
             {
@@ -75,5 +86,6 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 return View();
             }
         }
+
     }
 }

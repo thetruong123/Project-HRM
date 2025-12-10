@@ -19,6 +19,11 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         }
         public async Task<bool> AddNewResourceAsync(ResourceDto resource)
         {
+            // Check trùng path
+            if (await IsResourcePathExistsAsync(resource.ResourcePath))
+            {
+                throw new Exception($"Resource Path '{resource.ResourcePath}' already exists.");
+            }
             try
             {
                 var data = new Resource
@@ -50,7 +55,17 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 {
                     return false;
                 }
-                if(resource.ResourceName != null)
+                // Nếu có update path, phải check trùng
+                if (!string.IsNullOrEmpty(resource.ResourcePath) && resource.ResourcePath != res.ResourcePath)
+                {
+                    if (await IsResourcePathExistsForUpdateAsync(resource.ResourceId, resource.ResourcePath))
+                    {
+                        throw new Exception($"Resource Path '{resource.ResourcePath}' already exists.");
+                    }
+                    res.ResourcePath = resource.ResourcePath;
+                }
+
+                if (resource.ResourceName != null)
                 {
                     res.ResourceName = resource.ResourceName;
                 }
@@ -78,48 +93,76 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         {
             try
             {
-                var resource = await GetResourceByIdAsync(resourceId);
-                if (resource == null)
+                // Kiểm tra xem có Permission nào đang dùng Resource này không
+                bool isInUse = await _context.Permissions.AnyAsync(p => p.ResourceId == resourceId);
+
+                if (isInUse)
                 {
+                    // Trả về false để Controller biết là đang bị ràng buộc dữ liệu
                     return false;
                 }
-                
-                _context.Resources.Remove(resource);
 
+                var resource = await _context.Resources.FindAsync(resourceId);
+                if (resource == null) return false;
+
+                _context.Resources.Remove(resource);
                 await _context.SaveChangesAsync();
                 return true;
             }
-            catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("FK_") == true ||
-                                       ex.InnerException?.Message.Contains("foreign key") == true)
-            {                
-                return false;
-            }
             catch (Exception ex)
             {
-                throw new Exception(ex.Message);
+                // Log error here
+                throw new Exception($"Error deleting resource: {ex.Message}");
             }
         }
         public async Task<bool> ForceDeleteResourceAsync(int resourceId)
         {
+            // Dùng Transaction để đảm bảo tính toàn vẹn (xóa hết hoặc không xóa gì cả)
+            using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                var resource = await _context.Resources.Include(r => r.Permissions).ThenInclude(p => p.Roles)
-                                        .FirstOrDefaultAsync(r => r.ResourceId == resourceId);
+                var resource = await _context.Resources
+                                    .Include(r => r.Permissions) // Load kèm Permissions để xóa
+                                    .FirstOrDefaultAsync(r => r.ResourceId == resourceId);
 
-                if (resource == null)
+                if (resource == null) return false;
+
+                // Bước 1: Xóa các Permissions liên quan trước
+                if (resource.Permissions.Any())
                 {
-                    return false;
+                    // Lưu ý: Nếu Permission có quan hệ n-n với Role, 
+                    // EF Core thường sẽ tự động xóa record trong bảng trung gian (RolePermission) 
+                    // khi Permission bị xóa.
+                    _context.Permissions.RemoveRange(resource.Permissions);
                 }
-                
+
+                // Bước 2: Xóa Resource
                 _context.Resources.Remove(resource);
 
                 await _context.SaveChangesAsync();
+                await transaction.CommitAsync(); // Xác nhận transaction
                 return true;
             }
             catch (Exception ex)
             {
-                throw new Exception(ex.Message);
+                await transaction.RollbackAsync(); // Hoàn tác nếu lỗi
+                throw new Exception($"Error force deleting resource: {ex.Message}");
             }
+        }
+
+        //===========Private Methods===========//
+        // Kiểm tra Path đã tồn tại chưa (Dùng khi Add)
+        public async Task<bool> IsResourcePathExistsAsync(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return false;
+            return await _context.Resources.AnyAsync(r => r.ResourcePath == path);
+        }
+
+        // Kiểm tra Path tồn tại chưa (trừ chính nó - Dùng khi Update)
+        public async Task<bool> IsResourcePathExistsForUpdateAsync(int id, string path)
+        {
+            if (string.IsNullOrEmpty(path)) return false;
+            return await _context.Resources.AnyAsync(r => r.ResourcePath == path && r.ResourceId != id);
         }
     }
 }

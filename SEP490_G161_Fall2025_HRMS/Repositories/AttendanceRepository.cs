@@ -22,130 +22,276 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 throw new Exception($"Attendance record with ID {attendanceId} not found.");
             return attendance;
         }
-        public async Task<OperationResult> AddWorkUnits(Guid CheckedId ,int attId,float workUnits,string? reason)
+        public async Task<List<DailyAttendanceDto>> GetDailyAttendancesByDepartment(Guid loggedInEmpId, DateOnly date)
         {
-            var checker = await _context.Employees.Include(e => e.Dept)
-                        .FirstOrDefaultAsync(e => e.EmpId == CheckedId);
-            if (checker == null)
+            // 1. Lấy thông tin phòng ban của người dùng đăng nhập
+            var loggedInEmployee = await GetEmp(loggedInEmpId);
+
+            if(loggedInEmployee.User.Roles.Select(r=>r.Name).Contains("Admin"))
             {
-                return new OperationResult()
-                {
-                    Success = false,
-                    Message = ""
-                };
+                // Nếu là Admin, trả về tất cả bản ghi Attendance trong ngày đã chọn
+                var allRecords = await _context.Attendances
+                    .Where(a => a.AttDate == date)
+                    .Include(a => a.Emp)
+                    .Include(a => a.CheckedBy)
+                    .Select(a => new DailyAttendanceDto
+                    {
+                        Id = a.AttId,
+                        EmpId = a.EmpId ?? Guid.Empty,
+                        EmpNo = a.Emp != null ? a.Emp.EmpNo : "N/A",
+                        EmpFullName = a.Emp != null ? $"{a.Emp.FirstName} {a.Emp.LastName}" : "N/A",
+                        CheckInTime = a.CheckIn.HasValue ? a.CheckIn.Value.ToString(@"hh\:mm") : "N/A",
+                        CheckOutTime = a.CheckOut.HasValue ? a.CheckOut.Value.ToString(@"hh\:mm") : "N/A",
+                        AttendanceDate = a.AttDate.HasValue ? a.AttDate.Value.ToString("MM/dd/yyyy") : "N/A",
+                        TotalWorkingHour = a.TotalWorkingHours ?? 0.0,
+                        WorkUnits = a.WorkDayEquivalent,
+                        CheckedByUserName = a.CheckedBy != null ? $"{a.CheckedBy.FirstName} {a.CheckedBy.LastName}" : "Null",
+                        Reason = a.Note ?? "Null",
+                        Status = a.Status ?? "Null"
+                    })
+                    .ToListAsync();
+                return allRecords;
             }
 
-            var att = await _context.Attendances
-                        .FirstOrDefaultAsync(a => a.AttId == attId);
-            if (att == null){
-                return new OperationResult()
-                {
-                    Success = false,
-                    Message = ""
-                };
-            }
+            int departmentId = loggedInEmployee.DeptId.Value;
 
-            var emp = await _context.Employees.Include(e => e.Dept)
-                            .FirstOrDefaultAsync(e => e.EmpId == att.EmpId);
-            if (checker.DeptId != emp.DeptId)
-            {
-                return new OperationResult()
+            // 2. Truy vấn tất cả bản ghi Attendance của nhân viên trong cùng phòng ban vào ngày đã chọn
+            var query = _context.Attendances
+                .Where(a => a.AttDate == date && a.Emp.DeptId == departmentId)
+                .Include(a => a.Emp) // Để lấy thông tin nhân viên
+                .Include(a => a.CheckedBy) // Để lấy thông tin người kiểm tra
+                .AsQueryable();
+
+            var result = await query
+                .Select(a => new DailyAttendanceDto
                 {
-                    Success = false,
-                    Message = ""
-                };
-            }
-            if ( att.WorkDayEquivalent != null)
-            {
-                return new OperationResult()
-                {
-                    Success = false,
-                    Message = ""
-                };
-            }
-            if(workUnits < 0 || workUnits > 1)
-            {
-                return new OperationResult()
-                {
-                    Success = false,
-                    Message = ""
-                };
-            }
-            att.WorkDayEquivalent = workUnits;
-            att.CheckedById = CheckedId;
-            if (reason != null) { 
-                att.Note = reason;
-            }
-            _context.Attendances.Update(att);
-            await _context.SaveChangesAsync();
-            return new OperationResult()
-            {
-                Success = true,
-                Message = ""
-            };
+                    Id = a.AttId,
+                    EmpId = a.EmpId ?? Guid.Empty,
+                    EmpNo = a.Emp != null ? a.Emp.EmpNo : "N/A",
+                    EmpFullName = a.Emp != null ? $"{a.Emp.FirstName} {a.Emp.LastName}" : "N/A",
+                    CheckInTime = a.CheckIn.HasValue ? a.CheckIn.Value.ToString(@"hh\:mm") : "N/A",
+                    CheckOutTime = a.CheckOut.HasValue ? a.CheckOut.Value.ToString(@"hh\:mm") : "N/A",
+                    AttendanceDate = a.AttDate.HasValue ? a.AttDate.Value.ToString("MM/dd/yyyy") : "N/A",
+                    TotalWorkingHour = a.TotalWorkingHours ?? 0.0,
+                    WorkUnits = a.WorkDayEquivalent,
+                    CheckedByUserName = a.CheckedBy != null ? $"{a.CheckedBy.FirstName} {a.CheckedBy.LastName}" : "Null",
+                    Reason = a.Note ?? "Null"
+                })
+                .ToListAsync();
+
+            return result;
         }
-        public async Task<OperationResult> UpdateWorkUnits(Guid CheckedId, int attId, float workUnits, string reason)
+        public async Task<List<DailyAttendanceDto>> GetAttendanceByEmpId(Guid empId,int month,int year)
         {
-            var checker = await _context.Employees.Include(e => e.Dept)
-                .FirstOrDefaultAsync(e => e.EmpId == CheckedId);
-            if (checker == null)
+            var emp = await GetEmp(empId);
+            if(emp == null)
             {
-                return new OperationResult()
-                {
-                    Success = false,
-                    Message = ""
-                };
+                throw new Exception(MessageProvider.GetContent("MSG18", empId));
             }
 
-            var att = await _context.Attendances.FirstOrDefaultAsync(a => a.AttId == attId);
+            var records = await _context.Attendances.Include(a => a.Emp)
+                .Where(a => a.EmpId == empId && a.AttDate.Value.Month == month && a.AttDate.Value.Year == year).OrderByDescending(a => a.AttId)
+                .ToListAsync();
+            var data = new List<DailyAttendanceDto>();
+            foreach(var record in records)
+            {
+                var checker = await GetEmp(record.CheckedById ?? Guid.Empty);
+                data.Add(new DailyAttendanceDto
+                {
+                    Id = record.AttId,
+                    EmpId = record.EmpId ?? Guid.Empty,
+                    EmpNo = record.Emp != null ? record.Emp.EmpNo : "N/A",
+                    EmpFullName = record.Emp != null ? $"{record.Emp.FirstName} {record.Emp.LastName}" : "N/A",
+                    CheckInTime = record.CheckIn.HasValue
+                    ? record.CheckIn.Value.ToString("hh:mm tt")
+                    : "N/A",
+
+                    CheckOutTime = record.CheckOut.HasValue
+                    ? record.CheckOut.Value.ToString("hh:mm tt")
+                    : "N/A",
+                    AttendanceDate = record.AttDate.HasValue ? record.AttDate.Value.ToString("MM/dd/yyyy") : "N/A",
+                    TotalWorkingHour = record.TotalWorkingHours ?? 0.0,
+                    WorkUnits = record.WorkDayEquivalent,
+                    CheckedByUserName = checker != null ? $"{checker.FirstName} {checker.LastName}" : "N/A",
+                    Reason = record.Note ?? "N/A",
+                    Status = record.Status ?? "N/A"
+                });
+            }   
+
+            return data;
+        }
+        public async Task<List<MonthlySummaryDto>> GetMonthlySummary(Guid loggedInEmpId, int month, int year)
+        {
+            var loggedInUser = await GetEmp(loggedInEmpId);
+            bool isAdmin = loggedInUser.User.Roles.Any(r => r.Name == "Admin");
+
+            // 1. Lấy danh sách nhân viên cần hiển thị
+            IQueryable<Employee> empQuery = _context.Employees
+                .Include(e => e.Dept); // Giả sử có cờ IsDeleted
+
+            // Nếu không phải Admin thì chỉ lấy nhân viên cùng phòng ban
+            if (!isAdmin)
+            {
+                empQuery = empQuery.Where(e => e.DeptId == loggedInUser.DeptId);
+            }
+
+            var employees = await empQuery.ToListAsync();
+
+            // 2. Lấy dữ liệu chấm công trong tháng của các nhân viên đó
+            var startDate = new DateOnly(year, month, 1);
+            var endDate = startDate.AddMonths(1).AddDays(-1);
+
+            var empIds = employees.Select(e => e.EmpId).ToList();
+
+            var attendances = await _context.Attendances
+                .Where(a => a.EmpId.HasValue &&
+                            empIds.Contains(a.EmpId.Value) &&
+                            a.AttDate >= startDate &&
+                            a.AttDate <= endDate)
+                .ToListAsync();
+
+            // 3. Ghép dữ liệu (Mapping)
+            var result = new List<MonthlySummaryDto>();
+
+            foreach (var emp in employees)
+            {
+                var row = new MonthlySummaryDto
+                {
+                    EmpId = emp.EmpId,
+                    EmpNo = emp.EmpNo,
+                    EmpName = $"{emp.FirstName} {emp.LastName}",
+                    DeptName = emp.Dept?.Name ?? "",
+                    DailyData = new Dictionary<int, DayCellDto>()
+                };
+
+                // Lấy các record chấm công của nhân viên này
+                var empAtts = attendances.Where(a => a.EmpId == emp.EmpId).ToList();
+
+                // Duyệt từng ngày để điền vào bảng
+                foreach (var att in empAtts)
+                {
+                    if (att.AttDate.HasValue)
+                    {
+                        int day = att.AttDate.Value.Day;
+
+                        // Điền Symbol (Ký hiệu) vào ô ngày tương ứng
+                        row.DailyData[day] = new DayCellDto
+                        {
+                            Symbol = att.Symbol ?? "", // Lấy từ cột Symbol mới thêm
+                                                       // Logic màu sắc có thể tùy biến, ví dụ: "P" thì màu vàng, "KP" màu đỏ
+                            Color = att.Symbol == "KP" ? "red" : (att.Symbol == "P" ? "orange" : "black")
+                        };
+
+                        // TÍNH TỔNG CHO 3 CỘT CUỐI (Dựa vào cột LeaveType mới thêm)
+                        // Giả định: WorkDayEquivalent là số công (0.5 hoặc 1.0)
+                        float cong = att.WorkDayEquivalent ?? 0;
+
+                        switch (att.LeaveType)
+                        {
+                            case 1: // Hưởng lương (SalaryPaid)
+                                row.TotalSalaryPaid += cong;
+                                break;
+                            case 2: // Không lương (Unpaid)
+                                row.TotalUnpaid += cong;
+                                break;
+                            case 3: // BHXH (InsurancePaid)
+                                row.TotalInsurance += cong;
+                                break;
+                            default:
+                                // Mặc định nếu chưa phân loại nhưng có công thì cứ cộng vào Lương
+                                if (cong > 0) row.TotalSalaryPaid += cong;
+                                break;
+                        }
+                    }
+                }
+                result.Add(row);
+            }
+
+            return result;
+        }
+        public async Task<OperationResult> SaveWorkUnit(Guid loggedInUser, Guid targetEmpId, DateOnly date, float workUnits, string symbol, string reason)
+        {
+            // 1. Kiểm tra quyền hạn (Checker có quyền chấm cho TargetEmp không?)
+            var checker = await GetEmp(loggedInUser);
+            var targetEmp = await GetEmp(targetEmpId);
+
+            if (checker == null || targetEmp == null)
+                return new OperationResult { Success = false, Message = "Nhân viên không tồn tại." };
+
+            bool isCheckerAdmin = checker.User.Roles.Any(r => r.Name == "Admin");
+            if (!isCheckerAdmin && checker.DeptId != targetEmp.DeptId)
+            {
+                return new OperationResult { Success = false, Message = "Bạn không có quyền chấm công cho nhân viên này." };
+            }
+            // 1.5 Kiểm tra trạng thái bảng tổng hợp công của phòng ban trong tháng có bị chặn không
+            if (targetEmp?.DeptId != null)
+            {
+                var deptSum = await _context.DepartmentSummaryWorkUnits
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(d => d.DeptId == targetEmp.DeptId
+                                           && d.Month == date.Month
+                                           && d.Year == date.Year);
+
+                // Nếu bảng tổng hợp tháng đó đã Gửi, đã Duyệt, hoặc bị Khóa -> CHẶN
+                if (deptSum != null && (deptSum.Status == "Submitted" || deptSum.Status == "Approved" || deptSum.IsLocked))
+                {
+                    return new OperationResult
+                    {
+                        Success = false,
+                        Message = $"Bảng công tháng {date.Month}/{date.Year} đã được Gửi hoặc Duyệt. Bạn không thể chỉnh sửa nữa."
+                    };
+                }
+            }
+            // 2. Validate dữ liệu
+            if (workUnits < 0 || workUnits > 1)
+                return new OperationResult { Success = false, Message = "Công phải từ 0 đến 1." };
+
+            // 3. Tìm bản ghi chấm công dựa trên EmpId và Date (Thay vì AttId)
+            var att = await _context.Attendances
+                .FirstOrDefaultAsync(a => a.EmpId == targetEmpId && a.AttDate == date);
+
             if (att == null)
             {
-                return new OperationResult()
+                // === TRƯỜNG HỢP CHƯA CÓ DỮ LIỆU: TẠO MỚI (INSERT) ===
+                att = new Attendance
                 {
-                    Success = false,
-                    Message = ""
+                    EmpId = targetEmpId,
+                    AttDate = date,
+                    WorkDayEquivalent = workUnits,
+                    Symbol = symbol,          // Lưu ký hiệu (X, P, KP...)
+                    CheckedById = loggedInUser,
+                    Note = reason,
+                    LeaveType = DetermineLeaveType(symbol), // Hàm phụ trợ để xác định loại công
+                    Status = "Manual" // Đánh dấu là chấm thủ công
                 };
+                await _context.Attendances.AddAsync(att);
             }
-            var emp = await _context.Employees.Include(e => e.Dept)
-                            .FirstOrDefaultAsync(e => e.EmpId == att.EmpId);
-            if(checker.DeptId != emp.DeptId)
+            else
             {
-                return new OperationResult()
+                // === TRƯỜNG HỢP ĐÃ CÓ DỮ LIỆU: CẬP NHẬT (UPDATE) ===
+                // Validate chặn sửa quá khứ nếu cần (giống code cũ của bạn)
+                // if (att.AttDate != DateOnly.FromDateTime(DateTime.Now) && !isCheckerAdmin) ...
+
+                att.WorkDayEquivalent = workUnits;
+                att.Symbol = symbol;
+                att.CheckedById = loggedInUser;
+                att.Note = reason;
+                att.LeaveType = DetermineLeaveType(symbol);
+
+                string currentStatus = att.Status ?? "";
+                if (!currentStatus.Contains("Manual"))
                 {
-                    Success = false,
-                    Message = ""
-                };
-            }
-            //k thể update sau ngày điểm danh
-            if (att.AttDate != DateOnly.FromDateTime(DateTime.Now))
-            {
-                return new OperationResult
-                {
-                    Success = false,
-                    Message = "Không thể chỉnh sửa Work Units sau ngày điểm danh."
-                };
+                    if (string.IsNullOrEmpty(currentStatus))
+                        att.Status = "Manual";
+                    else
+                        att.Status = $"Manual, {currentStatus}";
+                }
+                _context.Attendances.Update(att);
             }
 
-            if (workUnits < 0 || workUnits > 1)
-            {
-                return new OperationResult()
-                {
-                    Success = false,
-                    Message = ""
-                };
-            }
-            att.WorkDayEquivalent = workUnits;
-            att.CheckedById = CheckedId;
-            att.Note = reason;
-            _context.Attendances.Update(att);
             await _context.SaveChangesAsync();
-            return new OperationResult()
-            {
-                Success = true,
-                Message = ""
-            };
+            return new OperationResult { Success = true, Message = "Lưu thành công." };
         }
-
 
 
         public async Task CreateTodayAttendanceForAllAsync()
@@ -177,14 +323,35 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         }
         public async Task MarkNotCheckedOutAsync()
         {
-            // Lấy toàn bộ bản ghi chưa checkout trước hôm nay
             var today = DateOnly.FromDateTime(DateTime.Now);
+
+            // Lấy các bản ghi của QUÁ KHỨ, chưa Check-out
+            // QUAN TRỌNG: Thêm điều kiện a.CheckIn != null
+            // (Chỉ đánh dấu "Quên Check-out" với những người ĐÃ Check-in. Còn người Absent thì kệ họ)
             var notCheckedOut = await _context.Attendances
-                .Where(a => a.AttDate < today && a.CheckOut == null)
+                .Where(a => a.AttDate < today
+                            && a.CheckIn != null      // Phải có Check-in
+                            && a.CheckOut == null)    // Mà chưa Check-out
                 .ToListAsync();
 
             foreach (var a in notCheckedOut)
-                a.Status = "NotCheckOut";
+            {
+                // 1. Kiểm tra để tránh nối chuỗi nhiều lần nếu Job chạy lại
+                string currentStatus = a.Status ?? "";
+                if (currentStatus.Contains("Not Check Out"))
+                    continue;
+
+                // 2. Logic nối chuỗi (Append) thay vì ghi đè
+                // Ví dụ: "Manual, On Time" -> "Manual, On Time, Not Check Out"
+                if (string.IsNullOrEmpty(currentStatus))
+                {
+                    a.Status = "Not Check Out";
+                }
+                else
+                {
+                    a.Status = $"{currentStatus}, Not Check Out";
+                }
+            }
 
             await _context.SaveChangesAsync();
         }
@@ -212,16 +379,24 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             }
             if (now < timeStart)
                 throw new Exception(MessageProvider.GetContent("MSG37"));
-
+            string systemStatus = "";
             record.CheckIn = now;
             if(record.CheckIn.Value <= timeEnd)
             {
-                record.Status = "On Time";
+                systemStatus = "On Time";
             }
             else
             {
                 var late = record.CheckIn.Value - timeEnd;
-                record.Status = $"Late {(int)late.TotalMinutes}m";
+                systemStatus = $"Late {(int)late.TotalMinutes}m";
+            }
+            if (record.Status != null && record.Status.Contains("Manual"))
+            {
+                record.Status = $"Manual, {systemStatus}";
+            }
+            else
+            {
+                record.Status = systemStatus;
             }
 
             await _context.SaveChangesAsync();
@@ -255,7 +430,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 //Kết thúc ca sáng
             var lunchStart = new TimeOnly(12, 0);
                 //Bắt đầu ca chiều
-            var lunchEnd = new TimeOnly(14, 0);
+            var lunchEnd = new TimeOnly(13, 0);
             
             var ci = record.CheckIn.Value;
                 //Check in trước giờ bắt đầu ca sáng -> Tính giờ bắt đầu làm là giờ vào ca sáng
@@ -280,16 +455,55 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 if (ci < lunchStart && co > lunchEnd) total -= 120;
                 record.TotalWorkingHours = (float)(total / 60);
             }
+            // 1. Tính toán Status máy (System Status)
+            // Cần lấy lại phần Late/OnTime từ lúc CheckIn để nối vào
+            // Nhưng vì status cũ có thể dính chữ "Manual" nên ta phải cẩn thận.
 
+            // Cách an toàn nhất: Tính lại từ đầu status Early
+            string earlyStatus = "";
             //Cập nhật status
-            if(now < end)
+            if (now < end)
             {
                 var early = (int)(end - now).TotalMinutes;
-                record.Status += $", Early {early}m";
+                earlyStatus = $", Early {early}m";
+            }
+            // Lấy phần status gốc (bỏ chữ Manual đi để xử lý)
+            string currentStatusRaw = record.Status ?? "";
+            bool isManual = currentStatusRaw.Contains("Manual");
+            // Xóa chữ "Manual, " tạm thời để append chữ Early
+            string statusBody = currentStatusRaw.Replace("Manual, ", "").Replace("Manual", "").Trim();
+            // Nối thêm Early vào đuôi
+            statusBody += earlyStatus;
+            // 2. Gán lại Status cuối cùng
+            if (isManual)
+            {
+                record.Status = $"Manual, {statusBody}";
+            }
+            else
+            {
+                record.Status = statusBody;
             }
 
             await _context.SaveChangesAsync();
             return (emp.EmpNo, record.CheckOut.Value, record.TotalWorkingHours.Value);
+        }
+
+        //===============Private Methods===============//
+        private async Task<Employee?> GetEmp(Guid empId)
+        {
+            return await _context.Employees.Include(e => e.Dept)
+                            .Include(e => e.User).ThenInclude(u => u.Roles)
+                            .FirstOrDefaultAsync(e => e.EmpId == empId);
+
+        }
+        // Hàm phụ trợ xác định loại công dựa trên ký hiệu 
+        private int DetermineLeaveType(string symbol)
+        {
+            symbol = symbol?.ToUpper().Trim();
+            if (symbol == "X" || symbol == "P" || symbol == "L") return 1; // Hưởng lương
+            if (symbol == "KP" || symbol == "RO") return 2; // Không lương
+            if (symbol == "OM" || symbol == "TS") return 3; // BHXH
+            return 0;
         }
 
     }

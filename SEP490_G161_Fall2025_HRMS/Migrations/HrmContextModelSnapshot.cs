@@ -173,6 +173,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("EmpID");
 
+                    b.Property<int>("LeaveType")
+                        .HasColumnType("int");
+
                     b.Property<string>("Note")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
@@ -180,6 +183,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<string>("Status")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Symbol")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<float?>("TotalWorkingHours")
                         .HasColumnType("real");
@@ -199,43 +205,61 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.AuditLog", b =>
                 {
-                    b.Property<int>("LogId")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasColumnName("LogID");
+                        .HasColumnType("bigint");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LogId"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Action")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
-                    b.Property<string>("Detail")
+                    b.Property<string>("AffectedColumns")
+                        .IsUnicode(true)
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Entity")
+                    b.Property<string>("EntityId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("EntityID");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("NewValues")
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OldValues")
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TableName")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<int?>("EntityId")
-                        .HasColumnType("int")
-                        .HasColumnName("EntityID");
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("datetime2");
 
-                    b.Property<DateTime?>("Timestamp")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime")
-                        .HasDefaultValueSql("(getdate())");
+                    b.Property<string>("UserAgent")
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("UserId")
                         .HasColumnType("int")
                         .HasColumnName("UserID");
 
-                    b.HasKey("LogId")
-                        .HasName("PK__AuditLog__5E5499A811B218BB");
+                    b.HasKey("Id");
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("AuditLogs");
+                    b.ToTable("AuditLog", (string)null);
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Department", b =>
@@ -289,17 +313,19 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<bool>("AcceptedByDirector")
                         .HasColumnType("bit");
 
-                    b.Property<int?>("DepartmentDeptId")
-                        .HasColumnType("int");
-
                     b.Property<int>("DeptId")
                         .HasColumnType("int");
 
-                    b.Property<Guid?>("EmployeeEmpId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<bool>("IsLocked")
+                        .HasColumnType("bit");
 
                     b.Property<int>("Month")
                         .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<float>("TotalWorkUnits")
                         .HasColumnType("real");
@@ -309,11 +335,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DepartmentDeptId");
-
                     b.HasIndex("DeptId");
-
-                    b.HasIndex("EmployeeEmpId");
 
                     b.ToTable("DepartmentSummaryWorkUnits");
                 });
@@ -325,8 +347,17 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("EmpID");
 
+                    b.Property<string>("Address")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int?>("AllowanceId")
                         .HasColumnType("int");
+
+                    b.Property<DateOnly?>("CitizenIdIssueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("CitizenIdIssuePlace")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("CitizenIdNumber")
                         .HasColumnType("nvarchar(max)");
@@ -339,9 +370,18 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasColumnType("date")
                         .HasColumnName("DOB");
 
+                    b.Property<string>("EducationLevel")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Email")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("EmpNo")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Ethnicity")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<byte[]>("FaceEmbedding")
                         .HasColumnType("varbinary(max)");
@@ -354,6 +394,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
+                    b.Property<string>("HealthStatus")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateOnly?>("HireDate")
                         .HasColumnType("date");
 
@@ -361,9 +404,24 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("Major")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<Guid?>("ManagerId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("ManagerID");
+
+                    b.Property<string>("NativePlace")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly?>("PartyEntryDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("PermanentAddress")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("PhotoUrl")
                         .HasColumnType("nvarchar(max)");
@@ -372,12 +430,21 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("Religion")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int?>("SalaryId")
                         .HasColumnType("int");
 
                     b.Property<string>("Status")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("TrainingType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly?>("UnionEntryDate")
+                        .HasColumnType("date");
 
                     b.Property<int?>("UserId")
                         .HasColumnType("int")
@@ -406,6 +473,296 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.ToTable("Employees");
                 });
 
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.EmployeeCertification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CertificationName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CredentialUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("EmpId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("ExpirationDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("IssueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("IssuingOrganization")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id")
+                        .HasName("PK_EmployeeCertification");
+
+                    b.HasIndex("EmpId");
+
+                    b.ToTable("EmployeeCertification", (string)null);
+                });
+
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.EmployeeCertificationRaw", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CertificationName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CredentialUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("EmpId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("ExpirationDate")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsLocked")
+                        .HasColumnType("bit");
+
+                    b.Property<DateOnly>("IssueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("IssuingOrganization")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ReviewComment")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("ReviewerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("TargetCertificationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmpId");
+
+                    b.HasIndex("ReviewerId");
+
+                    b.HasIndex("TargetCertificationId");
+
+                    b.ToTable("EmployeeCertificationRaws");
+                });
+
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.EmployeeProfileRaw", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CitizenIdNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly?>("Dob")
+                        .HasColumnType("date");
+
+                    b.Property<string>("EducationLevel")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Email")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("EmpId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Ethnicity")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FirstName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Gender")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HealthStatus")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsLocked")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Major")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NativePlace")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Religion")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ReviewComment")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("ReviewerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TrainingType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmpId");
+
+                    b.HasIndex("ReviewerId");
+
+                    b.ToTable("EmployeeProfileRaws");
+                });
+
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.EmployeeRaw", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("CitizenIdIssueDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CitizenIdIssuePlace")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CitizenIdNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("CurrentAddress")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("DeptId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly?>("Dob")
+                        .HasColumnType("date");
+
+                    b.Property<string>("EducationLevel")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("EmpNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Ethnicity")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FirstName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Gender")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("HealthStatus")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LastName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Major")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NativePlace")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PartyEntryDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Religion")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TrainingType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UnionEntryDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("EmployeeRaw", (string)null);
+                });
+
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.EmployeeSummaryWorkUnit", b =>
                 {
                     b.Property<int>("Id")
@@ -420,16 +777,13 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<bool>("AcceptedByManager")
                         .HasColumnType("bit");
 
-                    b.Property<int?>("DepartmentDeptId")
-                        .HasColumnType("int");
+                    b.Property<Guid?>("CheckedById")
+                        .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("DeptId")
+                    b.Property<int?>("DeptId")
                         .HasColumnType("int");
 
                     b.Property<Guid>("EmpId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("EmployeeEmpId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Month")
@@ -444,15 +798,16 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<bool>("isLocked")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("isSubmitted")
+                        .HasColumnType("bit");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("DepartmentDeptId");
+                    b.HasIndex("CheckedById");
 
                     b.HasIndex("DeptId");
 
                     b.HasIndex("EmpId");
-
-                    b.HasIndex("EmployeeEmpId");
 
                     b.ToTable("EmployeeSummaryWorkUnits");
                 });
@@ -529,6 +884,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TicketId"));
 
+                    b.Property<string>("Comment")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime")
@@ -544,6 +902,15 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<Guid?>("IthandlerId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("ITHandlerID");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Rating")
+                        .HasColumnType("int");
 
                     b.Property<string>("Status")
                         .ValueGeneratedOnAdd()
@@ -622,6 +989,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<DateOnly?>("EndDate")
                         .HasColumnType("date");
 
+                    b.Property<string>("RejectReason")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("RequestedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime")
@@ -646,6 +1016,42 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.HasIndex("EmpId");
 
                     b.ToTable("Leaves");
+                });
+
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.NotificationReceiver", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid?>("EmployeeEmpId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsRead")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<int>("NotiId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ReceiverId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeEmpId");
+
+                    b.HasIndex("NotiId");
+
+                    b.HasIndex("ReceiverId");
+
+                    b.ToTable("NotificationReceivers");
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Notifications", b =>
@@ -689,6 +1095,10 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("UpdateAt")
                         .HasColumnType("datetime2");
 
@@ -716,6 +1126,9 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<decimal?>("Amount")
                         .HasColumnType("decimal(18, 2)");
 
+                    b.Property<Guid?>("ApproveId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("EmpId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("EmpID");
@@ -734,12 +1147,25 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Property<decimal?>("Rate")
                         .HasColumnType("decimal(5, 2)");
 
+                    b.Property<string>("Reason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("RecordId")
                         .HasName("PK__Overtime__FBDF78C9C9688673");
+
+                    b.HasIndex("ApproveId");
 
                     b.HasIndex("EmpId");
 
                     b.HasIndex("PayrollId");
+
+                    b.HasIndex("UpdatedBy");
 
                     b.ToTable("OvertimeRecords");
                 });
@@ -1177,7 +1603,8 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.HasOne("SEP490_G161_Fall2025_HRMS.Models.User", "User")
                         .WithMany("AuditLogs")
                         .HasForeignKey("UserId")
-                        .HasConstraintName("FK__AuditLogs__UserI__5AEE82B9");
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_AuditLog_User");
 
                     b.Navigation("User");
                 });
@@ -1201,19 +1628,11 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.DepartmentSummaryWorkUnit", b =>
                 {
-                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", null)
-                        .WithMany("DepartmentSummaryWorkUnits")
-                        .HasForeignKey("DepartmentDeptId");
-
                     b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", "Dept")
-                        .WithMany()
-                        .HasForeignKey("DeptId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", null)
                         .WithMany("DepartmentSummaryWorkUnits")
-                        .HasForeignKey("EmployeeEmpId");
+                        .HasForeignKey("DeptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("Dept");
                 });
@@ -1256,27 +1675,79 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.EmployeeSummaryWorkUnit", b =>
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.EmployeeCertification", b =>
                 {
-                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", null)
-                        .WithMany("EmployeeSummaryWorkUnits")
-                        .HasForeignKey("DepartmentDeptId");
-
-                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", "Dept")
-                        .WithMany()
-                        .HasForeignKey("DeptId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Emp")
-                        .WithMany()
+                        .WithMany("EmployeeCertifications")
+                        .HasForeignKey("EmpId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_EmployeeCertification_Employee");
+
+                    b.Navigation("Emp");
+                });
+
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.EmployeeCertificationRaw", b =>
+                {
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Emp")
+                        .WithMany("CertificationRawRequests")
                         .HasForeignKey("EmpId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", null)
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Reviewer")
+                        .WithMany()
+                        .HasForeignKey("ReviewerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.EmployeeCertification", "TargetCertification")
+                        .WithMany()
+                        .HasForeignKey("TargetCertificationId");
+
+                    b.Navigation("Emp");
+
+                    b.Navigation("Reviewer");
+
+                    b.Navigation("TargetCertification");
+                });
+
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.EmployeeProfileRaw", b =>
+                {
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Emp")
+                        .WithMany("ProfileRawRequests")
+                        .HasForeignKey("EmpId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Reviewer")
+                        .WithMany()
+                        .HasForeignKey("ReviewerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Emp");
+
+                    b.Navigation("Reviewer");
+                });
+
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.EmployeeSummaryWorkUnit", b =>
+                {
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "CheckedBy")
+                        .WithMany()
+                        .HasForeignKey("CheckedById")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", "Dept")
                         .WithMany("EmployeeSummaryWorkUnits")
-                        .HasForeignKey("EmployeeEmpId");
+                        .HasForeignKey("DeptId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Emp")
+                        .WithMany("EmployeeSummaryWorkUnits")
+                        .HasForeignKey("EmpId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CheckedBy");
 
                     b.Navigation("Dept");
 
@@ -1334,6 +1805,29 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                     b.Navigation("Emp");
                 });
 
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.NotificationReceiver", b =>
+                {
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", null)
+                        .WithMany("NotificationReceivers")
+                        .HasForeignKey("EmployeeEmpId");
+
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Notifications", "Notification")
+                        .WithMany("NotificationReceivers")
+                        .HasForeignKey("NotiId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Receiver")
+                        .WithMany()
+                        .HasForeignKey("ReceiverId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Notification");
+
+                    b.Navigation("Receiver");
+                });
+
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Notifications", b =>
                 {
                     b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Department", "Department")
@@ -1364,6 +1858,11 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.OvertimeRecord", b =>
                 {
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Approver")
+                        .WithMany()
+                        .HasForeignKey("ApproveId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Emp")
                         .WithMany("OvertimeRecords")
                         .HasForeignKey("EmpId")
@@ -1374,9 +1873,18 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasForeignKey("PayrollId")
                         .HasConstraintName("FK__OvertimeR__Payro__6FE99F9F");
 
+                    b.HasOne("SEP490_G161_Fall2025_HRMS.Models.Employee", "Updater")
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Approver");
+
                     b.Navigation("Emp");
 
                     b.Navigation("Payroll");
+
+                    b.Navigation("Updater");
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.OvertimeRequest", b =>
@@ -1485,9 +1993,11 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.Navigation("Attendances");
 
-                    b.Navigation("DepartmentSummaryWorkUnits");
+                    b.Navigation("CertificationRawRequests");
 
                     b.Navigation("Departments");
+
+                    b.Navigation("EmployeeCertifications");
 
                     b.Navigation("EmployeeSummaryWorkUnits");
 
@@ -1503,6 +2013,8 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.Navigation("LeafEmps");
 
+                    b.Navigation("NotificationReceivers");
+
                     b.Navigation("NotificationsReceived");
 
                     b.Navigation("NotificationsSent");
@@ -1515,6 +2027,8 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
 
                     b.Navigation("Payrolls");
 
+                    b.Navigation("ProfileRawRequests");
+
                     b.Navigation("ReceivedAdvances");
 
                     b.Navigation("SentAdvances");
@@ -1525,6 +2039,11 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.HelpDeskTicket", b =>
                 {
                     b.Navigation("HelpDeskLogs");
+                });
+
+            modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Notifications", b =>
+                {
+                    b.Navigation("NotificationReceivers");
                 });
 
             modelBuilder.Entity("SEP490_G161_Fall2025_HRMS.Models.Payroll", b =>

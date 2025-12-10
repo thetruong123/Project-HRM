@@ -1,0 +1,467 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Models.UserViewDto>
+@using System.Security.Claims
+
+@{
+    ViewData["Title"] = "Quản lý Nhân sự";
+    var roles = User.Claims
+                    .Where(c => c.Type == ClaimTypes.Role)
+                    .Select(c => c.Value)
+                    .ToList();
+    if (roles.Contains("Employee"))
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+    else if (roles.Contains("Admin"))
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml"; // Fallback nếu role khác
+    }
+    // Lấy dữ liệu từ ViewBag
+    var allRoles = ViewBag.AllRoles as List<SEP490_G161_Fall2025_HRMS_FE.Models.RoleViewModel>;
+    var allGroups = ViewBag.AllGroups as List<SEP490_G161_Fall2025_HRMS_FE.Models.GroupViewModel>;
+    // Lưu ý tên class DepartmentVM hay DepartmentViewModel
+    var allDepts = ViewBag.AllDepartments as List<SEP490_G161_Fall2025_HRMS_FE.Models.DepartmentVM>;
+
+    // Lấy trạng thái phân trang/lọc
+    var currentKeyword = ViewBag.CurrentKeyword as string;
+    var currentDeptId = ViewBag.CurrentDeptId as int?;
+    var currentPage = (int)(ViewBag.CurrentPage ?? 1);
+    var totalPages = (int)(ViewBag.TotalPages ?? 0);
+    var totalCount = (int)(ViewBag.TotalCount ?? 0);
+}
+
+@section Styles {
+    <style>
+        /* CSS dùng chung */
+        :root { --primary-color: #4e73df; }
+        .page-header { background: #fff; padding: 1.5rem; border-radius: 15px; box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1); margin-bottom: 1.5rem; }
+        .table-card { border: none; border-radius: 15px; box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1); overflow: hidden; background: #fff; padding: 1rem; }
+        .table thead th { background-color: #f8f9fc; color: #4e73df; font-weight: 700; text-transform: uppercase; font-size: 0.85rem; border-bottom: 2px solid #e3e6f0; vertical-align: middle; white-space: nowrap;}
+
+        /* Badges */
+        .badge-role { background-color: #d1fae5; color: #065f46; margin-right: 2px; font-weight: 500; border: 1px solid #a7f3d0; }
+        .badge-group { background-color: #dbeafe; color: #1e40af; margin-right: 2px; font-weight: 500; border: 1px solid #bfdbfe; }
+
+        /* Toolbar Bulk Action */
+        #bulkToolbar {
+            display: none;
+            background: #eef2ff;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #c7d2fe;
+            align-items: center;
+            justify-content: space-between;
+            animation: fadeIn 0.3s;
+        }
+        @@keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Action Buttons */
+        .btn-action { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; transition: 0.2s; border: 1px solid #e3e6f0; background: #fff; color: #6e707e; }
+        .btn-action:hover { background: #f8f9fc; color: var(--primary-color); }
+        .btn-reset-pass:hover { color: #e74a3b; border-color: #e74a3b; background: #fff5f5; }
+
+        .btn-ban:hover {
+            color: #e74a3b;
+            border-color: #e74a3b;
+            background: #fff5f5;
+        }
+
+        .btn-activate {
+            position: static;
+            clip: auto;
+            pointer-events: auto;}
+
+            .btn-activate :hover {
+                color: #1cc88a;
+                border-color: #1cc88a;
+                background: #f0fdf4;
+        }
+    </style>
+}
+
+<!-- 1. HEADER & TÌM KIẾM -->
+<div class="page-header">
+    <div class="row align-items-center">
+        <div class="col-md-4">
+            <h4 class="mb-0 text-gray-800 font-weight-bold">Quản lý Nhân sự</h4>
+            <small class="text-muted">Tổng số: @totalCount nhân viên</small>
+        </div>
+        <div class="col-md-8">
+            <form method="get" action="/Users/Index" class="d-flex gap-2 justify-content-md-end mt-2 mt-md-0">
+                <!-- Dropdown lọc phòng ban -->
+                <select class="form-select w-auto" name="deptId" onchange="this.form.submit()">
+                    <option value="">-- Tất cả phòng ban --</option>
+                    @if (allDepts != null)
+                    {
+                        foreach (var dept in allDepts)
+                        {
+                            // Giữ trạng thái selected
+                            <!option value="@dept.DeptId" @(currentDeptId == dept.DeptId ? "selected" : "")>@dept.Name</!option>
+                        }
+                    }
+                </select>
+
+                <!-- Input tìm kiếm -->
+                <div class="input-group w-auto">
+                    <input type="text" class="form-control" name="keyword" value="@currentKeyword" placeholder="Tên, Email, Mã NV...">
+                    <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card table-card">
+    <!-- 2. TOOLBAR BULK ACTION -->
+    <div id="bulkToolbar">
+        <div>
+            <span class="fw-bold text-primary"><i class="fas fa-check-circle"></i> Đang chọn <span id="selectedCount">0</span> nhân viên</span>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-success" onclick="openBulkModal('role', 'add')">
+                <i class="fas fa-plus"></i> Thêm Role
+            </button>
+            <button class="btn btn-sm btn-outline-danger" onclick="openBulkModal('role', 'remove')">
+                <i class="fas fa-minus"></i> Xóa Role
+            </button>
+            <div class="vr"></div>
+            <button class="btn btn-sm btn-outline-primary" onclick="openBulkModal('group', 'add')">
+                <i class="fas fa-plus"></i> Thêm Group
+            </button>
+            <button class="btn btn-sm btn-outline-danger" onclick="openBulkModal('group', 'remove')">
+                <i class="fas fa-minus"></i> Xóa Group
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. BẢNG DỮ LIỆU -->
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th style="width: 40px;" class="text-center">
+                        <input type="checkbox" class="form-check-input" id="checkAll">
+                    </th>
+                    <th>Mã NV</th>
+                    <th>Họ tên / Email</th>
+                    <th>Phòng ban</th>
+                    <th>Vai trò (Roles)</th>
+                    <th>Nhóm (Groups)</th>
+                    <th>Trạng thái</th>
+                    <th class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="text-center">
+                                <input type="checkbox" class="form-check-input user-checkbox" value="@item.UserId">
+                            </td>
+                            <td><code class="text-primary">@item.EmpNo</code></td>
+                            <td>
+                                <div class="fw-bold">@item.Username</div>
+                                <small class="text-muted">@item.Email</small>
+                            </td>
+                            <td>@item.DepartmentName</td>
+                            <td>
+                                @if (item.Roles != null && item.Roles.Any())
+                                {
+                                    foreach (var r in item.Roles)
+                                    {
+                                        <span class="badge badge-role">@r</span>
+                                    }
+                                }
+                            </td>
+                            <td>
+                                @if (item.Groups != null && item.Groups.Any())
+                                {
+                                    foreach (var g in item.Groups)
+                                    {
+                                        <span class="badge badge-group">@g</span>
+                                    }
+                                }
+                            </td>
+                            <td>
+                                @if (item.Status == "Active")
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                                else
+                                {
+
+                                    <span class="badge bg-secondary">@item.Status</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <!-- 1. Nút Reset Pass (Giữ nguyên) -->
+                                <button class="btn-action btn-reset-pass" title="Reset Mật khẩu" onclick="resetPassword(@item.UserId, '@item.Username')">
+                                    <i class="fas fa-key"></i>
+                                </button>
+
+                                <!-- 2. Logic hiển thị nút Active/Disable -->
+                                @if (item.Status == "Active")
+                                {
+                                    <!-- Nếu đang Active -> Hiện nút Disable -->
+                                    <button class="btn-action btn-ban text-danger" title="Vô hiệu hóa" onclick="disableUser(@item.UserId, '@item.Username')">
+                                        <i class="fas fa-ban"></i>
+                                    </button>
+                                }
+                                else
+                                {
+                                    <!-- Nếu đang Disable/Inactive -> Hiện nút Active -->
+                                    <button class="btn-action btn-activate text-success" title="Kích hoạt" onclick="activeUser(@item.UserId, '@item.Username')">
+                                        <i class="fas fa-check "></i>
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="8" class="text-center py-4 text-muted">Không tìm thấy nhân viên nào</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 4. PHÂN TRANG -->
+    @if (totalPages > 1)
+    {
+        <div class="d-flex justify-content-end mt-3">
+            <nav>
+                <ul class="pagination">
+                    <!-- Nút Trước -->
+                    <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                        <a class="page-link" href="@Url.Action("Index", new { pageIndex = currentPage - 1, keyword = currentKeyword, deptId = currentDeptId })">Trước</a>
+                    </li>
+
+                    <!-- Hiển thị trang hiện tại / Tổng số -->
+                    <li class="page-item disabled"><span class="page-link">Trang @currentPage / @totalPages</span></li>
+
+                    <!-- Nút Sau -->
+                    <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                        <a class="page-link" href="@Url.Action("Index", new { pageIndex = currentPage + 1, keyword = currentKeyword, deptId = currentDeptId })">Sau</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>
+
+<!-- MODAL CHỌN ROLE -->
+<div class="modal fade" id="roleModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="roleModalTitle">Thao tác Role</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Đang chọn <b id="roleUserCount" class="text-primary"></b> nhân viên.</p>
+                <div class="mb-3">
+                    <label class="form-label">Chọn Vai trò:</label>
+                    <select class="form-select" id="selectRole">
+                        @if (allRoles != null)
+                        {
+                            foreach (var r in allRoles)
+                            {
+                                <option value="@r.RoleId">@r.Name</option>
+                            }
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary" id="btnConfirmRole">Lưu thay đổi</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL CHỌN GROUP -->
+<div class="modal fade" id="groupModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="groupModalTitle">Thao tác Group</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Đang chọn <b id="groupUserCount" class="text-primary"></b> nhân viên.</p>
+                <div class="mb-3">
+                    <label class="form-label">Chọn Nhóm:</label>
+                    <select class="form-select" id="selectGroup">
+                        @if (allGroups != null)
+                        {
+                            foreach (var g in allGroups)
+                            {
+                                <option value="@g.GroupId">@g.Name</option>
+                            }
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary" id="btnConfirmGroup">Lưu thay đổi</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // --- 1. XỬ LÝ CHECKBOX ---
+        function updateToolbar() {
+            var count = $('.user-checkbox:checked').length;
+            $('#selectedCount').text(count);
+            if (count > 0) $('#bulkToolbar').css('display', 'flex');
+            else $('#bulkToolbar').hide();
+        }
+
+        $('#checkAll').change(function() {
+            $('.user-checkbox').prop('checked', $(this).is(':checked'));
+            updateToolbar();
+        });
+
+        $(document).on('change', '.user-checkbox', function() {
+            updateToolbar();
+            if (!$(this).is(':checked')) $('#checkAll').prop('checked', false);
+        });
+
+        function getSelectedIds() {
+            var ids = [];
+            $('.user-checkbox:checked').each(function() {
+                ids.push(parseInt($(this).val()));
+            });
+            return ids;
+        }
+
+        // --- 2. XỬ LÝ MODAL BULK ---
+        let currentType = '';
+        let currentAction = '';
+
+        function openBulkModal(type, action) {
+            var ids = getSelectedIds();
+            if (ids.length === 0) return;
+
+            currentType = type;
+            currentAction = action;
+            var actionText = (action === 'add') ? "THÊM" : "XÓA";
+
+            if (type === 'role') {
+                $('#roleModalTitle').text(actionText + " ROLE CHO NHIỀU NGƯỜI");
+                $('#roleUserCount').text(ids.length);
+                $('#btnConfirmRole').removeClass('btn-danger btn-primary').addClass(action === 'add' ? 'btn-primary' : 'btn-danger').text(action === 'add' ? 'Thêm Role' : 'Xóa Role');
+                new bootstrap.Modal(document.getElementById('roleModal')).show();
+            } else {
+                $('#groupModalTitle').text(actionText + " GROUP CHO NHIỀU NGƯỜI");
+                $('#groupUserCount').text(ids.length);
+                $('#btnConfirmGroup').removeClass('btn-danger btn-primary').addClass(action === 'add' ? 'btn-primary' : 'btn-danger').text(action === 'add' ? 'Thêm Group' : 'Xóa Group');
+                new bootstrap.Modal(document.getElementById('groupModal')).show();
+            }
+        }
+
+        // --- 3. GỌI API BULK ---
+        function callBulkApi(url, dataPayload) {
+            // Hiển thị loading hoặc disable nút
+            var btnId = (currentType === 'role') ? '#btnConfirmRole' : '#btnConfirmGroup';
+            var originalText = $(btnId).text();
+            $(btnId).prop('disabled', true).text('Đang xử lý...');
+
+            $.ajax({
+                url: url,
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(dataPayload),
+                success: function(res) {
+                    alert(res.message);
+                    window.location.reload();
+                },
+                error: function(xhr) {
+                    let res; try { res = JSON.parse(xhr.responseText); } catch {}
+                    alert("Lỗi: " + (res?.message || "Không xác định"));
+                    $(btnId).prop('disabled', false).text(originalText);
+                }
+            });
+        }
+
+        $('#btnConfirmRole').click(function() {
+            var url = (currentAction === 'add') ? '/Users/BulkAddRole' : '/Users/BulkRemoveRole';
+            callBulkApi(url, { roleId: parseInt($('#selectRole').val()), userIds: getSelectedIds() });
+        });
+
+        $('#btnConfirmGroup').click(function() {
+            var url = (currentAction === 'add') ? '/Users/BulkAddGroup' : '/Users/BulkRemoveGroup';
+            callBulkApi(url, { groupId: parseInt($('#selectGroup').val()), userIds: getSelectedIds() });
+        });
+
+        // --- 4. RESET PASSWORD ---
+        function resetPassword(userId, username) {
+            if (!confirm("Bạn có chắc muốn Reset mật khẩu cho user [" + username + "] về mặc định không?")) return;
+
+            $.ajax({
+                url: '/Users/ResetPassword',
+                type: 'POST',
+                data: { userId: userId },
+                success: function(res) {
+                    alert(res.message);
+                },
+                error: function(xhr) {
+                    let res; try { res = JSON.parse(xhr.responseText); } catch {}
+                    alert("Lỗi: " + (res?.message || "Không thể reset mật khẩu"));
+                }
+            });
+        }
+                // --- 5. DISABLE USER ---
+        function disableUser(userId, username) {
+            if (!confirm("CẢNH BÁO: Bạn có chắc chắn muốn VÔ HIỆU HÓA tài khoản [" + username + "]?\nUser sẽ không thể đăng nhập được nữa.")) {
+                return;
+            }
+
+            $.ajax({
+                url: '/Users/DisableUser',
+                type: 'POST',
+                data: { userId: userId },
+                success: function(res) {
+                    alert(res.message);
+                    window.location.reload(); // Load lại trang để cập nhật trạng thái
+                },
+                error: function(xhr) {
+                    let res; try { res = JSON.parse(xhr.responseText); } catch {}
+                    alert("Lỗi: " + (res?.message || "Không thể vô hiệu hóa tài khoản"));
+                }
+            });
+        }
+
+        // --- 6. ACTIVE USER ---
+        function activeUser(userId, username) {
+            if (!confirm("Bạn muốn KÍCH HOẠT lại tài khoản [" + username + "]?")) {
+                return;
+            }
+
+            $.ajax({
+                url: '/Users/ActiveUser',
+                type: 'POST',
+                data: { userId: userId },
+                success: function(res) {
+                    alert(res.message);
+                    window.location.reload();
+                },
+                error: function(xhr) {
+                    let res; try { res = JSON.parse(xhr.responseText); } catch {}
+                    alert("Lỗi: " + (res?.message || "Không thể kích hoạt tài khoản"));
+                }
+            });
+        }
+    </script>
+}

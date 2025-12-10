@@ -1,0 +1,274 @@
+﻿@model List<SEP490_G161_Fall2025_HRMS_FE.Models.Training>
+@using System.Security.Claims
+
+@{
+    ViewData["Title"] = "Quản lý Đào tạo";
+    var roles = User.Claims
+                    .Where(c => c.Type == ClaimTypes.Role)
+                    .Select(c => c.Value)
+                    .ToList();
+    if (roles.Contains("Employee"))
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+    else if (roles.Contains("Admin"))
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml"; // Fallback nếu role khác
+    }
+
+}
+
+<input type="hidden" id="jwtToken" value="@Context.Session.GetString("JwtToken")" />
+<input type="hidden" id="apiBaseUrl" value="https://localhost:7193" />
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-primary"><i class="bi bi-mortarboard-fill"></i> Chương trình Đào tạo</h2>
+        <button type="button" class="btn btn-primary rounded-pill px-4 shadow-sm" data-bs-toggle="modal" data-bs-target="#createModal">
+            <i class="bi bi-plus-lg"></i> Tạo khóa mới
+        </button>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-6"><input type="text" name="keyword" class="form-control" placeholder="Tìm kiếm..." value="@ViewBag.Keyword"></div>
+                <div class="col-md-4">
+                    <select name="status" class="form-select">
+                        <option value="">-- Tất cả --</option>
+                        <option value="upcoming" selected="@(ViewBag.Status == "upcoming")">Sắp diễn ra</option>
+                        <option value="ongoing" selected="@(ViewBag.Status == "ongoing")">Đang diễn ra</option>
+                        <option value="completed" selected="@(ViewBag.Status == "completed")">Đã kết thúc</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-grid"><button type="submit" class="btn btn-outline-primary">Lọc</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="row">
+        @if (Model != null && Model.Any())
+        {
+            foreach (var item in Model)
+            {
+                var statusColor = "secondary";
+                var today = DateOnly.FromDateTime(DateTime.Now);
+                if (item.StartDate > today) { statusColor = "info"; }
+                else if (item.EndDate < today) { statusColor = "success"; }
+                else { statusColor = "warning"; }
+
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100 shadow-sm border-0 hover-effect">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="badge bg-@statusColor">@(item.StartDate > today ? "Sắp tới" : item.EndDate < today ? "Đã xong" : "Đang học")</span>
+                                <button class="btn btn-sm btn-outline-secondary border-0"
+                                        onclick="openEditModal(this)"
+                                        data-id="@item.TrainingId"
+                                        data-title="@item.Title"
+                                        data-location="@item.Location"
+                                        data-start="@item.StartDate?.ToString("yyyy-MM-dd")"
+                                        data-end="@item.EndDate?.ToString("yyyy-MM-dd")"
+                                        data-desc="@item.Description">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+                            </div>
+
+                            <h5 class="card-title fw-bold text-truncate">@item.Title</h5>
+                            <p class="card-text text-muted text-truncate">@(item.Location ?? "N/A")</p>
+
+                            <div class="d-flex justify-content-between text-secondary small mb-3">
+                                <span>@item.StartDate?.ToString("dd/MM/yyyy")</span>
+                                <i class="bi bi-arrow-right"></i>
+                                <span>@item.EndDate?.ToString("dd/MM/yyyy")</span>
+                            </div>
+
+                            <a asp-action="Details" asp-route-id="@item.TrainingId" class="btn btn-outline-primary w-100">Chi tiết</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+<div class="modal fade" id="createModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Thêm Khóa Đào Tạo</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="createError" class="alert alert-danger d-none"></div>
+                <form id="createForm">
+                    <div class="mb-3"><label class="fw-bold">Tên khóa *</label><input type="text" id="c_Title" class="form-control" required></div>
+                    <div class="mb-3"><label class="fw-bold">Địa điểm</label><input type="text" id="c_Location" class="form-control"></div>
+                    <div class="row mb-3">
+                        <div class="col-6"><label class="fw-bold">Bắt đầu *</label><input type="date" id="c_StartDate" class="form-control" required></div>
+                        <div class="col-6"><label class="fw-bold">Kết thúc *</label><input type="date" id="c_EndDate" class="form-control" required></div>
+                    </div>
+                    <div class="mb-3"><label class="fw-bold">Mô tả</label><textarea id="c_Description" class="form-control"></textarea></div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="submitCreate()">Lưu lại</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editTrainingModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title"><i class="bi bi-pencil-square"></i> Cập nhật khóa đào tạo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="e_TrainingId" />
+
+                <form id="editForm">
+                    <div class="mb-3">
+                        <label class="fw-bold">Tên khóa học *</label>
+                        <input type="text" id="e_Title" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="fw-bold">Địa điểm</label>
+                        <input type="text" id="e_Location" class="form-control">
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="fw-bold">Ngày bắt đầu *</label>
+                            <input type="date" id="e_StartDate" class="form-control" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="fw-bold">Ngày kết thúc *</label>
+                            <input type="date" id="e_EndDate" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="fw-bold">Mô tả</label>
+                        <textarea id="e_Description" class="form-control" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-warning" onclick="submitEdit()">Cập nhật</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .hover-effect:hover {
+        transform: translateY(-5px);
+        transition: 0.3s;
+    }</style>
+
+@section Scripts {
+    <script>
+        const API_URL = document.getElementById('apiBaseUrl').value;
+        const TOKEN = document.getElementById('jwtToken').value;
+
+        // 1. Hàm mở Modal Edit và điền dữ liệu
+        function openEditModal(btn) {
+            // Lấy dữ liệu từ data attributes của nút bấm
+            const id = btn.getAttribute('data-id');
+            const title = btn.getAttribute('data-title');
+            const loc = btn.getAttribute('data-location');
+            const start = btn.getAttribute('data-start');
+            const end = btn.getAttribute('data-end');
+            const desc = btn.getAttribute('data-desc');
+
+            // Điền vào các ô input trong Modal
+            document.getElementById('e_TrainingId').value = id;
+            document.getElementById('e_Title').value = title;
+            document.getElementById('e_Location').value = loc;
+            document.getElementById('e_StartDate').value = start;
+            document.getElementById('e_EndDate').value = end;
+            document.getElementById('e_Description').value = desc;
+
+            // Hiển thị Modal bằng Bootstrap API
+            new bootstrap.Modal(document.getElementById('editTrainingModal')).show();
+        }
+
+        // 2. Hàm Submit Edit
+        async function submitEdit() {
+            const id = document.getElementById('e_TrainingId').value;
+            const title = document.getElementById('e_Title').value;
+            const location = document.getElementById('e_Location').value;
+            const startDate = document.getElementById('e_StartDate').value;
+            const endDate = document.getElementById('e_EndDate').value;
+            const desc = document.getElementById('e_Description').value;
+
+            if (!title || !startDate || !endDate) {
+                alert("Vui lòng điền đủ thông tin.");
+                return;
+            }
+
+            const body = {
+                TrainingId: parseInt(id),
+                Title: title,
+                Description: desc,
+                Location: location,
+                StartDate: startDate,
+                EndDate: endDate
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/api/Trainings/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Authorization': `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+
+                if (response.ok) {
+                    alert("Cập nhật thành công!");
+                    window.location.reload();
+                } else {
+                    const res = await response.json();
+                    alert(res.message || "Lỗi cập nhật.");
+                }
+            } catch (e) { alert("Lỗi kết nối."); }
+        }
+
+        // 3. Hàm Submit Create
+        async function submitCreate() {
+            const title = document.getElementById('c_Title').value;
+            const location = document.getElementById('c_Location').value;
+            const startDate = document.getElementById('c_StartDate').value;
+            const endDate = document.getElementById('c_EndDate').value;
+            const desc = document.getElementById('c_Description').value;
+
+            if (!title || !startDate || !endDate) {
+                document.getElementById('createError').innerText = "Thiếu thông tin bắt buộc.";
+                document.getElementById('createError').classList.remove('d-none');
+                return;
+            }
+
+            const data = { Title: title, Description: desc, Location: location, StartDate: startDate, EndDate: endDate };
+
+            try {
+                const response = await fetch(`${API_URL}/api/Trainings`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (response.ok) window.location.reload();
+                else {
+                    const res = await response.json();
+                    const errDiv = document.getElementById('createError');
+                    errDiv.innerText = res.message || "Lỗi tạo mới.";
+                    errDiv.classList.remove('d-none');
+                }
+            } catch (e) { alert("Lỗi kết nối."); }
+        }
+    </script>
+}

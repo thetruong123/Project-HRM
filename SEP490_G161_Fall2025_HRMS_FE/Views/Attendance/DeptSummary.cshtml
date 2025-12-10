@@ -1,0 +1,656 @@
+﻿@{
+    ViewData["Title"] = "Department Summary";
+    Layout = "_Layout_Admin";
+}
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+/*     body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+    } */
+
+    .dept-summary-container {
+        max-width: 100%;
+        margin: 0;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+    }
+
+    .header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        text-align: center;
+    }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+    .controls {
+        padding: 25px 30px;
+        background: #f8f9fa;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+        .controls label {
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .controls select {
+            padding: 10px 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+            .controls select:hover {
+                border-color: #667eea;
+            }
+
+            .controls select:focus {
+                outline: none;
+                border-color: #667eea;
+                box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            }
+
+    .btn-get-summary {
+        padding: 10px 25px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-size: 14px;
+    }
+
+        .btn-get-summary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-get-summary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+    .table-wrapper {
+        padding: 30px;
+        overflow-x: auto;
+    }
+
+    .loading {
+        text-align: center;
+        padding: 40px;
+        color: #667eea;
+        font-size: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+    }
+
+    .spinner {
+        width: 40px;
+        height: 40px;
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #667eea;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @@keyframes spin {
+        0%
+
+    {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+    }
+
+    thead {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    th {
+        padding: 15px;
+        text-align: left;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 13px;
+        letter-spacing: 0.5px;
+    }
+
+    tbody tr {
+        border-bottom: 1px solid #e9ecef;
+        transition: all 0.3s;
+    }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+    td {
+        padding: 15px;
+        color: #495057;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .status-approved {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .status-rejected {
+        background: #f8d7da;
+        color: #721c24;
+    }
+
+    .status-pending {
+        background: #fff3cd;
+        color: #856404;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 10px;
+    }
+
+    .btn-approve, .btn-reject {
+        padding: 8px 15px;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-size: 12px;
+    }
+
+    .btn-approve {
+        background: #28a745;
+        color: white;
+    }
+
+        .btn-approve:hover:not(:disabled) {
+            background: #218838;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(40, 167, 69, 0.3);
+        }
+
+    .btn-reject {
+        background: #dc3545;
+        color: white;
+    }
+
+        .btn-reject:hover:not(:disabled) {
+            background: #c82333;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(220, 53, 69, 0.3);
+        }
+
+        .btn-approve:disabled, .btn-reject:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+    .total-row {
+        background: #f8f9fa;
+        font-weight: 700;
+        color: #667eea;
+        font-size: 16px;
+        border-top: 3px solid #667eea;
+    }
+
+        .total-row td {
+            padding: 20px 15px;
+        }
+
+
+    .btn-lock, .btn-unlock {
+        padding: 8px 15px;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-size: 12px;
+    }
+    .btn-lock {
+        background: #007bff; /* Màu xanh dương */
+        color: white;
+    }
+
+        .btn-lock:hover:not(:disabled) {
+            background: #0056b3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 123, 255, 0.3);
+        }
+
+    .btn-unlock {
+        background: #ffc107; /* Màu vàng cam */
+        color: #212529;
+    }
+
+        .btn-unlock:hover:not(:disabled) {
+            background: #e0a800;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(255, 193, 7, 0.3);
+        }
+
+        .btn-lock:disabled, .btn-unlock:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+    .status-badge {
+        display: inline-block;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .status-draft {
+        background: #e9ecef;
+        color: #495057;
+    }
+    /* Xám */
+    .status-submitted {
+        background: #cff4fc;
+        color: #055160;
+    }
+    /* Xanh dương nhạt */
+    .status-approved {
+        background: #d4edda;
+        color: #155724;
+    }
+    /* Xanh lá */
+    .status-rejected {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    /* Đỏ */
+    .status-locked {
+        background: #343a40;
+        color: #fff;
+    }
+    /* Đen */
+
+    /* Disabled state visual */
+    button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none !important;
+        box-shadow: none !important;
+    }
+
+    /* ... (Giữ nguyên css table, wrapper, loading...) ... */
+    .table-wrapper {
+        padding: 30px;
+        overflow-x: auto;
+    }
+
+    .loading {
+        text-align: center;
+        padding: 40px;
+        color: #667eea;
+        font-size: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+    }
+
+    .spinner {
+        width: 40px;
+        height: 40px;
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #667eea;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @@keyframes spin {
+        0% {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+    }
+
+    thead {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    th {
+        padding: 15px;
+        text-align: left;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 13px;
+        letter-spacing: 0.5px;
+    }
+
+    tbody tr {
+        border-bottom: 1px solid #e9ecef;
+        transition: all 0.3s;
+    }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+    td {
+        padding: 15px;
+        color: #495057;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 10px;
+    }
+
+    .btn-approve, .btn-reject, .btn-lock, .btn-unlock {
+        padding: 6px 12px;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-size: 11px;
+    }
+
+    .btn-approve {
+        background: #28a745;
+        color: white;
+    }
+
+    .btn-reject {
+        background: #dc3545;
+        color: white;
+    }
+
+    .btn-lock {
+        background: #007bff;
+        color: white;
+    }
+
+    .btn-unlock {
+        background: #ffc107;
+        color: #212529;
+    }
+
+    .total-row {
+        background: #f8f9fa;
+        font-weight: 700;
+        color: #667eea;
+        font-size: 16px;
+        border-top: 3px solid #667eea;
+    }
+
+        .total-row td {
+            padding: 20px 15px;
+        }
+</style>
+
+<div class="dept-summary-container">
+    <div class="header">
+        <h1>📊 Phê Duyệt Công Phòng Ban</h1>
+        <p>Director Approval Portal</p>
+    </div>
+
+    <div class="controls">
+        <label for="monthSelect">Tháng:</label>
+        <select id="monthSelect">
+            @for (int i = 1; i <= 12; i++)
+            {
+                <option value="@i">Tháng @i</option>
+            }
+        </select>
+
+        <label for="yearSelect">Năm:</label>
+        <select id="yearSelect">
+            <!-- JS fills this -->
+        </select>
+
+        <button class="btn-get-summary" style="padding: 10px 25px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; font-weight: 600;" onclick="loadDeptSummary()">
+            🔎 Xem Danh Sách
+        </button>
+    </div>
+
+    <div class="table-wrapper">
+        <div id="loadingIndicator" class="loading" style="display: none;">
+            <div class="spinner"></div> Đang tải dữ liệu...
+        </div>
+
+        <table id="summaryTable">
+            <thead>
+                <tr>
+                    <th hidden>Id</th>
+                    <th>Mã PB</th>
+                    <th>Tên Phòng Ban</th>
+                    <th>Thời Gian</th>
+                    <th>Tổng Công</th>
+                    <th>Trạng Thái</th>
+                    <th>Khóa</th>
+                    <th>Xét Duyệt</th> <!-- Approve/Reject -->
+                    <th>Quản Lý Khóa</th> <!-- Lock/Unlock -->
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <tr><td colspan="8" style="text-align: center; padding: 40px;">Vui lòng chọn thời gian và nhấn xem.</td></tr>
+            </tbody>
+            <tfoot>
+                <tr class="total-row">
+                    <td colspan="3" style="text-align: right;">Tổng toàn công ty:</td>
+                    <td colspan="5" id="totalWU">0.000</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // --- 1. INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeSelectors();
+            loadDeptSummary();
+        });
+
+        
+        function initializeSelectors() {
+            const now = new Date();
+            document.getElementById('monthSelect').value = now.getMonth() + 1;
+            const yearSelect = document.getElementById('yearSelect');
+            yearSelect.innerHTML = '';
+            for (let year = now.getFullYear() - 2; year <= now.getFullYear() + 2; year++) {
+                const opt = document.createElement('option');
+                opt.value = year; opt.textContent = `Năm ${year}`;
+                if (year === now.getFullYear()) opt.selected = true;
+                yearSelect.appendChild(opt);
+            }
+        }
+
+        // --- 2. LOAD DATA ---
+        async function loadDeptSummary() {
+            const month = document.getElementById('monthSelect').value;
+            const year = document.getElementById('yearSelect').value;
+            const btn = document.querySelector('.btn-get-summary');
+            const loader = document.getElementById('loadingIndicator');
+            const tbody = document.getElementById('tableBody');
+
+            btn.disabled = true; loader.style.display = 'flex'; tbody.innerHTML = '';
+
+            try {
+                const res = await fetch(`@Url.Action("GetDeptSummary", "Attendance")?month=${month}&year=${year}`);
+                if (!res.ok) throw new Error("Lỗi tải dữ liệu");
+                const data = await res.json();
+
+                if (data && data.length > 0) {
+                    data.forEach(item => tbody.appendChild(createTableRow(item)));
+                    calculateTotal();
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center p-4">Không có dữ liệu.</td></tr>';
+                    document.getElementById('totalWU').textContent = "0.000";
+                }
+            } catch (err) {
+                alert('Lỗi: ' + err.message);
+            } finally {
+                btn.disabled = false; loader.style.display = 'none';
+            }
+        }
+
+        function calculateTotal() {
+            let total = 0;
+            document.querySelectorAll('.total-wu').forEach(td => total += parseFloat(td.textContent) || 0);
+            document.getElementById('totalWU').textContent = total.toFixed(3);
+        }
+
+        // --- 3. CREATE ROW (LOGIC QUAN TRỌNG Ở ĐÂY) ---
+        function createTableRow(item) {
+            const tr = document.createElement('tr');
+
+            // a. Xử lý Trạng thái (Status Badge)
+            // item.status trả về: "Draft", "Submitted", "Approved", "Rejected"
+            let statusHtml = '';
+            const status = item.status || 'Draft'; // Default draft nếu null
+
+            switch(status) {
+                case 'Approved': statusHtml = '<span class="status-badge status-approved">Đã Duyệt</span>'; break;
+                case 'Rejected': statusHtml = '<span class="status-badge status-rejected">Từ Chối</span>'; break;
+                case 'Submitted': statusHtml = '<span class="status-badge status-submitted">Chờ Duyệt</span>'; break;
+                default: statusHtml = '<span class="status-badge status-draft">Chưa Gửi</span>'; break;
+            }
+
+            // b. Xử lý Nút Duyệt (Approve/Reject)
+            // Chỉ hiện nút khi đã Submitted. Nếu Approved/Rejected thì vẫn hiện để sửa lại (Re-evaluate).
+            // Nếu Draft thì disable.
+            const isDraft = status === 'Draft';
+            const btnApprove = `<button class="btn-approve" onclick="handleApproval(${item.id}, true)" ${isDraft || status === 'Approved' ? 'disabled' : ''}>✓ Duyệt</button>`;
+            const btnReject = `<button class="btn-reject" onclick="handleApproval(${item.id}, false)" ${isDraft || status === 'Rejected' || item.isLocked ? 'disabled' : ''}>✗ Từ chối</button>`;
+
+            // c. Xử lý Nút Khóa (Lock/Unlock)
+            // Chỉ khóa được khi đã Approved.
+            let lockHtml = '';
+            if (item.isLocked) {
+                lockHtml = `<span class="status-badge status-locked">🔒 Đã Khóa</span>`;
+            } else {
+                lockHtml = `<span class="text-muted small">🔓 Mở</span>`;
+            }
+
+            const btnLock = `<button class="btn-lock" onclick="handleLock(${item.id}, true)" ${status !== 'Approved' || item.isLocked ? 'disabled' : ''}>🔒 Khóa</button>`;
+            const btnUnlock = `<button class="btn-unlock" onclick="handleLock(${item.id}, false)" ${!item.isLocked ? 'disabled' : ''}>🔓 Mở</button>`;
+
+            tr.innerHTML = `
+                <td hidden>${item.deptId}</td>
+                <td><strong>${item.abbreviation}</strong></td>
+                <td>${item.deptName}</td>
+                <td>${item.month}/${item.year}</td>
+                <td class="total-wu fw-bold text-primary">${item.totalWorkUnits.toFixed(3)}</td>
+                <td>${statusHtml}</td>
+                <td>${lockHtml}</td>
+                <td>
+                    <div class="action-buttons">${btnApprove} ${btnReject}</div>
+                </td>
+                <td>
+                    <div class="action-buttons">${btnLock} ${btnUnlock}</div>
+                </td>
+            `;
+            return tr;
+        }
+
+        // --- 4. ACTIONS ---
+        async function handleApproval(id, isApprove) {
+            const action = isApprove ? "Duyệt" : "Từ chối";
+            if (!confirm(`Xác nhận ${action} bảng công này?`)) return;
+
+            try {
+                const fd = new FormData();
+                fd.append('deptSumId', id); fd.append('isAprove', isApprove);
+
+                const res = await fetch('@Url.Action("ApproveDeptSummary", "Attendance")', { method: 'POST', body: fd });
+                const result = await res.json();
+
+                if (result.success) {
+                    alert('Thành công!'); loadDeptSummary();
+                } else alert('Lỗi: ' + result.message);
+            } catch (e) { alert('Lỗi: ' + e.message); }
+        }
+
+        async function handleLock(id, isLock) {
+            const action = isLock ? "KHÓA (Chốt lương)" : "MỞ KHÓA (Cho phép sửa)";
+            if (!confirm(`Xác nhận ${action} bảng công này?`)) return;
+
+            try {
+                const fd = new FormData();
+                fd.append('deptSumId', id); fd.append('isLock', isLock);
+
+                const res = await fetch('@Url.Action("LockDeptSummary", "Attendance")', { method: 'POST', body: fd });
+                const result = await res.json();
+
+                if (result.success) {
+                    alert('Thành công!'); loadDeptSummary();
+                } else alert('Lỗi: ' + result.message);
+            } catch (e) { alert('Lỗi: ' + e.message); }
+        }
+    </script>
+}

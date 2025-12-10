@@ -1,26 +1,40 @@
 ﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Models.HelpDeskTicketVM>
-@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+@using System.Security.Claims
+
 @{
-    // Lấy role từ session
-    var role = HttpContextAccessor.HttpContext?.Session.GetString("UserRole") ?? "";
+    // Lấy roles từ claims
+    var roles = User.Claims
+                    .Where(c => c.Type == ClaimTypes.Role)
+                    .Select(c => c.Value)
+                    .ToList();
+
     // Chọn layout theo role
-    if (role == "Employee")
+    if (roles.Contains("Employee"))
     {
         Layout = "~/Views/Shared/_Layout_Employee.cshtml";
     }
-    else if (role == "Admin")
+    else if (roles.Contains("Admin"))
     {
         Layout = "~/Views/Shared/_Layout_Admin.cshtml";
     }
-   
+    else
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml"; // Fallback nếu role khác
+    }
 
     ViewData["Title"] = "Yêu cầu hỗ trợ IT";
 }
 
+
 <section class="container py-4">
-    @if (TempData["Error"] != null)
+    @* Hiển thị thông báo từ ViewBag *@
+    @if (ViewBag.Error != null)
     {
-        <div class="alert alert-danger">@TempData["Error"]</div>
+        <div class="alert alert-danger">@ViewBag.Error</div>
+    }
+    @if (ViewBag.Message != null)
+    {
+        <div class="alert alert-success">@ViewBag.Message</div>
     }
 
     <!-- Header -->
@@ -38,7 +52,7 @@
 
     <!-- Summary -->
     <div class="row mb-4">
-        <div class="col-md-3">
+        <div class="col-md-2">
             <div class="card border-0 shadow-sm bg-primary text-white text-center">
                 <div class="card-body">
                     <h5 class="card-title mb-1 fw-semibold">Tổng cộng</h5>
@@ -46,32 +60,46 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
+
+        <div class="col-md-2">
             <div class="card border-0 shadow-sm bg-warning text-dark text-center">
                 <div class="card-body">
-                    <h5 class="card-title mb-1 fw-semibold">Đang xử lý</h5>
+                    <h5 class="card-title mb-1 fw-semibold">Pending</h5>
                     <h3 class="fw-bold">@Model.Count(t => t.Status == "Pending")</h3>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm bg-success text-white text-center">
+
+        <div class="col-md-2">
+            <div class="card border-0 shadow-sm bg-info text-dark text-center">
                 <div class="card-body">
-                    <h5 class="card-title mb-1 fw-semibold">Đã xử lý</h5>
-                    <h3 class="fw-bold">@Model.Count(t => t.Status == "Resolved")</h3>
+                    <h5 class="card-title mb-1 fw-semibold">Assigned</h5>
+                    <h3 class="fw-bold">@Model.Count(t => t.Status == "Assigned")</h3>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
+
+        <div class="col-md-2">
             <div class="card border-0 shadow-sm bg-secondary text-white text-center">
                 <div class="card-body">
-                    <h5 class="card-title mb-1 fw-semibold">Khác</h5>
-                    <h3 class="fw-bold">@Model.Count(t => t.Status != "Pending" && t.Status != "Resolved")</h3>
+                    <h5 class="card-title mb-1 fw-semibold">Closed</h5>
+                    <h3 class="fw-bold">@Model.Count(t => t.Status == "Closed")</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-2">
+            <div class="card border-0 shadow-sm bg-success text-white text-center">
+                <div class="card-body">
+                    <h5 class="card-title mb-1 fw-semibold">Resolved</h5>
+                    <h3 class="fw-bold">@Model.Count(t => t.Status == "Resolved")</h3>
                 </div>
             </div>
         </div>
     </div>
 
+
+    <!-- Table -->
     <!-- Table -->
     @if (!Model.Any())
     {
@@ -89,6 +117,9 @@
                             <th>Mã Ticket</th>
                             <th>Tiêu đề</th>
                             <th>Trạng thái</th>
+                            <th>Độ ưu tiên</th>
+                            <th>Điểm đánh giá</th>
+                            <th>Bình luận</th>
                             <th>Ngày tạo</th>
                             <th style="width: 10%;"></th>
                         </tr>
@@ -101,12 +132,43 @@
                                 <td>@t.Title</td>
                                 <td class="text-center">
                                     <span class="badge rounded-pill
-                                                @(t.Status == "Resolved" ? "bg-success" :
-                                                                                    t.Status == "Pending" ? "bg-warning text-dark" :
-                                                                                    "bg-secondary")">
+                                            @(t.Status == "Resolved" ? "bg-success" :
+                                                                                t.Status == "Pending" ? "bg-warning text-dark" :
+                                                                                t.Status == "Assigned" ? "bg-info text-dark" :
+                                                                                t.Status == "Closed" ? "bg-secondary text-white" :
+                                                                                "bg-light text-dark border")">
                                 @t.Status
                             </span>
-                        </td>
+                            @{
+                                        string priorityText = t.Priority switch
+                                        {
+                                            1 => "Khẩn",
+                                            2 => "Cao",
+                                            3 => "Trung Bình",
+                                            4 => "Thấp",
+                                            5 => "Rất Thấp",
+                                            _ => "--"
+                                        };
+
+                                        string priorityClass = t.Priority switch
+                                        {
+                                            1 => "bg-danger text-white",
+                                            2 => "bg-warning text-dark",
+                                            3 => "bg-info text-dark",
+                                            4 => "bg-secondary text-white",
+                                            5 => "bg-light text-dark",
+                                            _ => "bg-light text-dark"
+                                        };
+                                    }
+                                <td class="text-center">
+                                    <span class="badge rounded-pill @priorityClass px-2 py-1">@priorityText</span>
+                                </td>
+
+
+
+                                <td class="text-center">@t.Rating?.ToString() </td>
+                                <td>@t.Comment </td>
+
                         <td class="text-center">@t.CreatedAt?.ToString("dd/MM/yyyy")</td>
                         <td class="text-center">
                             <a asp-action="Details" asp-route-id="@t.TicketId" class="btn btn-sm btn-outline-primary">
@@ -119,6 +181,6 @@
                 </table>
             </div>
         </div>
-    }
 
+    }
 </section>

@@ -1,217 +1,403 @@
-﻿
+﻿@{
+    var roles = User.Claims
+        .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
+        .Select(c => c.Value)
+        .Distinct();
+    
+    var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    // Helper check active menu
+    string IsActive(string controller, string action = null)
+    {
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+
+        if (action != null)
+            return (currentController == controller && currentAction == action) ? "active" : "";
+
+        return (currentController == controller) ? "active" : "";
+    }
+}
 <!doctype html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Ngăn cache -->
-    
-    <title>@ViewData["Title"] - HRMS</title>
+    <title>@ViewData["Title"] - HRMS Pro</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+
     <style>
         :root {
-            --sidebar-bg: #1E293B;
-            --brand: #3B82F6;
-            --card-radius: 12px;
-            --muted: #6B7280;
+            /* Color Palette */
+            --primary-color: #4F46E5;
+            --primary-bg-subtle: #EEF2FF;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --bg-body: #f1f5f9;
+            --nav-bg: rgba(255, 255, 255, 0.95); /* Semi-transparent */
+            --nav-height: 70px; /* Tăng chiều cao một chút cho thoáng */
+            --border-color: #e2e8f0;
+            --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
         }
 
-        html, body {
-            height: 100%;
-            background: #F8FAFC;
-            font-family: Inter, Roboto, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial
+        .dark {
+            --bg-body: #0f172a;
+            --nav-bg: rgba(30, 41, 59, 0.95);
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --primary-bg-subtle: rgba(79, 70, 229, 0.2);
         }
 
-        .app {
-            display: flex;
-            min-height: 100vh
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            padding-top: var(--nav-height);
+            transition: background-color 0.3s ease, color 0.3s ease;
         }
 
-        .sidebar {
-            width: 260px;
-            background: var(--sidebar-bg);
-            color: #fff;
-            flex-shrink: 0
+        /* --- Navbar Styles --- */
+        .navbar-custom {
+            background-color: var(--nav-bg);
+            backdrop-filter: blur(12px); /* Hiệu ứng kính */
+            border-bottom: 1px solid var(--border-color);
+            height: var(--nav-height);
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s ease;
         }
 
-            .sidebar .nav-link {
-                color: rgba(255,255,255,0.9)
+        .navbar-brand {
+            font-weight: 800;
+            font-size: 1.35rem;
+            letter-spacing: -0.5px;
+            color: var(--text-main);
+        }
+
+        /* Nav Links styling */
+        .nav-link {
+            font-weight: 500;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            padding: 0.6rem 1rem !important;
+            margin: 0 4px;
+            border-radius: 50px; /* Bo tròn kiểu viên thuốc */
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+            .nav-link i {
+                font-size: 1.1em;
+                margin-right: 6px;
+                transition: transform 0.2s;
             }
 
-                .sidebar .nav-link.active {
-                    background: rgba(255,255,255,0.06);
-                    font-weight: 600
+            .nav-link:hover {
+                color: var(--primary-color) !important;
+                background-color: var(--bg-body);
+            }
+
+                .nav-link:hover i {
+                    transform: translateY(-1px);
                 }
 
-        .topbar {
-            height: 64px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 0 18px;
-            background: #fff;
-            border-bottom: 1px solid #E6EEF7
+            .nav-link.active {
+                color: var(--primary-color) !important;
+                background-color: var(--primary-bg-subtle);
+                font-weight: 600;
+            }
+
+        .dark .nav-link {
+            color: #cbd5e1;
         }
 
-        .content {
-            flex: 1;
-            padding: 20px
+            .dark .nav-link:hover {
+                background-color: rgba(255,255,255,0.05);
+            }
+
+        /* --- Dropdown Animation & Style --- */
+        .dropdown-menu {
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md);
+            border-radius: 12px;
+            padding: 8px;
+            background-color: var(--nav-bg);
+            backdrop-filter: blur(20px);
+            margin-top: 15px !important; /* Tạo khoảng cách */
+            animation: dropdownFade 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
         }
 
-        .card-ghost {
-            border-radius: var(--card-radius);
-            box-shadow: 0 6px 18px rgba(15,23,42,0.06)
-        }
+        @@keyframes dropdownFade {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
 
-        .summary-card {
-            min-height: 80px
-        }
-
-        .chart-box {
-            height: 320px
-        }
-
-        .table-wrap {
-            max-height: 320px;
-            overflow: auto
-        }
-
-        .avatar {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            object-fit: cover
-        }
-
-        /* Dark mode */
-        .dark body {
-            background: #071029;
-            color: #E6EEF7;
-        }
-
-        .dark .topbar {
-            background: #0f1724;
-            border-color: #1E293B;
-        }
-
-        .dark .sidebar {
-            background: #0B1220;
-        }
-
-        .dark .card-ghost {
-            background: #0f1724;
-            color: #E6EEF7;
-        }
-
-        .dark .table-light {
-            background: #1E293B;
-            color: #E6EEF7;
-        }
-
-        @@media (max-width:991px) {
-            .sidebar {
-                display: none
+            to {
+                opacity: 1;
+                transform: translateY(0);
             }
         }
+
+        .dropdown-item {
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            transition: all 0.2s;
+        }
+
+            .dropdown-item:hover {
+                background-color: var(--primary-bg-subtle);
+                color: var(--primary-color);
+                transform: translateX(4px); /* Hiệu ứng trượt nhẹ */
+            }
+
+        .dark .dropdown-item:hover {
+            color: #fff;
+        }
+
+        /* --- User Profile Pill --- */
+        .user-profile-pill {
+            background-color: transparent;
+            border: 1px solid transparent;
+            padding: 4px 4px 4px 12px;
+            border-radius: 50px;
+            transition: all 0.3s;
+        }
+
+            .user-profile-pill:hover, .user-profile-pill[aria-expanded="true"] {
+                background-color: var(--bg-body);
+                border-color: var(--border-color);
+            }
+
+        .dark .user-profile-pill:hover {
+            background-color: rgba(255,255,255,0.05);
+        }
+
+        .user-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff;
+            box-shadow: 0 0 0 2px var(--primary-color);
+        }
+
+        /* --- Theme Toggle --- */
+        .theme-toggle {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: background 0.2s;
+        }
+
+            .theme-toggle:hover {
+                background-color: var(--bg-body);
+                color: var(--primary-color);
+            }
+
+        .dark .theme-toggle:hover {
+            background-color: rgba(255,255,255,0.1);
+        }
+
+        /* --- Main Layout --- */
+        .main-container {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 2.5rem 1.5rem;
+            min-height: calc(100vh - var(--nav-height) - 60px);
+        }
+
+        /* --- Footer --- */
+        footer {
+            border-top: 1px solid var(--border-color);
+            background-color: var(--nav-bg);
+        }
     </style>
+    @RenderSection("Styles", required: false)
 </head>
+
 <body>
-    <div class="app">
-        <aside class="sidebar d-flex flex-column p-3">
-            <a href="#" class="d-flex align-items-center mb-3 text-white text-decoration-none">
-                <i class="fa fa-cubes me-2" style="font-size:20px"></i>
-                <span class="fs-5 fw-semibold">HRMS Admin</span>
+
+    <nav class="navbar navbar-expand-xl navbar-custom fixed-top">
+        <div class="container-fluid px-lg-5 px-3">
+            <a class="navbar-brand d-flex align-items-center me-4" href="/AdminDashboard/Index">
+                <div class="bg-primary bg-opacity-10 p-2 rounded-3 me-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                    <i class="fa-solid fa-layer-group text-primary fs-5"></i>
+                </div>
+                <div>
+                    <span class="fw-bold">HRMS</span><span class="text-primary fw-bold">PRO</span>
+                </div>
             </a>
-            <hr style="border-top:1px solid rgba(255,255,255,0.08)" />
-            <ul class="nav nav-pills flex-column mb-auto">
-                <li class="nav-item">
-                    <a href="/AdminDashboard/Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminDashboard" ? "active" : "")">
-                        <i class="fa fa-home me-2"></i> Dashboard
-                    </a>
-                </li>
-                <li>
-                    <a href="/EmployeesManager/Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Employees" ? "active" : "")">
-                        <i class="fa fa-users me-2"></i> Quản lý nhân viên
-                    </a>
-                </li>
-                <li>
-                    <a asp-controller="Departments" asp-action="Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Departments" ? "active" : "")">
-                        <i class="fa fa-building me-2"></i> Phòng ban
-                    </a>
-                </li>
-                <li>
-                    <a href="/Groups/Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Employees" ? "active" : "")">
-                        <i class="fa fa-users me-2"></i> Nhóm quyền
-                    </a>
-                </li>
-                <li>
-                    <a href="/Face/RegisterFace" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Face" ? "active" : "")">
-                        <i class="fa fa-camera me-2"></i> Đăng ký khuôn mặt
-                    </a>
-                </li>
 
-                <li>
-                    <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Attendance" ? "active" : "")">
-                        <i class="fa fa-calendar-check me-2"></i> Chấm công
-                    </a>
-                </li>
-                <li>
-                    <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Salary" ? "active" : "")">
-                        <i class="fa fa-money-bill-wave me-2"></i> Bảng lương
-                    </a>
-                </li>
-                <li>
-                    <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Leave" ? "active" : "")">
-                        <i class="fa fa-plane-departure me-2"></i> Nghỉ phép
-                    </a>
-                </li>
-                <li>
-                    <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" ? "active" : "")">
-                        <i class="fa fa-chart-line me-2"></i> Báo cáo
-                    </a>
-                </li>
-                <li>
-                    <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Notification" ? "active" : "")">
-                        <i class="fa fa-cog me-2"></i> Đăng thông báo
-                    </a>
-                </li>
-                <li>
-                    <a href="/Helpdesk/Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "HelpDeskTicket" ? "active" : "")">
-                        <i class="fa fa-cog me-2"></i> Yêu cầu trợ giúp IT
-                    </a>
-                </li>
-            </ul>
+            <button class="navbar-toggler border-0 p-2" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+                <span class="navbar-toggler-icon"></span>
+            </button>
 
-            <hr style="border-top:1px solid rgba(255,255,255,0.08);margin-top:auto" />
-          
-        </aside>
+            <div class="collapse navbar-collapse" id="navbarContent">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
 
-        <main class="flex-fill">
-            <div class="topbar d-flex justify-content-end">
-                
-
-                <div class="d-flex align-items-end gap-3">
-                    <div class="dropdown">
-                        <button class="btn btn-sm btn-outline-secondary" id="btnExport">Xuất</button>
-                        <div class="dropdown-menu p-2" aria-labelledby="btnExport">
-                            <button class="dropdown-item" id="exportCSV">Xuất CSV</button>
-                            <button class="dropdown-item" id="exportPDF">Xuất PDF</button>
-                        </div>
-                    </div>
-
-                    <button class="btn btn-sm btn-outline-secondary" id="toggleDark">Dark</button>
-                    <div class="dropdown">
-                        <a class="d-flex align-items-center text-decoration-none" href="#" data-bs-toggle="dropdown">
-                            <img src="https://i.pravatar.cc/40?img=12" class="avatar me-2" alt="avatar" /> <span>Admin</span>
+                    <li class="nav-item">
+                        <a class="nav-link @IsActive("AdminDashboard")" asp-controller="AdminDashboard" asp-action="Index">
+                            <i class="fa fa-chart-pie"></i> <span>Dashboard</span>
                         </a>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item" href="#">Hồ sơ</a></li>
-                            <li><a class="dropdown-item" href="#">Đổi mật khẩu</a></li>
+                    </li>
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle @(IsActive("EmployeesManager") + IsActive("Departments") + IsActive("Groups") + IsActive("Face") + IsActive("Leaves", "HR") + IsActive("Overtimes"))"
+                           href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fa fa-briefcase"></i> <span>Quản lý</span>
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a class="dropdown-item @IsActive("EmployeesManager")" asp-controller="EmployeesManager" asp-action="Index">
+                                    <i class="fa fa-users me-2 text-muted"></i> Nhân viên
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item @IsActive("Leaves", "HR")" asp-controller="Leaves" asp-action="HR">
+                                    <i class="fa fa-calendar-check me-2 text-muted"></i> Duyệt nghỉ phép
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item @IsActive("Overtimes", "DirectorOvertimeList")" asp-controller="Overtimes" asp-action="DirectorOvertimeList">
+                                    <i class="fa fa-business-time me-2 text-muted"></i> Duyệt tăng ca
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item @IsActive("Groups")"
+                                   asp-controller="Groups" asp-action="Index">
+                                    <i class="fa fa-user-shield me-2 text-muted"></i> Nhóm quyền
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item @IsActive("Resources")"
+                                   asp-controller="Resources" asp-action="Index">
+                                    <i class="fa fa-calendar-check me-2 text-muted"></i> Tài nguyên
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item @IsActive("Permissions")"
+                                   asp-controller="Permissions" asp-action="Index">
+                                    <i class="fa fa-id-card me-2 text-muted"></i> Quyền hạn
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item @IsActive("Roles")"
+                                   asp-controller="Roles" asp-action="Index">
+                                    <i class="fa fa-id-card me-2 text-muted"></i> Chức vụ
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item @IsActive("Users")" asp-controller="Users" asp-action="Index">
+                                    <i class="fa fa-users me-2 text-muted"></i> Tài khoản
+                                </a>
+                            </li>
+
                             <li><hr class="dropdown-divider" /></li>
                             <li>
+                                <a class="dropdown-item @IsActive("Departments")" asp-controller="Departments" asp-action="Index">
+                                    <i class="fa fa-building me-2 text-muted"></i> Phòng ban
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item @IsActive("Face")" asp-controller="Face" asp-action="RegisterFace">
+                                    <i class="fa fa-id-card me-2 text-muted"></i> Face ID
+                                </a>
+                            </li>
+                            @if (roles.Contains("Manager") || roles.Contains("Admin") || roles.Contains("Checker"))
+                            {
+                                <li>
+                                    <a class="dropdown-item @IsActive("Overtimes", "ManagerOvertimeList")" asp-controller="Overtimes" asp-action="ManagerOvertimeList">
+                                        <i class="fa fa-clock me-2 text-muted"></i> Quản lý OT
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item @IsActive("Attendance", "Index")" asp-controller="Attendance" asp-action="Index">
+                                        <i class="fa fa-clipboard-check me-2 text-muted"></i> Điểm danh
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </li>
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle @(IsActive("Attendance", "Summary") + IsActive("Attendance", "DeptSummary") + IsActive("Salary") + IsActive("Leave") + IsActive("Holiday"))"
+                           href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fa fa-cogs"></i> <span>Nghiệp vụ</span>
+                        </a>
+
+                        <ul class="dropdown-menu">
+                            @if (roles.Contains("Director") || roles.Contains("Admin"))
+                            {
+                                <li><a class="dropdown-item @IsActive("Attendance", "Summary")" asp-controller="Attendance" asp-action="Summary"><i class="fa fa-file-invoice me-2 text-muted"></i> Báo cáo công</a></li>
+                                <li><a class="dropdown-item @IsActive("Attendance", "DeptSummary")" asp-controller="Attendance" asp-action="DeptSummary"><i class="fa fa-sitemap me-2 text-muted"></i> Tổng hợp công</a></li>
+                                <li><hr class="dropdown-divider" /></li>
+                            }
+                            else if (roles.Contains("Manager"))
+                            {
+                                <li><a class="dropdown-item @IsActive("Attendance", "Summary")" asp-controller="Attendance" asp-action="Summary"><i class="fa fa-file-invoice me-2 text-muted"></i> Báo cáo Công</a></li>
+                            }
+
+                            <li><a class="dropdown-item @IsActive("Salary")" asp-controller="Salary" asp-action="Index"><i class="fa fa-money-bill-wave me-2 text-muted"></i> Bảng lương</a></li>
+                            <li><a class="dropdown-item @IsActive("Leave")" asp-controller="Leave" asp-action="Index"><i class="fa fa-plane-departure me-2 text-muted"></i> Cấu hình nghỉ phép</a></li>
+                            <li><a class="dropdown-item @IsActive("Holiday")" asp-controller="Holiday" asp-action="Index"><i class="fa fa-mug-hot me-2 text-muted"></i> Ngày lễ</a></li>
+                        </ul>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link @IsActive("SystemLog")" asp-controller="SystemLog" asp-action="Index">
+                            <i class="fa fa-file-contract"></i> <span>Nhật ký hệ thống</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link @IsActive("NotificationManager")" asp-controller="NotificationManager" asp-action="Index">
+                            <i class="fa fa-bell"></i> <span>Thông báo</span>
+                        </a>
+                    </li>
+
+                </ul>
+
+                <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
+
+                    <div class="theme-toggle" id="themeToggle" title="Đổi giao diện">
+                        <i class="fa fa-moon fs-5"></i>
+                    </div>
+
+                    <div class="vr h-50 mx-2 d-none d-lg-block opacity-25"></div>
+
+                    <div class="dropdown">
+                        <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle hide-arrow user-profile-pill" data-bs-toggle="dropdown">
+                            <div class="text-end me-3 d-none d-lg-block">
+                                <span class="d-block fw-bold small text-truncate" style="max-width: 120px; line-height: 1.2;">Admin User</span>
+                                <span class="d-block text-muted" style="font-size: 11px;">Administrator</span>
+                            </div>
+                            <img src="https://ui-avatars.com/api/?name=Admin+User&background=4F46E5&color=fff&bold=true" class="user-avatar" alt="User" />
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><h6 class="dropdown-header">Tài khoản</h6></li>
+                            <li><a class="dropdown-item" href="#"><i class="fa fa-user-circle me-2 text-muted"></i>Hồ sơ cá nhân</a></li>
+                            <li>
+                                <a href="#" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
+                                    <i class="fa fa-shield-alt me-2 text-muted"></i>Đổi mật khẩu
+                                </a>
+                            </li>
+
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
                                 <form method="post" action="/Auth/Logout">
-                                    <button type="submit" class="dropdown-item text-danger">
+                                    <button type="submit" class="dropdown-item text-danger fw-semibold">
                                         <i class="fa fa-sign-out-alt me-2"></i> Đăng xuất
                                     </button>
                                 </form>
@@ -219,39 +405,240 @@
                         </ul>
                     </div>
                 </div>
-            </div>
 
-            <div class="content">
-                @RenderBody()
             </div>
-        </main>
-    </div>
+        </div>
+    </nav>
 
-    <!-- Scripts -->
+
+    <main class="main-container">
+        @RenderBody()
+    </main>
+
+    <footer class="text-center text-muted small py-4 mt-auto">
+        &copy; @DateTime.Now.Year HRMS Pro System. All rights reserved.
+    </footer>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
     <script>
-        // Dark mode toggle
-        const toggleDark = document.getElementById('toggleDark');
-        toggleDark.addEventListener('click', () => {
-            document.documentElement.classList.toggle('dark');
-            toggleDark.innerText = document.documentElement.classList.contains('dark') ? 'Light' : 'Dark';
+        $(document).ready(function() {
+            // Dark Mode Logic
+            const themeToggle = $('#themeToggle');
+            const icon = themeToggle.find('i');
+
+            function applyTheme(theme) {
+                if (theme === 'dark') {
+                    $('html').addClass('dark');
+                    icon.removeClass('fa-moon').addClass('fa-sun');
+                } else {
+                    $('html').removeClass('dark');
+                    icon.removeClass('fa-sun').addClass('fa-moon');
+                }
+            }
+
+            // Check LocalStorage on load
+            if (localStorage.getItem('theme') === 'dark') {
+                applyTheme('dark');
+            }
+
+            // Toggle Click
+            themeToggle.click(function() {
+                const isDark = $('html').hasClass('dark');
+                const newTheme = isDark ? 'light' : 'dark';
+                applyTheme(newTheme);
+                localStorage.setItem('theme', newTheme);
+            });
         });
 
-         const btnToggleSidebar = document.getElementById('toggleSidebar');
-        if (btnToggleSidebar) {
-            btnToggleSidebar.addEventListener('click', () => {
-                const sb = document.querySelector('.sidebar');
-                sb.style.display = sb.style.display === 'none' ? 'flex' : 'none';
-            });
-        }
+             
 
+        
     </script>
 
-    @RenderSection("Scripts", required: false)
-    @await Html.PartialAsync("_ChatWidget")
 
+
+    <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold text-primary" id="changePasswordModalLabel">
+                        <i class="fa fa-shield-alt me-2"></i>Đổi Mật Khẩu
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="changePasswordForm">
+                        <div class="mb-3">
+                            <label for="currentPassword" class="form-label fw-semibold text-muted small">Mật khẩu hiện tại</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white text-muted"><i class="fa fa-lock"></i></span>
+                                <input type="password" class="form-control border-start-0" id="currentPassword" required placeholder="Nhập mật khẩu cũ">
+                                <button class="btn btn-outline-secondary border-start-0 toggle-password" type="button" data-target="#currentPassword">
+                                    <i class="fa fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="newPassword" class="form-label fw-semibold text-muted small">Mật khẩu mới</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white text-muted"><i class="fa fa-key"></i></span>
+                                <input type="password" class="form-control border-start-0" id="newPassword" required placeholder="Nhập mật khẩu mới">
+                                <button class="btn btn-outline-secondary border-start-0 toggle-password" type="button" data-target="#newPassword">
+                                    <i class="fa fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="confirmNewPassword" class="form-label fw-semibold text-muted small">Xác nhận mật khẩu mới</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white text-muted"><i class="fa fa-check-circle"></i></span>
+                                <input type="password" class="form-control border-start-0" id="confirmNewPassword" required placeholder="Nhập lại mật khẩu mới">
+                                <button class="btn btn-outline-secondary border-start-0 toggle-password" type="button" data-target="#confirmNewPassword">
+                                    <i class="fa fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="changePasswordMessage" class="alert d-none p-2 small text-center" role="alert"></div>
+
+                        <div class="d-grid gap-2 mt-4">
+                            <button type="submit" id="btnSubmitChangePassword" class="btn btn-primary fw-bold py-2">
+                                <span>Đổi mật khẩu</span>
+                            </button>
+                            <button type="button" class="btn btn-light text-muted" data-bs-dismiss="modal">Hủy bỏ</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    @RenderSection("Scripts", required: false)
+ 
 </body>
 </html>
+<script>
+    $(document).ready(function() {
+        // --- 1. Logic ẩn hiện mật khẩu (Giữ nguyên) ---
+        $('.toggle-password').click(function() {
+            const btn = $(this);
+            const input = $(btn.data('target'));
+            const icon = btn.find('i');
+            if (input.attr('type') === 'password') {
+                input.attr('type', 'text');
+                icon.removeClass('fa-eye').addClass('fa-eye-slash');
+            } else {
+                input.attr('type', 'password');
+                icon.removeClass('fa-eye-slash').addClass('fa-eye');
+            }
+        });
+
+        // --- 2. Xử lý Submit Form (CẢI TIẾN) ---
+        $('#changePasswordForm').submit(function (e) {
+            e.preventDefault();
+
+            const btnSubmit = $('#btnSubmitChangePassword');
+            const originalBtnText = btnSubmit.html();
+            const messageEl = $('#changePasswordMessage');
+            messageEl.addClass('d-none').removeClass('alert-danger alert-success');
+
+            // Lấy giá trị và CẮT KHOẢNG TRẮNG (Quan trọng)
+            const currentPassword = $('#currentPassword').val().trim();
+            const newPassword = $('#newPassword').val().trim();
+            const confirmNewPassword = $('#confirmNewPassword').val().trim();
+
+            // Lấy UserId từ Razor và ép về kiểu số nguyên
+            // Lưu ý: Nếu userId rỗng thì mặc định là 0
+            const userIdRaw = '@userId';
+            const userId = userIdRaw ? parseInt(userIdRaw) : 0;
+
+            console.log("Đang gửi đi:", { userId, currentPassword, newPassword }); // Debug xem gửi cái gì
+
+            // Validate Frontend
+            if (!currentPassword || !newPassword) {
+                 messageEl.removeClass('d-none').addClass('alert-danger').text('Vui lòng nhập đầy đủ thông tin.');
+                 return;
+            }
+
+            if (newPassword !== confirmNewPassword) {
+                messageEl.removeClass('d-none').addClass('alert-danger').text('Mật khẩu xác nhận không khớp.');
+                return;
+            }
+
+            if (newPassword.length < 6) {
+                messageEl.removeClass('d-none').addClass('alert-danger').text('Mật khẩu mới quá ngắn.');
+                return;
+            }
+
+            // Hiệu ứng Loading
+            btnSubmit.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i>Đang xử lý...');
+
+            $.ajax({
+                url: 'https://localhost:7193/api/Users/ChangePassword', // Đổi về đường dẫn tương đối (Relative path) để tránh lỗi CORS hoặc sai port
+                type: 'PUT',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    userId: userId,           // Gửi số nguyên (Int)
+                    currentPassword: currentPassword,
+                    newPassword: newPassword
+                }),
+                success: function (res) {
+                    // Vì Controller đã trả về { success: true, message: ... } nên logic này giờ mới đúng
+                    if (res.success) {
+                        messageEl
+                            .removeClass('d-none alert-danger')
+                            .addClass('alert-success')
+                            .html('<i class="fa fa-check-circle me-1"></i> ' + res.message);
+
+                        $('#changePasswordForm')[0].reset();
+                        $('.toggle-password i').removeClass('fa-eye-slash').addClass('fa-eye');
+                        $('input[type="text"]').attr('type', 'password');
+
+                        setTimeout(() => {
+                            $('#changePasswordModal').modal('hide');
+                        }, 1500);
+                    }
+                },
+                error: function (err) {
+                    console.error("Lỗi API:", err);
+
+                    // Ưu tiên lấy message từ JSON trả về
+                    let apiMessage = 'Có lỗi xảy ra.';
+
+                    if (err.responseJSON && err.responseJSON.message) {
+                        apiMessage = err.responseJSON.message;
+                    } else if (err.responseText) {
+                        // Trường hợp server trả về text trần (fallback)
+                        try {
+                             const jsonParams = JSON.parse(err.responseText);
+                             apiMessage = jsonParams.message || err.responseText;
+                        } catch(e) {
+                             apiMessage = err.responseText;
+                        }
+                    }
+
+                    messageEl
+                        .removeClass('d-none alert-success')
+                        .addClass('alert-danger')
+                        .html('<i class="fa fa-exclamation-triangle me-1"></i> ' + apiMessage);
+                },
+                complete: function() {
+                    btnSubmit.prop('disabled', false).html(originalBtnText);
+                }
+            });
+        });
+
+        // Reset form khi đóng modal
+        $('#changePasswordModal').on('hidden.bs.modal', function () {
+             $('#changePasswordForm')[0].reset();
+             $('#changePasswordMessage').addClass('d-none');
+        });
+    });
+</script>

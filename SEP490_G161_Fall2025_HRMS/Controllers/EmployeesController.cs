@@ -4,6 +4,7 @@ using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Models;
+using System.Security.Claims;
 
 namespace SEP490_G161_Fall2025_HRMS.Controllers
 {
@@ -17,28 +18,109 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             _service = service;
         }
         [HttpGet("get-employee/{id}")]
-        [Authorize(Policy =("Perm-Employee-View"))]
+        [Authorize(Policy = ("Per-Employees-View"))]
         public async Task<IActionResult> GetEmployeeById(Guid id)
         {
             try
             {
-                var employee = await _service.GetEmployeeById(id);
-                return Ok(employee);
+                var userRole = User.FindFirstValue(ClaimTypes.Role)?.Trim();
+
+                // 🔹 Admin luôn được phép
+                if (!string.IsNullOrEmpty(userRole) &&
+                    string.Equals(userRole, "Admin", StringComparison.OrdinalIgnoreCase))
+                {
+                    var employee = await _service.GetEmployeeById(id);
+                    return Ok(employee);
+                }
+
+                // 🔹 Employee: lấy EmpId từ claim
+                var empIdClaim = User.FindFirstValue("EmpId");
+                if (!Guid.TryParse(empIdClaim, out Guid empId))
+                {
+                    return Forbid(MessageProvider.GetContent("MSG107"));
+                }
+
+                if (empId != id)
+                {
+                    return Forbid(MessageProvider.GetContent("MSG107"));
+                }
+
+                var employeeData = await _service.GetEmployeeById(id);
+                return Ok(employeeData);
             }
             catch (Exception ex)
             {
                 return BadRequest(ex.Message);
             }
         }
+
+        [Authorize(Policy = ("Per-Employees-View"))]
+        [HttpGet("get-employee-by-dep/{id}")]
+        public async Task<IActionResult> GetEmployeesByDepId(int id)
+        {
+            try
+            {
+                var employees = await _service.GetEmployeeByDeptId(id);
+                return Ok(employees);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+
         [HttpGet("list-employee")]
-        [Authorize(Policy = ("Perm-Employee-View"))]
+        [Authorize(Policy = ("Per-Employees-View"))]
+
         public async Task<IActionResult> GetAllEmployees()
         {
             var employees = await _service.GetAllEmployees();
             return Ok(employees);
         }
+
+
+        [Authorize(Policy = ("Per-Employees-View"))]
+        [HttpGet("dept-heads")]
+        public async Task<IActionResult> GetAllDeptHeads()
+        {
+            try
+            {
+                var heads = await _service.GetAllDeptHeads();
+                return Ok(heads);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        // GET: api/Employees/dept-heads/{deptId}
+        [Authorize(Policy = ("Per-Employees-View"))]
+        [HttpGet("dept-heads/by-dept/{deptId}")]
+        public async Task<IActionResult> GetDeptHeadsByDeptId(int deptId)
+        {
+            try
+            {
+                var heads = await _service.GetDeptHeadsByDeptId(deptId);
+                return Ok(heads);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [Authorize(Policy = ("Per-Employees-View"))]
+        [HttpGet("inactive-employee")]
+        public async Task<IActionResult> GetInactiveEmployees()
+        {
+            var employees = await _service.GetInacitveEmployees();
+            return Ok(employees);
+        }
         [HttpPost("add-new-employee")]
-        [Authorize(Policy = ("Perm-Employee-Create"))]
+        [Authorize(Policy = ("Per-Employees-Create"))]
+
         public async Task<IActionResult> AddNewEmployee(EmployeeCreateDto emp)
         {
             if (!ModelState.IsValid)
@@ -60,7 +142,16 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     CitizenIdNumber = emp.CitizenIdNumber,
                     Dob = emp.Dob,
                     Gender = emp.Gender,
+                    Address = emp.Address,
+                    PhoneNumber = emp.PhoneNumber,
                     HireDate = emp.HireDate,
+                    NativePlace =emp.NativePlace,
+                    Ethnicity= emp.Ethnicity,
+                    EducationLevel= emp.EducationLevel,
+                    HealthStatus= emp.HealthStatus,
+                    Religion= emp.Religion,
+                    Major= emp.Major,
+                    TrainingType= emp.TrainingType,
                     Position = "Employee"
                 };
                 await _service.AddNewEmp(newEmp);
@@ -72,8 +163,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
             }
         }
+        [Authorize(Policy = ("Per-Employees-Update"))]
         [HttpPut("update-employee/{id}")]
-        [Authorize]
         public async Task<IActionResult> UpdateEmployee(Guid id, EmployeeUpdateDto emp)
         {
             if (!ModelState.IsValid)
@@ -93,8 +184,18 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                     FirstName = emp.FirstName,
                     LastName = emp.LastName,
                     Dob = emp.Dob,
+                    PhoneNumber = emp.PhoneNumber,
+                    Address = emp.Address,
                     Gender = emp.Gender,
-                    HireDate = emp.HireDate
+                    HireDate = emp.HireDate,
+                    NativePlace = emp.NativePlace,
+                    Ethnicity = emp.Ethnicity,
+                    EducationLevel = emp.EducationLevel,
+                    HealthStatus = emp.HealthStatus,
+                    Religion = emp.Religion,
+                    Major = emp.Major,
+                    TrainingType = emp.TrainingType
+
                 };
                 await _service.UpdateEmp(id, updateEmp);
                 return Ok(MessageProvider.GetContent("MSG32", id));
@@ -104,8 +205,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
+        [Authorize(Policy = ("Per-Employees-Delete"))]
         [HttpPost("disable-employee/{id}")]
-        [Authorize]
         public async Task<IActionResult> DisableEmployee(Guid id)
         {
             try
@@ -118,8 +219,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
+        [Authorize(Policy = ("Per-Employees-Update"))]
         [HttpPost("enable-employee/{id}")]
-        [Authorize]
         public async Task<IActionResult> EnableEmployee(Guid id)
         {
             try
@@ -132,8 +233,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
+        [Authorize(Policy = ("Per-Employees-Delete"))]
         [HttpDelete("force-delete-employee/{id}")]
-        [Authorize]
         public async Task<IActionResult> DeleteEmployee(Guid id)
         {
             try
@@ -147,12 +248,6 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
 
-        [HttpGet("Test-permission")]
-        [Authorize(Policy = "Perm-Employee-View")]
-        public IActionResult TestPermission()
-        {
-            return Ok("You have access to this resource.");
-        }
-
+        
     }
 }

@@ -1,0 +1,595 @@
+﻿@{
+    ViewData["Title"] = "Bảng chấm công";
+    var roles = User.Claims
+               .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
+               .Select(c => c.Value)
+               .Distinct();
+    if (roles.Contains("Admin"))
+    {
+        Layout = "_Layout_Admin";
+    }
+    else
+    {
+        Layout = "_Layout_Employee";
+    }
+}
+
+<style>
+    /* Tùy chỉnh riêng cho trang này để hỗ trợ Dark Mode */
+    .attendance-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        background-color: var(--card-bg); /* Biến từ Layout */
+        transition: background-color 0.3s;
+    }
+
+    /* Input số công */
+    .work-units-input {
+        width: 80px;
+        text-align: center;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 4px;
+        transition: all 0.2s;
+    }
+
+        .work-units-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.15);
+            outline: none;
+        }
+
+    /* Badges */
+    .time-badge {
+        background-color: #e0f2fe;
+        color: #0369a1;
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    /* Dark Mode Overrides */
+    .dark .attendance-card {
+        background-color: #1e293b;
+        color: #f8fafc;
+    }
+
+    .dark .table {
+        color: #f8fafc;
+        border-color: #334155;
+    }
+
+        .dark .table thead th {
+            background-color: #0f172a;
+            color: #94a3b8;
+            border-color: #334155;
+        }
+
+        .dark .table td {
+            border-color: #334155;
+        }
+
+    .dark .work-units-input {
+        background-color: #0f172a;
+        border-color: #334155;
+        color: #fff;
+    }
+
+    .dark .time-badge {
+        background-color: rgba(3, 105, 161, 0.2);
+        color: #7dd3fc;
+    }
+
+    .dark .form-select, .dark .form-control {
+        background-color: #0f172a;
+        border-color: #334155;
+        color: #fff;
+    }
+    /* 1. Khung cuộn cho bảng to */
+    .table-responsive-matrix {
+        max-height: 75vh; /* Chiều cao tối đa, quá thì cuộn dọc */
+        overflow: auto; /* Cho phép cuộn cả ngang và dọc */
+        position: relative;
+    }
+
+    /* 2. Ghim (Sticky) cột Mã NV và Họ tên sang bên trái */
+    th.sticky-col, td.sticky-col {
+        position: sticky;
+        left: 0;
+        z-index: 10;
+        background-color: var(--card-bg); /* Lấy màu nền từ biến cũ để che text trôi qua */
+        border-right: 2px solid #e2e8f0 !important;
+    }
+
+    /* Cột Họ tên dời sang phải một chút (sau cột Mã) */
+    th.col-name, td.col-name {
+        left: 90px; /* Độ rộng cột Mã NV */
+        z-index: 10;
+    }
+
+    /* 3. Ghim Header lên trên cùng */
+    thead th {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background-color: #f8f9fa; /* Màu nền header sáng */
+    }
+
+    /* Fix màu nền Header cho Dark Mode (Ghi đè CSS cũ) */
+    .dark thead th {
+        background-color: #0f172a !important;
+    }
+
+    /* Góc chết giao nhau giữa Header và Sticky Column */
+    thead th.sticky-col {
+        z-index: 30;
+    }
+
+    /* 4. Style lại ô input cho nhỏ gọn trong bảng ma trận */
+    .matrix-input {
+        width: 45px; /* Nhỏ hơn cái 80px cũ */
+        text-align: center;
+        border: 1px solid transparent; /* Bình thường ẩn viền cho đẹp */
+        background: transparent;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: inherit;
+        padding: 4px 0;
+    }
+
+        .matrix-input:focus {
+            border: 1px solid var(--primary-color);
+            background-color: var(--bs-body-bg);
+            outline: none;
+        }
+
+    /* Trạng thái lưu (Hiệu ứng UX) */
+    .status-saving {
+        border-bottom: 2px solid #ffc107 !important;
+    }
+    /* Vàng */
+    .status-success {
+        border-bottom: 2px solid #198754 !important;
+    }
+    /* Xanh */
+    .status-error {
+        border-bottom: 2px solid #dc3545 !important;
+        background-color: rgba(220, 53, 69, 0.1);
+    }
+    /* Đỏ */
+
+    /* Cột tổng hợp cuối bảng */
+    .summary-cell {
+        font-weight: bold;
+        text-align: center;
+        min-width: 60px;
+    }
+</style>
+
+<div class="container-fluid py-2">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold mb-1">📋 Bảng chấm công</h4>
+            <p class="text-muted small mb-0">Nhập ký hiệu (X, P, KP...) và nhấn Enter để lưu.</p>
+        </div>
+    </div>
+    <div class="mb-3">
+        <button class="btn btn-sm btn-outline-info border-0 fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#legendCollapse" aria-expanded="false">
+            <i class="bi bi-info-circle-fill me-2"></i>Xem quy định ký hiệu & tính công
+        </button>
+    </div>
+
+    <!-- 2. Nội dung bảng hướng dẫn (Mặc định ẩn) -->
+    <div class="collapse mb-4" id="legendCollapse">
+        <div class="card card-body bg-light border-0 small">
+            <div class="row">
+                <!-- Nhóm Hưởng Lương -->
+                <div class="col-md-4">
+                    <h6 class="fw-bold text-success"><i class="bi bi-check-circle me-1"></i> Nhóm Hưởng Lương (1 Công)</h6>
+                    <table class="table table-sm table-borderless mb-0">
+                        <tbody>
+                            <tr><td><span class="badge bg-success">X</span></td> <td>Làm việc trọn ngày, 8 giờ</td></tr>
+                            <tr><td><span class="badge bg-success">P</span></td> <td>Nghỉ phép</td></tr>
+                            <tr><td><span class="badge bg-success">L</span></td> <td>Nghỉ lễ, tết</td></tr>
+                            <tr><td><span class="badge bg-success">CT</span></td> <td>Đi công tác</td></tr>
+                            <tr><td><span class="badge bg-success">NB</span></td> <td>Nghỉ bù (Cho công việc làm thêm giờ, không thanh toán lương làm thêm)</td></tr>
+                            <tr><td><span class="badge bg-success">H</span></td> <td>Hội nghị, học tập</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Nhóm Không Lương -->
+                <div class="col-md-4">
+                    <h6 class="fw-bold text-danger"><i class="bi bi-x-circle me-1"></i> Nhóm Không Lương (0 Lương)</h6>
+                    <table class="table table-sm table-borderless mb-0">
+                        <tbody>
+                            <tr><td><span class="badge bg-danger">V</span></td> <td>Nghỉ không phép</td></tr>
+                            <tr><td><span class="badge bg-danger">KL</span></td> <td>Nghỉ việc riêng (không lương)</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Nhóm Bảo Hiểm -->
+                <div class="col-md-4">
+                    <h6 class="fw-bold text-primary"><i class="bi bi-shield-plus me-1"></i> Nhóm BHXH Chi Trả</h6>
+                    <table class="table table-sm table-borderless mb-0">
+                        <tbody>
+                            <tr><td><span class="badge bg-info text-dark">Ô</span></td> <td>Nghỉ ốm đau, điều dưỡng - 75%</td></tr>
+                            <tr><td><span class="badge bg-info text-dark">Cô</span></td> <td>Con ốm - 75%</td></tr>
+                            <tr><td><span class="badge bg-info text-dark">TS</span></td> <td>Nghỉ thai sản - 100%</td></tr>
+                            <tr><td><span class="badge bg-info text-dark">T</span></td> <td>Tai nạn (Tai nạn lao động, bệnh nghề nghiệp) - 100%</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <hr />
+            <p class="mb-0 fst-italic text-muted">
+                * Lưu ý: Nhập ký hiệu vào ô và nhấn <strong>Enter</strong> để lưu. Hệ thống sẽ tự động tính toán vào cột tổng tương ứng.
+            </p>
+        </div>
+    </div>
+    <div class="attendance-card p-4 mb-4">
+        <div class="row g-3 align-items-end">
+            
+
+            <div class="col-md-2">
+                <label class="form-label fw-bold small text-muted">Tháng</label>
+                <select id="monthSelect" class="form-select">
+                    @for (int i = 1; i <= 12; i++)
+                    {
+                        <option value="@i">Tháng @i</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-bold small text-muted">Năm</label>
+                <select id="yearSelect" class="form-select"></select>
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-primary w-100 fw-bold" onclick="loadMatrixData()">
+                    <i class="bi bi-search me-2"></i> Tải bảng công
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="attendance-card p-0 overflow-hidden">
+        <!-- Đổi class thành table-responsive-matrix để hỗ trợ sticky -->
+        <div class="table-responsive-matrix">
+            <table class="table table-hover align-middle mb-0 text-nowrap" id="matrixTable">
+                <thead class="bg-light">
+                    <!-- Header sẽ được JS render động tùy theo số ngày trong tháng -->
+                    <tr id="headerRow"></tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr>
+                        <td colspan="35" class="text-center py-5 text-muted">
+                            <i class="bi bi-calendar4-week fs-1 mb-3 d-block opacity-50"></i>
+                            Vui lòng nhấn "Tải bảng công"
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="reasonModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square me-2"></i>Cập nhật công</h5>
+                <button type="button" class="btn-close btn-close-white" onclick="closeReasonModal()"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-muted small mb-3">Bạn đang thay đổi số công. Vui lòng nhập lý do để hệ thống ghi nhận.</p>
+                <textarea id="reasonInput" class="form-control" rows="4" placeholder="Ví dụ: Quên chấm công, đi công tác..."></textarea>
+            </div>
+            <div class="modal-footer bg-light border-0">
+                <button type="button" class="btn btn-secondary" onclick="closeReasonModal()">Hủy bỏ</button>
+                <button type="button" id="saveReasonButton" class="btn btn-primary px-4">Xác nhận Lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const VALID_SYMBOLS = ['X', 'P','H','NB', 'KL','V', 'L', 'CT', 'Ô','Cô', 'TS', 'T', 'X/2', 'P/2']; // Các ký hiệu được phép
+        const MAX_WORK_UNIT = 4.0;
+
+        async function secureFetch(url, options = {}) {
+            const res = await fetch(url, options);
+
+            if (res.status === 403) {
+                window.location.href = "/Account/AccessDenied";
+                return null;
+            }
+            if (res.status === 401) {
+                window.location.href = "/Account/Login";
+                return null;
+            }
+
+            return res.ok ? res : null;
+        }
+        // 1. INIT
+        document.addEventListener('DOMContentLoaded', function() {
+            const now = new Date();
+            document.getElementById('monthSelect').value = now.getMonth() + 1;
+
+            const yearSelect = document.getElementById('yearSelect');
+            const currentYear = now.getFullYear();
+            for (let y = currentYear - 1; y <= currentYear + 1; y++) {
+                const opt = document.createElement('option');
+                opt.value = y; opt.text = y;
+                if(y === currentYear) opt.selected = true;
+                yearSelect.appendChild(opt);
+            }
+
+            // Tự động load luôn khi vào trang
+            loadMatrixData();
+        });
+
+        // 2. LOAD DATA
+        async function loadMatrixData() {
+            const month = document.getElementById('monthSelect').value;
+            const year = document.getElementById('yearSelect').value;
+            const tbody = document.getElementById('tableBody');
+            const theadRow = document.getElementById('headerRow');
+            const btn = document.querySelector('button[onclick="loadMatrixData()"]');
+
+            // UI Loading
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Đang tải...';
+            tbody.style.opacity = '0.5';
+
+            try {
+                // Gọi về MVC Controller -> Gọi API monthly-summary
+                const url = `@Url.Action("GetMonthlySummary", "Attendance")?month=${month}&year=${year}`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error("Network response was not ok");
+
+                const data = await res.json();
+
+                // Render Header & Body
+                const daysInMonth = new Date(year, month, 0).getDate();
+                renderHeader(theadRow, daysInMonth);
+                renderBody(tbody, data, daysInMonth, year, month);
+
+            } catch (error) {
+                console.error(error);
+                tbody.innerHTML = `<tr><td colspan="100" class="text-center text-danger py-4">Lỗi tải dữ liệu: ${error.message}</td></tr>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-table me-2"></i> Tải bảng công';
+                tbody.style.opacity = '1';
+            }
+        }
+
+        // 3. RENDER HEADER (Mã, Tên, 1->31, Tổng)
+        function renderHeader(tr, daysInMonth) {
+            let html = `
+                <th class="sticky-col text-center" style="width: 90px;">Mã NV</th>
+                <th class="sticky-col col-name" style="min-width: 180px;">Họ tên</th>
+            `;
+
+            // Render cột ngày
+            for (let d = 1; d <= daysInMonth; d++) {
+                html += `<th class="text-center" style="min-width: 45px;">${d}</th>`;
+            }
+
+            // Render cột tổng
+            html += `
+                <th class="text-center bg-light text-primary border-start">Lương</th>
+                <th class="text-center bg-light text-danger">K.Lương</th>
+                <th class="text-center bg-light text-info">BHXH</th>
+            `;
+            tr.innerHTML = html;
+        }
+
+        // 4. RENDER BODY
+        function renderBody(tbody, data, daysInMonth, year, month) {
+            tbody.innerHTML = '';
+
+            if (!data || data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="100" class="text-center py-4">Không có dữ liệu nhân viên.</td></tr>';
+                return;
+            }
+
+            data.forEach(emp => {
+                const tr = document.createElement('tr');
+
+                // Cột Sticky
+                let html = `
+                    <td class="sticky-col fw-bold text-muted text-center">${emp.empNo}</td>
+                    <td class="sticky-col col-name fw-bold">${emp.empName}</td>
+                `;
+
+                // Cột Ngày (Inputs)
+                for (let d = 1; d <= daysInMonth; d++) {
+                    // Tìm dữ liệu ngày d trong Dictionary
+                    const cell = emp.dailyData[d.toString()] || { symbol: '' };
+                    const dateStr = `${year}-${month.toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}`;
+
+                    // Logic màu sắc chữ
+                    let colorStyle = '';
+                    if(cell.symbol === 'KP') colorStyle = 'color: red;';
+                    else if(cell.symbol === 'X') colorStyle = 'color: green;';
+
+                    html += `
+                        <td class="p-0 text-center position-relative">
+                            <input type="text"
+                                   class="matrix-input"
+                                   value="${cell.symbol || ''}"
+                                   style="${colorStyle}"
+                                   data-emp-id="${emp.empId}"
+                                   data-date="${dateStr}"
+                                   data-old-val="${cell.symbol || ''}"
+                                   onkeydown="handleEnter(event, this)"
+                                   onchange="saveCell(this)"
+                                   autocomplete="off">
+                        </td>
+                    `;
+                }
+
+                // Cột Tổng (Static view)
+                html += `
+                    <td class="summary-cell text-primary border-start">${emp.totalSalaryPaid}</td>
+                    <td class="summary-cell text-danger">${emp.totalUnpaid}</td>
+                    <td class="summary-cell text-info">${emp.totalInsurance}</td>
+                `;
+
+                tr.innerHTML = html;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 5. LOGIC SAVE TRÊN ENTER / CHANGE
+        function handleEnter(e, input) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                input.blur(); // Blur để trigger sự kiện onchange
+
+                // (Optional) Logic nhảy xuống ô dưới
+                moveFocusDown(input);
+            }
+        }
+
+        async function saveCell(input) {
+            let rawVal = input.value.trim().toUpperCase();
+            input.value = rawVal;
+            const oldVal = input.dataset.oldVal;
+
+            // Nếu không đổi thì thôi
+            if (rawVal === oldVal) return;
+
+            // --- BẮT ĐẦU VALIDATE ---
+            let workUnit = 0;
+            let symbol = rawVal;
+            let isValid = false;
+            let errorMessage = "";
+
+            // Case 1: Xóa trắng -> Hợp lệ (0 công)
+            if (rawVal === "") {
+                isValid = true;
+                workUnit = 0;
+            }
+            // Case 2: Ký hiệu nằm trong danh sách cho phép
+            else if (VALID_SYMBOLS.includes(rawVal)) {
+                isValid = true;
+                // Logic tính công cho ký hiệu
+                if (rawVal.includes("/2")) workUnit = 0.5;
+                else if (['KL', 'V'].includes(rawVal)) workUnit = 0; // Ký hiệu không lương
+                else if (['Ô', 'Cô'].includes(rawVal)) workUnit = 0.75; // Ký hiệu không lương
+                else workUnit = 1.0; // Ký hiệu hưởng lương
+            }
+            // Case 3: Nhập số (0.5, 1.5, 3...)
+            else {
+                // Thử parse sang số (chấp nhận cả dấu phẩy)
+                let numVal = parseFloat(rawVal.replace(',', '.'));
+
+                if (isNaN(numVal)) {
+                    // Nhập linh tinh (vd: "ABC", "X1", "??")
+                    isValid = false;
+                    errorMessage = "Ký hiệu không hợp lệ!";
+                } else {
+                    // Là số, nhưng phải check range
+                    if (numVal < 0) {
+                        isValid = false;
+                        errorMessage = "Công không được âm!";
+                    } else if (numVal > MAX_WORK_UNIT) {
+                        isValid = false;
+                        errorMessage = `Công quá lớn (> ${MAX_WORK_UNIT})!`;
+                    } else {
+                        isValid = true;
+                        workUnit = numVal; // Lưu đúng số user nhập (vd: 0.7)
+                        symbol = rawVal;   // Symbol hiển thị là số luôn
+                    }
+                }
+            }
+
+            // --- XỬ LÝ KHI KHÔNG HỢP LỆ ---
+            if (!isValid) {
+                // UI: Báo lỗi rung lắc hoặc đỏ
+                input.classList.add('status-error'); // Viền đỏ
+                alert(errorMessage); // Hoặc dùng Toast/Notification đẹp hơn
+
+                // Revert: Trả về giá trị cũ
+                input.value = oldVal;
+
+                // Xóa class lỗi sau 2s cho đỡ rối mắt
+                setTimeout(() => input.classList.remove('status-error'), 2000);
+                return; // DỪNG LẠI, KHÔNG GỌI API
+            }
+
+            // --- NẾU HỢP LỆ THÌ GỌI API NHƯ CŨ ---
+            input.classList.remove('status-error');
+            input.classList.add('status-saving');
+
+            const payload = {
+                targetEmpId: input.dataset.empId,
+                date: input.dataset.date,
+                symbol: symbol,
+                workUnit: workUnit,
+                reason: "Cập nhật Matrix"
+            };
+
+            try {
+                const res = await fetch('@Url.Action("SaveAttendance", "Attendance")', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await res.json();
+
+                if (result.success) {
+                    input.classList.remove('status-saving');
+                    input.classList.add('status-success');
+                    input.dataset.oldVal = rawVal;
+
+                    // Hàm đổi màu (như cũ)
+                    updateColorVisual(input, rawVal);
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (err) {
+                console.error(err);
+                input.classList.remove('status-saving');
+                input.classList.add('status-error');
+                alert("Lỗi Server: " + err.message);
+                input.value = oldVal; // Revert nếu lỗi server
+            }
+        }
+
+        // Hàm phụ trợ đổi màu chữ
+        function updateColorVisual(input, symbol) {
+            input.style.color = 'inherit'; // Reset
+            const redSymbols = ['KL', 'V'];
+            const greenSymbols = ['X', 'P', 'L', 'CT','NB','H'];
+            const blueSymbols = ['Ô','Cô', 'T','TS'];
+
+            if (redSymbols.includes(symbol)) input.style.color = '#dc3545'; // Đỏ
+            else if (greenSymbols.includes(symbol)) input.style.color = '#198754'; // Xanh
+            else if (blueSymbols.includes(symbol)) input.style.color = '#0dcaf0'; // Xanh dương
+        }
+
+        // Helper: Nhảy xuống ô dưới khi bấm Enter (Giống Excel)
+        function moveFocusDown(currentInput) {
+            const td = currentInput.parentElement; // td
+            const tr = td.parentElement; // tr
+            const cellIndex = td.cellIndex; // index cột
+
+            const nextTr = tr.nextElementSibling;
+            if(nextTr) {
+                const nextTd = nextTr.children[cellIndex];
+                if(nextTd) {
+                    const nextInput = nextTd.querySelector('input');
+                    if(nextInput) nextInput.focus();
+                }
+            }
+        }
+    </script>
+}

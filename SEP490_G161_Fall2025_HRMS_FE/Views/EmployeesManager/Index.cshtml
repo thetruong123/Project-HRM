@@ -3,112 +3,282 @@
 @{
     ViewData["Title"] = "Quản lý nhân viên";
     Layout = "_Layout_Admin";
+    var token = Context.Session.GetString("JwtToken") ?? "";
 }
 
-<div class="container mt-4">
-    <div class="d-flex gap-2">
-        <a href="@Url.Action("AddEmployees", "EmployeesManager")" class="btn btn-success">
-            <i class="bi bi-plus-lg"></i> Thêm nhân viên
-        </a>
-        <button class="btn btn-info text-white" id="btnAddByAI">
-            <i class="bi bi-robot"></i> Thêm bằng AI
-        </button>
+<style>
+    :root {
+        --primary-color: #4e73df;
+        --secondary-color: #858796;
+    }
+
+    .page-header {
+        background: #fff;
+        padding: 1.5rem;
+        border-radius: 15px;
+        box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1);
+        margin-bottom: 2rem;
+    }
+
+    .table-card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1);
+        overflow: hidden;
+    }
+
+    .table thead th {
+        background-color: #f8f9fc;
+        color: #4e73df;
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        border-bottom: 2px solid #e3e6f0;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+
+    .avatar-wrapper {
+        position: relative;
+        width: 45px;
+        height: 45px;
+        margin: 0 auto;
+    }
+
+    .emp-photo {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+
+        .emp-photo:hover {
+            transform: scale(1.2);
+            z-index: 10;
+        }
+
+    .action-dropdown .dropdown-toggle::after {
+        display: none; /* Ẩn mũi tên mặc định */
+    }
+
+    .action-btn-circle {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f8f9fa;
+        color: #6c757d;
+        transition: all 0.2s;
+        border: 1px solid #e3e6f0;
+    }
+
+        .action-btn-circle:hover {
+            background-color: #eaecf4;
+            color: var(--primary-color);
+        }
+
+    .badge-dept {
+        background-color: #e7f1ff;
+        color: #0d6efd;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-radius: 30px;
+    }
+</style>
+
+<div class="container-fluid px-4 mt-4">
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800 fw-bold border-start border-5 border-primary ps-3">Quản lý nhân viên</h1>
+            <p class="text-muted small ms-4 mb-0">Quản lý hồ sơ, khuôn mặt và thông tin nhân sự</p>
+        </div>
+
+        <div class="d-flex gap-2 mt-3 mt-md-0">
+            <a href="@Url.Action("AddEmployees", "EmployeesManager")" class="btn btn-primary shadow-sm">
+                <i class="bi bi-person-plus-fill me-2"></i>Thêm mới
+            </a>
+            <a href="@Url.Action("InactiveEmployee", "EmployeesManager")" class="btn btn-primary shadow-sm">
+                <i class="bi bi-person-plus-fill me-2">Nhân viên đã nghỉ</i>
+            </a>
+            <button class="btn btn-indigo text-white shadow-sm" style="background-color: #6610f2;" id="btnAddByAI">
+                <i class="bi bi-robot me-2"></i>Thêm bằng AI
+            </button>
+            <a href="@Url.Action("Index", "ProfileRaw")" class="btn btn-warning text-dark shadow-sm">
+                <i class="bi bi-hourglass-split me-2"></i>Duyệt hồ sơ
+            </a>
+        </div>
     </div>
 
-    <!-- Search bar -->
-    <div class="mb-3">
-        <input type="text" id="searchInput" class="form-control" placeholder="Tìm kiếm theo tên và mã ..." />
-    </div>
+    @if (TempData["Message"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show border-0 border-start border-success border-4 shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["Message"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
 
-    <div class="card shadow-sm rounded-4">
+    <div class="card table-card mb-4">
+        <div class="card-header bg-white py-3 border-bottom">
+            <div class="row align-items-center">
+                <div class="col-md-5">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="searchInput" class="form-control bg-light border-start-0 small" placeholder="Tìm theo tên, mã nhân viên..." aria-label="Search">
+                    </div>
+                </div>
+                <div class="col-md-3 me-2">
+                    <select id="deptFilter" class="form-select form-select-sm">
+                        <option value="">— Tất cả phòng ban —</option>
+                        @foreach (var dept in ViewBag.ParentDepartments ?? new List<DepartmentViewModel>())
+                        {
+                            <option value="@dept.Name">@dept.Name</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-7 text-end text-muted small">
+                    <span class="me-2"><i class="bi bi-people-fill me-1"></i> Tổng số: <strong>@(Model?.Count() ?? 0)</strong> nhân viên</span>
+                </div>
+            </div>
+        </div>
+
         <div class="card-body p-0">
-            <table class="table table-hover table-bordered align-middle text-center mb-0" id="employeeTable">
-                <thead class="table-dark">
-                    <tr>
-                        <th>#</th>
-                        <th>Ảnh</th>
-                        <th>Tên</th>
-                       <th>Mã nhân viên</th>
-                        <th>Ngày sinh</th>
-                        <th>Giới tính</th>
-                        <th>Phòng ban</th>
-                        <th>Ngày vào</th>
-                        <th>Hành động</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (Model != null && Model.Any())
-                    {
-                        int index = 1;
-                        foreach (var emp in Model)
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="employeeTable">
+                    <thead>
+                        <tr>
+                            <th class="text-center" width="5%">#</th>
+                            <th class="text-center" width="8%">Ảnh</th>
+                            <th width="20%">Họ và tên</th>
+                            <th width="10%">Mã NV</th>
+                            <th>Phòng ban</th>
+                            <th>Thông tin</th>
+                            <th>Ngày vào</th>
+                            <th class="text-center" width="5%">Sửa</th>
+                            <th class="text-center" width="5%">Khác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            int index = 1;
+                            foreach (var emp in Model)
+                            {
+                                <tr>
+                                    <td class="text-center text-muted">@index</td>
+                                    <td class="text-center">
+                                        <div class="avatar-wrapper">
+                                            @if (!string.IsNullOrEmpty(emp.PhotoUrl))
+                                            {
+                                                <img src="@emp.PhotoUrl" class="emp-photo"
+                                                     data-photo="@emp.PhotoUrl" data-name="@emp.FullName"
+                                                     alt="@emp.FullName" title="Xem ảnh lớn" />
+                                            }
+                                            else
+                                            {
+                                                <div class="emp-photo d-flex align-items-center justify-content-center bg-light text-secondary fw-bold" style="font-size: 14px;">
+                                                    @(string.IsNullOrEmpty(emp.FullName) ? "??" : emp.FullName.Substring(0, 1))
+                                                </div>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold text-dark">@emp.FullName</div>
+                                        <div class="small text-muted"><i class="bi bi-gender-@(emp.Gender == "Male" ? "male" : (emp.Gender == "Female" ? "female" : "ambiguous"))"></i> @emp.Gender</div>
+                                    </td>
+                                    <td><span class="font-monospace text-primary">@emp.EmpNo</span></td>
+                                    <td>
+                                        <span class="badge-dept">@emp.DepartmentName</span>
+                                    </td>
+                                    <td class="small text-muted">
+                                        <div><i class="bi bi-telephone me-1"></i> @emp.PhoneNumber</div>
+                                        <div class="text-truncate" style="max-width: 150px;" title="@emp.Address"><i class="bi bi-geo-alt me-1"></i> @emp.Address</div>
+                                    </td>
+                                    <td class="small">@emp.HireDate.ToString("dd/MM/yyyy")</td>
+
+                                    <td class="text-center">
+                                        <a href="@Url.Action("EditEmployees", "EmployeesManager", new { id = emp.EmpId })" class="btn btn-sm btn-warning">
+
+                                            <i class="bi bi-pencil-square">Sửa</i>
+
+                                        </a>
+                                    </td>
+
+                                    <td class="text-center action-dropdown">
+                                        <div class="dropdown">
+                                            <button class="btn action-btn-circle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                                <i class="bi bi-three-dots-vertical"></i>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                                <li><h6 class="dropdown-header text-uppercase small">Hành động</h6></li>
+                                                <li>
+                                                    <a class="dropdown-item" href="@Url.Action("Detail", "EmployeesManager", new { empId = emp.EmpId })">
+                                                        <i class="bi bi-person-lines-fill me-2 text-info"></i> Xem chi tiết
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <button class="dropdown-item btn-face"
+                                                            data-emp-id="@emp.EmpId" data-emp-name="@emp.FullName" data-emp-no="@emp.EmpNo">
+                                                        <i class="bi bi-person-bounding-box me-2 text-primary"></i> Đăng ký khuôn mặt
+                                                    </button>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item" href="@Url.Action("Index", "EmployeeCertification", new { empId = emp.EmpId })">
+                                                        <i class="bi bi-award me-2 text-warning"></i> Chứng chỉ & Bằng cấp
+                                                    </a>
+                                                </li>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li>
+                                                    <form asp-action="Delete" asp-route-id="@emp.EmpId" method="post" class="d-inline">
+                                                        <button type="button" class="dropdown-item text-danger btn-delete"
+                                                                data-emp-id="@emp.EmpId" data-emp-name="@emp.FullName">
+                                                            <i class="bi bi-trash3 me-2"></i> Vô hiệu hóa
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                                index++;
+                            }
+                        }
+                        else
                         {
                             <tr>
-                                <td>@index</td>
-                                <td>
-                                    @if (!string.IsNullOrEmpty(emp.PhotoUrl))
-                                    {
-                                        <img src="@emp.PhotoUrl"
-                                             alt="Photo"
-                                             class="rounded-circle border emp-photo"
-                                             style="width:50px; height:50px; object-fit:cover; cursor:pointer;"
-                                             data-photo="@emp.PhotoUrl"
-                                             data-name="@emp.FullName" />
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted fst-italic">No Image</span>
-                                    }
-                                </td>
-                                <td class="text-start">@emp.FullName</td>
-                                <td>@emp.EmpNo</td>
-                                <td>@emp.Dob.ToString("dd/MM/yyyy")</td>
-                                <td>@emp.Gender</td>
-                                <td>@emp.DepartmentName</td>
-                                <td>@emp.HireDate.ToString("dd/MM/yyyy")</td>
-                                <td>
-                                    <div class="d-flex justify-content-center gap-1">
-                                        <a href="@Url.Action("EditEmployees", "EmployeesManager", new { id = emp.EmpId })" class="btn btn-sm btn-warning">
-                                            <i class="bi bi-pencil-square">Edit</i>
-                                        </a>
-                                        <form asp-action="Delete" asp-route-id="@emp.EmpId" method="post" class="d-inline">
-                                            <button class="btn btn-sm btn-danger" type="submit"
-                                                    onclick="return confirm('Xóa nhân viên này?')">
-                                                <i class="bi bi-trash3">Delete</i>
-                                            </button>
-                                        </form>
-                                        <a href="@Url.Action("Details", "EmployeesManager", new { empId = emp.EmpId })" class="btn btn-sm btn-warning">
-                                            <i class="bi bi-pencil-square">Detail</i>
-                                        </a>
+                                <td colspan="9" class="text-center py-5">
+                                    <div class="text-muted">
+                                        <i class="bi bi-folder-x display-4"></i>
+                                        <p class="mt-2">Không tìm thấy dữ liệu nhân viên.</p>
                                     </div>
                                 </td>
                             </tr>
-                            index++;
                         }
-                    }
-                    else
-                    {
-                        <tr>
-                            <td colspan="8" class="text-center text-muted fst-italic">Không có nhân viên</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- Modal Upload Resume -->
 <div class="modal fade" id="uploadResumeModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-        <div class="modal-content rounded-4">
-            <div class="modal-header bg-info text-white">
-                <h5 class="modal-title">Thêm nhân viên bằng AI</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-gradient-info text-white" style="background: linear-gradient(45deg, #17a2b8, #138496);">
+                <h5 class="modal-title"><i class="bi bi-stars me-2"></i>Thêm nhân viên bằng AI</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body p-4">
                 <form id="formAIUpload">
                     <div class="mb-3">
-                        <label class="form-label">Chọn phòng ban</label>
+                        <label class="form-label fw-bold text-secondary">Chọn phòng ban</label>
                         <select id="aiDeptSelect" class="form-select" required>
                             <option value="">— Chọn phòng ban —</option>
                             @foreach (var dept in ViewBag.ParentDepartments ?? new List<DepartmentViewModel>())
@@ -118,127 +288,618 @@
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Tải lên file sơ yếu lý lịch</label>
-                        <input type="file" id="aiResumeFile" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required />
+                        <label class="form-label fw-bold text-secondary">Tải lên CV / Resume</label>
+                        <div class="input-group">
+                            <input type="file" id="aiResumeFile" class="form-control" accept=".pdf,.png,.jpg,.jpeg" required />
+                            <label class="input-group-text" for="aiResumeFile"><i class="bi bi-cloud-upload"></i></label>
+                        </div>
+                        <div class="form-text small">Hỗ trợ định dạng: .pdf, .jpg, .png</div>
                     </div>
                 </form>
-                <div id="aiResponse" class="text-success fst-italic"></div>
+                <div id="aiResponse" class="text-center mt-3 fw-bold"></div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                <button type="button" class="btn btn-info" id="btnSubmitAI">Gửi</button>
+            <div class="modal-footer border-0 bg-light rounded-bottom-4">
+                <button class="btn btn-light text-secondary fw-bold" data-bs-dismiss="modal">Đóng</button>
+                <button class="btn btn-info text-white fw-bold px-4" id="btnSubmitAI">
+                    <i class="bi bi-send-fill me-2"></i>Phân tích & Thêm
+                </button>
             </div>
         </div>
     </div>
 </div>
 
-<!-- ✅ Modal Xem ảnh -->
 <div class="modal fade" id="photoModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 bg-transparent">
-            <div class="modal-body text-center position-relative">
-                <img id="photoModalImg" src="" class="img-fluid rounded-4 shadow-lg" style="max-height: 80vh; object-fit: contain;" />
-                <button type="button" class="btn-close position-absolute top-0 end-0 m-3 bg-white rounded-circle" data-bs-dismiss="modal"></button>
-                <div id="photoModalName" class="mt-2 text-white fw-bold text-shadow"></div>
+        <div class="modal-content bg-transparent border-0">
+            <div class="modal-body text-center position-relative p-0">
+                <img id="photoModalImg" class="img-fluid rounded-3 shadow-lg" style="max-height:85vh; border: 4px solid white;" />
+                <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3 p-2 bg-dark rounded-circle opacity-75" data-bs-dismiss="modal"></button>
+                <div class="mt-3"><span id="photoModalName" class="badge bg-dark fs-6 shadow"></span></div>
             </div>
         </div>
     </div>
 </div>
 
+<div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-body text-center p-5">
+                <div class="text-danger mb-3">
+                    <i class="bi bi-exclamation-circle" style="font-size: 3rem;"></i>
+                </div>
+                <h4 class="fw-bold mb-2">Xác nhận vô hiệu hóa?</h4>
+                <p class="text-muted">Bạn có chắc chắn muốn vô hiệu hóa nhân viên <strong id="deleteEmpName" class="text-dark"></strong> không?</p>
+                <div class="d-flex justify-content-center gap-2 mt-4">
+                    <button class="btn btn-light px-4" data-bs-dismiss="modal">Hủy bỏ</button>
+                    <button class="btn btn-danger px-4" id="btnConfirmDelete">Đồng ý</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="faceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-person-bounding-box me-2"></i>Đăng ký khuôn mặt</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="text-center mb-4">
+                    <div class="avatar-circle mx-auto mb-2 bg-light d-flex align-items-center justify-content-center rounded-circle" style="width: 60px; height: 60px;">
+                        <i class="bi bi-person text-secondary fs-2"></i>
+                    </div>
+                    <h5 id="faceEmpName" class="fw-bold text-dark"></h5>
+                    <p class="text-muted small">Tải lên ảnh chân dung rõ nét để hệ thống nhận diện.</p>
+                </div>
+
+                <div class="mb-3">
+                    <input type="file" id="faceImageInput" accept=".png,.jpg,.jpeg" class="form-control" />
+                </div>
+                <div id="faceResponse" class="alert alert-light border border-info text-info small d-none" role="alert"></div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button class="btn btn-link text-decoration-none text-muted" data-bs-dismiss="modal">Hủy</button>
+                <button class="btn btn-primary px-4" id="btnSubmitFace">Cập nhật dữ liệu</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- MODAL REVIEW EMPLOYEE RAW -->
+<div class="modal fade" id="reviewEmpRawModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-gradient-primary text-white" style="background: linear-gradient(45deg, #4e73df, #224abe);">
+                <h5 class="modal-title"><i class="bi bi-person-check me-2"></i>Xác nhận thông tin nhân viên</h5>
+                <button type="button" class="btn-close btn-close-white" id="btnCloseReviewModal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="formReviewEmpRaw">
+                    <input type="hidden" id="reviewEmpId" />
+
+                    <!-- Nhóm 1: Thông tin cơ bản -->
+                    <h6 class="text-primary fw-bold mb-3 border-bottom pb-2"><i class="bi bi-person-lines-fill me-2"></i>Thông tin cơ bản</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Họ đệm <span class="text-danger">*</span></label>
+                            <input type="text" id="reviewLastName" class="form-control" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Tên <span class="text-danger">*</span></label>
+                            <input type="text" id="reviewFirstName" class="form-control" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Giới tính</label>
+                            <select id="reviewGender" class="form-select">
+                                <option value="Male">Nam</option>
+                                <option value="Female">Nữ</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Ngày sinh <span class="text-danger">*</span></label>
+                            <input type="date" id="reviewDob" class="form-control" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Phòng ban dự kiến <span class="text-danger">*</span></label>
+                            <select id="reviewDeptId" class="form-select" required>
+                                <option value="">— Chọn phòng ban —</option>
+                                @foreach (var dept in ViewBag.ParentDepartments ?? new List<DepartmentViewModel>())
+                                {
+                                    <option value="@dept.DeptID">@dept.Name</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Nhóm 2: Liên hệ & Quê quán -->
+                    <h6 class="text-primary fw-bold mb-3 border-bottom pb-2 mt-4"><i class="bi bi-geo-alt-fill me-2"></i>Liên hệ & Quê quán</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Số điện thoại</label>
+                            <input type="text" id="reviewPhoneNumber" class="form-control" maxlength="15" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Email</label>
+                            <input type="email" id="reviewEmail" class="form-control" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold small">Nơi ở hiện tại (Address)</label>
+                            <input type="text" id="reviewAddress" class="form-control" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold small">Hộ khẩu thường trú</label>
+                            <input type="text" id="reviewPermanentAddress" class="form-control" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold small">Nguyên quán</label>
+                            <input type="text" id="reviewNativePlace" class="form-control" />
+                        </div>
+                    </div>
+
+                    <!-- Nhóm 3: Giấy tờ tùy thân -->
+                    <h6 class="text-primary fw-bold mb-3 border-bottom pb-2 mt-4"><i class="bi bi-card-heading me-2"></i>CCCD / CMND</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Số CCCD</label>
+                            <input type="text" id="reviewCitizenId" class="form-control" maxlength="12" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Ngày cấp</label>
+                            <input type="date" id="reviewCitizenIdIssueDate" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Nơi cấp</label>
+                            <input type="text" id="reviewCitizenIdIssuePlace" class="form-control" />
+                        </div>
+                    </div>
+
+                    <!-- Nhóm 4: Trình độ & Khác -->
+                    <h6 class="text-primary fw-bold mb-3 border-bottom pb-2 mt-4"><i class="bi bi-mortarboard-fill me-2"></i>Trình độ & Khác</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Dân tộc</label>
+                            <input type="text" id="reviewEthnicity" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Tôn giáo</label>
+                            <input type="text" id="reviewReligion" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Sức khỏe</label>
+                            <input type="text" id="reviewHealthStatus" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Trình độ văn hóa</label>
+                            <input type="text" id="reviewEducationLevel" class="form-control" placeholder="12/12" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Chuyên môn (Major)</label>
+                            <input type="text" id="reviewMajor" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Loại hình đào tạo</label>
+                            <input type="text" id="reviewTrainingType" class="form-control" />
+                        </div>
+                    </div>
+                </form>
+
+                <div id="reviewResponse" class="alert d-none mt-3"></div>
+            </div>
+
+            <div class="modal-footer bg-light border-0 rounded-bottom-4">
+                <button class="btn btn-outline-secondary" id="btnRejectEmpRaw">
+                    <i class="bi bi-x-circle me-2"></i>Từ chối
+                </button>
+                <button class="btn btn-success px-4" id="btnApproveEmpRaw">
+                    <i class="bi bi-check-circle me-2"></i>Phê duyệt
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 @section Scripts {
     <script>
-        // 🔍 Lọc theo tên
-                // 🔍 Lọc theo tên và mã nhân viên
-        document.getElementById("searchInput").addEventListener("keyup", function () {
-            var input = this.value.toLowerCase();
-            var rows = document.querySelectorAll("#employeeTable tbody tr");
+        // Lấy token từ Razor (Server-side)
+        // Đảm bảo biến 'token' đã được khai báo ở đầu file .cshtml (VD: var token = Context.Session.GetString("JwtToken");)
+        const jwtToken = '@token';
 
-            rows.forEach(row => {
-                // Lấy cell Tên và Mã nhân viên
-                var nameCell = row.cells[2];
-                var empNoCell = row.cells[3];
+        // Hàm kiểm tra lỗi xác thực chung
+        async function handleApiResponse(res) {
+            if (res.status === 403) {
+                alert("⛔ Bạn không có quyền thực hiện thao tác này (Access Denied).");
+                window.location.href = '/Auth/AccessDenied';
+                return false;
+            }
+            if (res.status === 401) {
+                alert("⚠️ Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+                window.location.href = '/Auth/Login';
+                return false;
+            }
+            return true;
+        }
 
-                // Hiển thị nếu match tên hoặc mã nhân viên
-                if (
-                    nameCell.innerText.toLowerCase().includes(input) ||
-                    empNoCell.innerText.toLowerCase().includes(input)
-                ) {
-                    row.style.display = "";
-                } else {
-                    row.style.display = "none";
+        // --- 1. FILTER TABLE ---
+        function filterTable() {
+            const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
+            const selectedDept = document.getElementById("deptFilter").value.trim().toLowerCase();
+
+            document.querySelectorAll("#employeeTable tbody tr").forEach(row => {
+                if(row.cells.length > 1) {
+                    const name = row.cells[2]?.innerText.toLowerCase();
+                    const empNo = row.cells[3]?.innerText.toLowerCase();
+                    const phone = row.cells[5]?.innerText.toLowerCase();
+                    const deptName = row.cells[4]?.innerText.toLowerCase().trim();
+
+                    const matchesSearch = name.includes(keyword) || empNo.includes(keyword) || phone.includes(keyword);
+                    const matchesDept = !selectedDept || deptName === selectedDept;
+
+                    row.style.display = matchesSearch && matchesDept ? "" : "none";
                 }
             });
-        });
+        }
+
+        document.getElementById("searchInput").addEventListener("keyup", filterTable);
+        document.getElementById("deptFilter").addEventListener("change", filterTable);
 
 
-        // 🤖 Modal thêm bằng AI
-        const btnAddByAI = document.getElementById("btnAddByAI");
+        // --- 2. XỬ LÝ AI UPLOAD (CẬP NHẬT MỚI) ---
         const uploadModal = new bootstrap.Modal(document.getElementById("uploadResumeModal"));
-        const btnSubmitAI = document.getElementById("btnSubmitAI");
-        const aiResponse = document.getElementById("aiResponse");
+        const reviewModal = new bootstrap.Modal(document.getElementById("reviewEmpRawModal"));
 
-        btnAddByAI.addEventListener("click", () => {
+        let currentEmpRawId = null;
+
+        document.getElementById("btnAddByAI").addEventListener("click", () => {
+            document.getElementById("aiResponse").innerText = "";
+            document.getElementById("formAIUpload").reset();
             uploadModal.show();
         });
 
-               btnSubmitAI.addEventListener("click", async () => {
+        document.getElementById("btnSubmitAI").addEventListener("click", async () => {
             const fileInput = document.getElementById("aiResumeFile");
             const deptSelect = document.getElementById("aiDeptSelect");
+            const btn = document.getElementById("btnSubmitAI");
+            const responseDiv = document.getElementById("aiResponse");
 
             if (!fileInput.files.length || !deptSelect.value) {
-                alert("Vui lòng chọn file và phòng ban.");
+                alert("Vui lòng chọn đầy đủ File và Phòng ban.");
                 return;
             }
 
-            // 🔒 Disable nút để tránh bấm nhiều lần
-            btnSubmitAI.disabled = true;
-            btnSubmitAI.innerText = "Đang xử lý...";
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang phân tích...';
+            responseDiv.className = "text-center mt-3 text-info fw-bold";
+            responseDiv.innerText = "Đang tải lên và xử lý...";
 
             const formData = new FormData();
             formData.append("File", fileInput.files[0]);
             formData.append("DeptId", deptSelect.value);
 
             try {
-                const response = await fetch("https://localhost:7193/api/EmployeeOnboarding/add-from-resume", {
+                const res = await fetch("https://localhost:7193/api/EmployeeOnboarding/add-from-resume", {
                     method: "POST",
-                    body: formData,
-                    credentials: "include"
+                    headers: {
+                        "Authorization": `Bearer ${jwtToken}`
+                        // KHÔNG set Content-Type khi dùng FormData
+                    },
+                    body: formData
                 });
 
-                if (response.ok) {
-                    const result = await response.json();
-                    alert(`Nhân viên "${result.FirstName} ${result.LastName}" đã được thêm thành công!`);
+                if (!await handleApiResponse(res)) return;
+
+                if (res.ok) {
+                    const empRawData = await res.json();
+                    currentEmpRawId = empRawData.id;
+                    loadEmpRawToReviewModal(empRawData);
                     uploadModal.hide();
-                    window.location.reload();
+                    reviewModal.show();
                 } else {
-                    const error = await response.text();
-                    aiResponse.innerText = `Lỗi: ${error}`;
-                    aiResponse.classList.remove("text-success");
-                    aiResponse.classList.add("text-danger");
+                    const err = await res.text();
+                    responseDiv.className = "text-center mt-3 text-danger fw-bold";
+                    responseDiv.innerText = "Lỗi: " + err;
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-send-fill me-2"></i>Thử lại';
                 }
-            } catch (err) {
-                aiResponse.innerText = `Lỗi kết nối API: ${err.message}`;
-                aiResponse.classList.remove("text-success");
-                aiResponse.classList.add("text-danger");
-            } finally {
-                // 🔓 Enable lại nút sau khi request xong
-                btnSubmitAI.disabled = false;
-                btnSubmitAI.innerText = "Gửi";
+            } catch (e) {
+                responseDiv.className = "text-center mt-3 text-danger fw-bold";
+                responseDiv.innerText = "Lỗi kết nối: " + e.message;
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-send-fill me-2"></i>Thử lại';
             }
         });
 
+        // --- 3. LOAD DỮ LIỆU VÀO REVIEW MODAL ---
+        function loadEmpRawToReviewModal(data) {
+            document.getElementById("reviewEmpId").value = data.id || "";
+            document.getElementById("reviewFirstName").value = data.firstName || "";
+            document.getElementById("reviewLastName").value = data.lastName || "";
+            document.getElementById("reviewDob").value = data.dob || "";
+            document.getElementById("reviewGender").value = data.gender || "Male";
+            document.getElementById("reviewDeptId").value = data.deptId || "";
 
-        // 🖼️ Khi click vào ảnh → mở modal xem ảnh lớn
+            document.getElementById("reviewPhoneNumber").value = data.phoneNumber || "";
+            document.getElementById("reviewEmail").value = data.email || "";
+            document.getElementById("reviewAddress").value = data.address || "";
+            document.getElementById("reviewPermanentAddress").value = data.permanentAddress || "";
+            document.getElementById("reviewNativePlace").value = data.nativePlace || "";
+
+            document.getElementById("reviewCitizenId").value = data.citizenIdNumber || "";
+            document.getElementById("reviewCitizenIdIssueDate").value = data.citizenIdIssueDate || "";
+            document.getElementById("reviewCitizenIdIssuePlace").value = data.citizenIdIssuePlace || "";
+
+            document.getElementById("reviewEthnicity").value = data.ethnicity || "";
+            document.getElementById("reviewReligion").value = data.religion || "";
+            document.getElementById("reviewHealthStatus").value = data.healthStatus || "";
+            document.getElementById("reviewEducationLevel").value = data.educationLevel || "";
+            document.getElementById("reviewMajor").value = data.major || "";
+            document.getElementById("reviewTrainingType").value = data.trainingType || "";
+
+            const respDiv = document.getElementById("reviewResponse");
+            respDiv.classList.add("d-none");
+            respDiv.innerText = "";
+        }
+
+        // --- 4. VALIDATE PHONE NUMBER ---
+        document.getElementById("reviewPhoneNumber").addEventListener("input", function(e) {
+            this.value = this.value.replace(/[^0-9]/g, '');
+        });
+
+        // --- 5. XỬ LÝ APPROVE ---
+        document.getElementById("btnApproveEmpRaw").addEventListener("click", async () => {
+            const form = document.getElementById("formReviewEmpRaw");
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const btn = document.getElementById("btnApproveEmpRaw");
+            const respDiv = document.getElementById("reviewResponse");
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
+
+            const empRawData = {
+                id: parseInt(document.getElementById("reviewEmpId").value),
+                firstName: document.getElementById("reviewFirstName").value,
+                lastName: document.getElementById("reviewLastName").value,
+                dob: document.getElementById("reviewDob").value,
+                gender: document.getElementById("reviewGender").value,
+                deptId: parseInt(document.getElementById("reviewDeptId").value),
+                phoneNumber: document.getElementById("reviewPhoneNumber").value,
+                email: document.getElementById("reviewEmail").value,
+                address: document.getElementById("reviewAddress").value,
+                permanentAddress: document.getElementById("reviewPermanentAddress").value,
+                nativePlace: document.getElementById("reviewNativePlace").value,
+                citizenIdNumber: document.getElementById("reviewCitizenId").value,
+                citizenIdIssueDate: document.getElementById("reviewCitizenIdIssueDate").value,
+                citizenIdIssuePlace: document.getElementById("reviewCitizenIdIssuePlace").value,
+                ethnicity: document.getElementById("reviewEthnicity").value,
+                religion: document.getElementById("reviewReligion").value,
+                healthStatus: document.getElementById("reviewHealthStatus").value,
+                educationLevel: document.getElementById("reviewEducationLevel").value,
+                major: document.getElementById("reviewMajor").value,
+                trainingType: document.getElementById("reviewTrainingType").value
+            };
+
+            try {
+                // Update EmpRaw
+                const updateRes = await fetch("https://localhost:7193/api/EmployeeOnboarding/update-emp-raw", {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${jwtToken}`
+                    },
+                    body: JSON.stringify(empRawData)
+                });
+
+                if (!await handleApiResponse(updateRes)) return;
+                if (!updateRes.ok) throw new Error("Cập nhật thông tin thất bại");
+
+                // Add to Employee
+                const addRes = await fetch(`https://localhost:7193/api/EmployeeOnboarding/add-emp-from-raw?empRawId=${empRawData.id}`, {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${jwtToken}`
+                    }
+                });
+
+                if (!await handleApiResponse(addRes)) return;
+
+                if (addRes.ok) {
+                    respDiv.className = "alert alert-success";
+                    respDiv.classList.remove("d-none");
+                    respDiv.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>Phê duyệt thành công! Đang tải lại trang...';
+                    setTimeout(() => window.location.reload(), 1500);
+                } else {
+                    const err = await addRes.text();
+                    throw new Error(err);
+                }
+
+            } catch (e) {
+                respDiv.className = "alert alert-danger";
+                respDiv.classList.remove("d-none");
+                respDiv.innerHTML = '<i class="bi bi-x-circle-fill me-2"></i>Lỗi: ' + e.message;
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Phê duyệt';
+            }
+        });
+
+        // --- 6. XỬ LÝ REJECT ---
+        async function rejectEmpRaw() {
+            if (!currentEmpRawId) return;
+
+            const btn = document.getElementById("btnRejectEmpRaw");
+            const respDiv = document.getElementById("reviewResponse");
+            document.getElementById("btnRejectEmpRaw").onclick = rejectEmpRaw;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
+
+            try {
+                const res = await fetch(`https://localhost:7193/api/EmployeeOnboarding/reject-emp-raw/${currentEmpRawId}`, {
+                    method: "DELETE",
+                    headers: {
+                        "Authorization": `Bearer ${jwtToken}`
+                    }
+                });
+
+                if (!await handleApiResponse(res)) return;
+
+                if (res.ok) {
+                    respDiv.className = "alert alert-info";
+                    respDiv.classList.remove("d-none");
+                    respDiv.innerHTML = '<i class="bi bi-info-circle-fill me-2"></i>Đã từ chối. Đang đóng...';
+                    setTimeout(() => {
+                        reviewModal.hide();
+                        currentEmpRawId = null;
+                    }, 1000);
+                } else {
+                    throw new Error("Không thể từ chối");
+                }
+            } catch (e) {
+                respDiv.className = "alert alert-danger";
+                respDiv.classList.remove("d-none");
+                respDiv.innerHTML = '<i class="bi bi-x-circle-fill me-2"></i>Lỗi: ' + e.message;
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-x-circle me-2"></i>Từ chối';
+            }
+        }
+
+        // --- 7. XỬ LÝ ĐÓNG MODAL (AUTO REJECT) ---
+        document.getElementById("btnCloseReviewModal").addEventListener("click", async () => {
+            if (currentEmpRawId) {
+                const confirm = window.confirm("Đóng modal sẽ tự động từ chối hồ sơ này. Bạn có chắc không?");
+                if (confirm) {
+                    await rejectEmpRaw();
+                }
+            } else {
+                reviewModal.hide();
+            }
+        });
+
+        // Xử lý khi tắt trang/tab (Thay thế sendBeacon bằng fetch keepalive để gửi được Header)
+        window.addEventListener("beforeunload", (e) => {
+            if (currentEmpRawId) {
+                const url = `https://localhost:7193/api/EmployeeOnboarding/reject-emp-raw/${currentEmpRawId}`;
+
+                // Sử dụng fetch với keepalive thay vì sendBeacon để hỗ trợ Authorization Header
+                fetch(url, {
+                    method: 'DELETE',
+                    headers: {
+                        "Authorization": `Bearer ${jwtToken}`
+                    },
+                    keepalive: true
+                });
+
+                // Hiển thị cảnh báo (trình duyệt hiện đại có thể bỏ qua text này nhưng vẫn hiện popup)
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        // --- 8. PHOTO MODAL ---
         const photoModal = new bootstrap.Modal(document.getElementById("photoModal"));
-        const modalImg = document.getElementById("photoModalImg");
-        const modalName = document.getElementById("photoModalName");
-
         document.querySelectorAll(".emp-photo").forEach(img => {
             img.addEventListener("click", () => {
-                modalImg.src = img.dataset.photo;
-                modalName.textContent = img.dataset.name;
+                document.getElementById("photoModalImg").src = img.dataset.photo;
+                document.getElementById("photoModalName").innerText = img.dataset.name;
                 photoModal.show();
             });
         });
+
+        // --- 9. DELETE MODAL ---
+        const deleteModal = new bootstrap.Modal(document.getElementById("confirmDeleteModal"));
+        let selectedDeleteForm = null;
+
+        document.querySelectorAll(".btn-delete").forEach(btn => {
+            btn.addEventListener("click", () => {
+                selectedDeleteForm = btn.closest("form");
+                document.getElementById("deleteEmpName").innerText = btn.dataset.empName;
+                deleteModal.show();
+            });
+        });
+
+        document.getElementById("btnConfirmDelete").addEventListener("click", () => {
+            if (selectedDeleteForm) selectedDeleteForm.submit();
+        });
+
+        // --- 10. FACE REGISTER MODAL ---
+        const faceModal = new bootstrap.Modal(document.getElementById("faceModal"));
+        let selectedEmpNo = null;
+
+        document.querySelectorAll(".btn-face").forEach(btn => {
+            btn.addEventListener("click", () => {
+                selectedEmpNo = btn.dataset.empNo;
+                document.getElementById("faceEmpName").innerText = btn.dataset.empName;
+
+                const respDiv = document.getElementById("faceResponse");
+                respDiv.innerText = "";
+                respDiv.classList.add("d-none");
+
+                document.getElementById("faceImageInput").value = "";
+                faceModal.show();
+            });
+        });
+
+        document.getElementById("btnSubmitFace").addEventListener("click", async () => {
+            const fileInput = document.getElementById("faceImageInput");
+            const btn = document.getElementById("btnSubmitFace");
+            const respDiv = document.getElementById("faceResponse");
+
+            if (!fileInput.files.length) {
+                alert("Vui lòng chọn ảnh khuôn mặt.");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
+
+            const formData = new FormData();
+            formData.append("EmpNo", selectedEmpNo);
+            formData.append("Image", fileInput.files[0]);
+
+            try {
+                const res = await fetch("https://localhost:7193/api/Face/register", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${jwtToken}`
+                        // KHÔNG set Content-Type khi dùng FormData
+                    },
+                    body: formData
+                });
+
+                if (!await handleApiResponse(res)) {
+                     btn.disabled = false;
+                     btn.innerText = "Cập nhật dữ liệu";
+                     return;
+                }
+
+                const result = await res.json();
+                respDiv.classList.remove("d-none");
+
+                if (res.ok) {
+                    respDiv.className = "alert alert-success mt-3 mb-0 small";
+                    respDiv.innerText = result.message || "Đăng ký thành công!";
+                    setTimeout(() => window.location.reload(), 1500);
+                } else {
+                    respDiv.className = "alert alert-danger mt-3 mb-0 small";
+                    respDiv.innerText = result.message || "Đăng ký thất bại!";
+                    btn.disabled = false;
+                    btn.innerText = "Cập nhật dữ liệu";
+                }
+            } catch (e) {
+                respDiv.classList.remove("d-none");
+                respDiv.className = "alert alert-danger mt-3 mb-0 small";
+                respDiv.innerText = "Lỗi: " + e.message;
+                btn.disabled = false;
+                btn.innerText = "Cập nhật dữ liệu";
+            }
+        });
+
+        // Check session message
+        const msg = sessionStorage.getItem("FaceRegisterMessage");
+        if(msg) {
+            alert(msg);
+            sessionStorage.removeItem("FaceRegisterMessage");
+        }
     </script>
 }

@@ -1,0 +1,288 @@
+﻿@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+
+@{
+    ViewBag.Title = "Yêu cầu cập nhật hồ sơ";
+    Layout = "_Layout_Employee";
+}
+
+<style>
+    /* Custom CSS để làm đẹp thêm */
+    .form-card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+    }
+
+    .form-header {
+        background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+        color: white;
+        padding: 30px;
+        text-align: center;
+    }
+
+    .section-title {
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #6c757d;
+        font-weight: 700;
+        margin-bottom: 15px;
+        border-bottom: 2px solid #f0f2f5;
+        padding-bottom: 10px;
+    }
+
+    .input-group-text {
+        background-color: #f8f9fa;
+        border-right: none;
+        color: #0d6efd;
+    }
+
+    .form-control, .form-select {
+        border-left: none;
+        padding-left: 10px;
+    }
+
+        .form-control:focus, .form-select:focus {
+            box-shadow: none;
+            border-color: #dee2e6; /* Giữ border màu nhẹ khi focus */
+            border-left: 3px solid #0d6efd; /* Highlight border trái */
+        }
+
+    /* Hiệu ứng focus cho cả group */
+    .input-group:focus-within .input-group-text {
+        border-color: #86b7fe;
+    }
+
+    .input-group:focus-within .form-control,
+    .input-group:focus-within .form-select {
+        border-color: #86b7fe;
+    }
+</style>
+
+<section class="py-5 bg-light" style="min-height: 100vh;">
+    <div class="container">
+
+        <div class="row justify-content-center">
+            <div class="col-lg-8 col-md-10">
+
+                <div class="card form-card bg-white">
+                    <div class="form-header">
+                        <h3 class="fw-bold mb-2"><i class="bi bi-person-lines-fill me-2"></i>Cập nhật hồ sơ</h3>
+                        <p class="mb-0 opacity-75">
+                            Điền thông tin mới của bạn bên dưới. Bộ phận HR sẽ xem xét yêu cầu này.
+                        </p>
+                    </div>
+
+                    <div class="card-body p-4 p-md-5">
+
+                        <form method="post" asp-action="ProfileRequest">
+                            <input type="hidden" name="EmpId" value="@HttpContextAccessor.HttpContext.Session.GetString("EmpId")" />
+
+                            <!-- ===== Thông tin cá nhân ===== -->
+                            <div class="mb-5">
+                                <h6 class="section-title"><i class="bi bi-person-badge me-2"></i>Thông tin cá nhân</h6>
+
+                                <div class="row g-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label text-muted small">Tên</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                            <input type="text" name="FirstName" class="form-control" placeholder="Ví dụ: An" />
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label text-muted small">Họ đệm</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-person-fill"></i></span>
+                                            <input type="text" name="LastName" class="form-control" placeholder="Ví dụ: Nguyễn Văn" />
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label text-muted small">Ngày sinh</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
+                                            <input type="date" name="Dob" class="form-control" />
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label text-muted small">Giới tính</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-gender-ambiguous"></i></span>
+                                            <select name="Gender" class="form-select">
+                                                <option value="" selected disabled>-- Chọn giới tính --</option>
+                                                <option value="Male">Nam</option>
+                                                <option value="Female">Nữ</option>
+                                                <option value="Other">Khác</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ===== Thông tin định danh ===== -->
+                            <div class="mb-5">
+                                <h6 class="section-title"><i class="bi bi-credit-card-2-front me-2"></i>Thông tin định danh</h6>
+
+                                <div class="row g-4">
+                                    <div class="col-12">
+                                        <label class="form-label text-muted small">Số CCCD / CMND</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-credit-card"></i></span>
+                                            <input type="text" name="CitizenIdNumber" class="form-control" placeholder="Nhập số căn cước" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ===== Thông tin liên hệ ===== -->
+                            <div class="mb-5">
+                                <h6 class="section-title"><i class="bi bi-geo-alt me-2"></i>Thông tin liên lạc</h6>
+
+                                <div class="row g-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label text-muted small">Số điện thoại</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-phone"></i></span>
+                                            <input type="text" name="PhoneNumber" class="form-control" placeholder="09xxxxxxxx" />
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label text-muted small">Email cá nhân</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                            <input type="email" name="Email" class="form-control" placeholder="example@email.com" />
+                                        </div>
+                                    </div>
+
+                                    <div class="col-12">
+                                        <label class="form-label text-muted small">Địa chỉ</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-house-door"></i></span>
+                                            <input type="text" name="Address" class="form-control" placeholder="Số nhà, đường, phường/xã..." />
+                                        </div>
+                                    </div>
+
+                                    <div class="col-12">
+                                        <label class="form-label text-muted small">Nguyên quán</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-house-door"></i></span>
+                                            <input type="text" name="NativePlace" class="form-control" placeholder="Số nhà, đường, phường/xã..." />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ===== Trình độ & chuyên môn ===== -->
+                            <div class="mb-5">
+                                <h6 class="section-title"><i class="bi bi-mortarboard me-2"></i>Trình độ & Chuyên môn</h6>
+
+                                <div class="row g-4">
+                                    <div class="col-md-4">
+                                        <label class="form-label text-muted small">Trình độ học vấn</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-mortarboard"></i></span>
+                                            <select name="EducationLevel" class="form-select">
+                                                <option value="">-- Chọn trình độ --</option>
+                                                <option value="9/12">9/12</option>
+                                                <option value="12/12">12/12</option>
+                                                <option value="Trung cấp">Trung cấp</option>
+                                                <option value="Cao đẳng">Cao đẳng</option>
+                                                <option value="Đại học">Đại học</option>
+                                                <option value="Thạc sĩ">Thạc sĩ</option>
+                                                <option value="Tiến sĩ">Tiến sĩ</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label text-muted small">Loại hình đào tạo</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-journal-code"></i></span>
+                                            <select name="TrainingType" class="form-select">
+                                                <option value="">-- Chọn loại hình --</option>
+                                                <option value="Chính quy">Chính quy</option>
+                                                <option value="Tại chức">Tại chức</option>
+                                                <option value="Liên thông">Liên thông</option>
+                                                <option value="Văn bằng 2">Văn bằng 2</option>
+                                                <option value="Online">Online</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label text-muted small">Chuyên ngành</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-journal-text"></i></span>
+                                            <input type="text" name="Major" class="form-control" placeholder="Ví dụ: CNTT" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ===== Khác ===== -->
+                            <div class="mb-4">
+                                <h6 class="section-title"><i class="bi bi-heart-pulse me-2"></i>Thông tin khác</h6>
+
+                                <div class="row g-4">
+                                    <div class="col-md-4">
+                                        <label class="form-label text-muted small">Dân tộc</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-people"></i></span>
+                                            <input type="text" name="Ethnicity" class="form-control" placeholder="Ví dụ: Kinh" />
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label text-muted small">Tôn giáo</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-bank"></i></span>
+                                            <input type="text" name="Religion" class="form-control" placeholder="Không / Phật giáo..." />
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label text-muted small">Tình trạng sức khỏe</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-heart-pulse-fill"></i></span>
+                                            <select name="HealthStatus" class="form-select">
+                                                <option value="">-- Đánh giá sức khỏe --</option>
+                                                <option value="Tốt">Tốt</option>
+                                                <option value="Khá">Khá</option>
+                                                <option value="Trung bình">Trung bình</option>
+                                                <option value="Yếu">Yếu</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr class="my-4 text-muted opacity-25">
+
+                            <div class="d-flex justify-content-between flex-wrap gap-3">
+                                <a href="/Profile/MyProfileRequest" class="btn btn-outline-secondary border-0">
+                                    <i class="bi bi-clock-history me-1"></i> Lịch sử yêu cầu
+                                </a>
+
+                                <div class="d-flex gap-2">
+                                    <a href="/Profile/MyProfile" class="btn btn-light text-secondary fw-bold px-3">Hủy</a>
+                                    <button type="submit" class="btn btn-primary px-4 fw-bold shadow-sm">
+                                        <i class="bi bi-send-fill me-2"></i> Gửi Yêu Cầu
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</section>

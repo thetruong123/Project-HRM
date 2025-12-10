@@ -1,77 +1,207 @@
 ﻿@model SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeCreateDto
 @{
-    ViewData["Title"] = "Add New Employee";
+    ViewData["Title"] = "Thêm mới nhân viên";
     Layout = "_Layout_Admin";
 }
 
-<div style="display:flex; justify-content:center; align-items:center; height:100vh;">
-    <div style="width:100%; max-width:550px;">
-        <h2 style="margin-bottom:20px; color:#333; text-align:center;">Thêm nhân viên</h2>
+<style>
+    /* Custom CSS để tinh chỉnh giao diện */
+    .form-label {
+        font-weight: 600;
+        color: #344767;
+        font-size: 0.875rem;
+    }
 
-        @if (TempData["Message"] != null)
-        {
-            <div style="margin-bottom:15px; font-weight:bold; text-align:center;
-                            color:@(TempData["Success"] != null ? "green" : "red");">
-                @TempData["Message"]
-            </div>
+    .form-control, .form-select {
+        border: 1px solid #d2d6da;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.5rem;
+        font-size: 0.9rem;
+        transition: all 0.2s ease;
+    }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #3B82F6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
         }
 
-        <form asp-action="AddEmployees" asp-controller="EmployeesManager" method="post"
-              style="padding:20px; border:1px solid #ccc; border-radius:8px; background:#f9f9f9; box-shadow:0 4px 10px rgba(0,0,0,0.1);">
+    .card-header-custom {
+        background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+        color: white;
+        border-radius: 1rem 1rem 0 0 !important;
+        padding: 1.5rem;
+    }
 
-            <div style="margin-bottom:15px;">
-                <label style="font-weight:bold;">Tên:</label>
-                <input asp-for="FirstName" style="width:100%; padding:8px; border-radius:4px; border:1px solid #ccc;" />
-                <span asp-validation-for="FirstName" class="text-danger"></span>
+    .section-title {
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        color: #94a3b8;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        margin-bottom: 1rem;
+        margin-top: 0.5rem;
+        border-bottom: 1px solid #f1f5f9;
+        padding-bottom: 0.5rem;
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-10 col-xl-9">
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h4 class="mb-1 fw-bold text-dark">Quản lý nhân viên</h4>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-0 small">
+                            <li class="breadcrumb-item"><a href="/EmployeesManager/Index" class="text-decoration-none">Danh sách</a></li>
+                            <li class="breadcrumb-item active text-muted">Thêm mới</li>
+                        </ol>
+                    </nav>
+                </div>
+                <a href="/EmployeesManager/Index" class="btn btn-light border shadow-sm btn-sm px-3 rounded-pill">
+                    <i class="fa fa-arrow-left me-1"></i> Quay lại danh sách
+                </a>
             </div>
 
-            <div style="margin-bottom:15px;">
-                <label style="font-weight:bold;">Họ + Tên đệm:</label>
-                <input asp-for="LastName" style="width:100%; padding:8px; border-radius:4px; border:1px solid #ccc;" />
-                <span asp-validation-for="LastName" class="text-danger"></span>
-            </div>
+            @if (TempData["Message"] != null)
+            {
+                <div class="alert @(TempData["Success"] != null ? "alert-success" : "alert-danger") alert-dismissible fade show border-0 shadow-sm mb-4 text-white" role="alert">
+                    <i class="fa @(TempData["Success"] != null ? "fa-check-circle" : "fa-exclamation-circle") me-2"></i>
+                    <strong>Thông báo:</strong> @TempData["Message"]
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
 
-            <div style="margin-bottom:15px;">
-                <label style="font-weight:bold;">Giới tính:</label>
-                <select asp-for="Gender" style="width:100%; padding:8px; border-radius:4px; border:1px solid #ccc;">
-                    <option value="">Chọn</option>
-                    <option value="Male">Nam</option>
-                    <option value="Female">Nữ</option>
-                </select>
-                <span asp-validation-for="Gender" class="text-danger"></span>
-            </div>
+            <div class="card border-0 shadow-lg rounded-4">
+                <div class="card-header card-header-custom">
+                    <h5 class="mb-0 fw-bold"><i class="fa fa-user-plus me-2"></i>Thông tin nhân viên mới</h5>
+                    <p class="mb-0 small opacity-75">Vui lòng điền đầy đủ các thông tin bắt buộc bên dưới.</p>
+                </div>
 
-            <div style="margin-bottom:15px;">
-                <label style="font-weight:bold;">Ngày sinh:</label>
-                <input asp-for="Dob" type="date"
-                       value="@(Model.Dob != default ? Model.Dob.ToString("yyyy-MM-dd") : DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd"))"
-                       style="width:100%; padding:8px; border-radius:4px; border:1px solid #ccc;" />
-                <span asp-validation-for="Dob" class="text-danger"></span>
-            </div>
+                <div class="card-body p-4 p-md-5">
+                    <form asp-action="AddEmployees" asp-controller="EmployeesManager" method="post">
 
-            <div style="margin-bottom:15px;">
-                <label style="font-weight:bold;">Ngày vào:</label>
-                <input asp-for="HireDate" type="date"
-                       value="@(Model.HireDate != default ? Model.HireDate.ToString("yyyy-MM-dd") : DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd"))"
-                       style="width:100%; padding:8px; border-radius:4px; border:1px solid #ccc;" />
-                <span asp-validation-for="HireDate" class="text-danger"></span>
-            </div>
+                        <div class="section-title"><i class="fa fa-id-card me-2"></i>Thông tin định danh</div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label required">Họ và tên đệm</label>
+                                <input asp-for="LastName" class="form-control" placeholder="Ví dụ: Nguyễn Văn" />
+                                <span asp-validation-for="LastName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label required">Tên</label>
+                                <input asp-for="FirstName" class="form-control" placeholder="Ví dụ: An" />
+                                <span asp-validation-for="FirstName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Giới tính</label>
+                                <select asp-for="Gender" class="form-select">
+                                    <option value="">-- Chọn giới tính --</option>
+                                    <option value="Male">Nam</option>
+                                    <option value="Female">Nữ</option>
+                                </select>
+                                <span asp-validation-for="Gender" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Ngày sinh</label>
+                                <input asp-for="Dob" type="date" class="form-control"
+                                       value="@(Model.Dob != default ? Model.Dob.ToString("yyyy-MM-dd") : "")" />
+                                <span asp-validation-for="Dob" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Số CCCD/CMND</label>
+                                <input asp-for="CitizenIdNumber" type="number" class="form-control" onwheel="this.blur()" placeholder="Nhập số CCCD" />
+                                <span asp-validation-for="CitizenIdNumber" class="text-danger small"></span>
+                            </div>
+                        </div>
 
-            <div style="margin-bottom:15px;">
-                <label style="font-weight:bold;">Số CCCD:</label>
-                <input asp-for="CitizenIdNumber" type="number" inputmode="numeric"
-                       style="width:100%; padding:8px; border-radius:4px; border:1px solid #ccc;" onwheel="this.blur()" />
-                <span asp-validation-for="CitizenIdNumber" class="text-danger"></span>
-            </div>
+                        <div class="section-title mt-4"><i class="fa fa-address-book me-2"></i>Liên hệ & Xuất thân</div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label">Số điện thoại</label>
+                                <input asp-for="PhoneNumber" type="tel" class="form-control"
+                                       placeholder="09xxx..." pattern="[0-9]{9,11}" />
+                                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label">Địa chỉ hiện tại</label>
+                                <input asp-for="Address" class="form-control" placeholder="Số nhà, đường, phường/xã..." />
+                                <span asp-validation-for="Address" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Nguyên quán</label>
+                                <input asp-for="NativePlace" class="form-control" placeholder="Tỉnh/Thành phố" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Dân tộc</label>
+                                <input asp-for="Ethnicity" class="form-control" placeholder="Kinh, Tày..." />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Tôn giáo</label>
+                                <input asp-for="Religion" class="form-control" placeholder="Không, Phật giáo..." />
+                            </div>
+                        </div>
 
-            <div style="text-align:center;">
-                <button type="submit"
-                        style="padding:10px 20px; border:none; border-radius:5px; background:#007bff;
-                               color:#fff; font-weight:bold; cursor:pointer;">
-                    Thêm nhân viên
-                </button>
+                        <div class="section-title mt-4"><i class="fa fa-graduation-cap me-2"></i>Trình độ & Công việc</div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label">Ngày vào làm</label>
+                                <input asp-for="HireDate" type="date" class="form-control"
+                                       value="@(Model.HireDate != default ? Model.HireDate.ToString("yyyy-MM-dd") : DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd"))" />
+                                <span asp-validation-for="HireDate" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Trình độ học vấn</label>
+                                <select asp-for="EducationLevel" class="form-select">
+                                    <option value="">-- Chọn trình độ --</option>
+                                    <option value="9/12">9/12</option>
+                                    <option value="12/12">12/12</option>
+                                    <option value="Trung cấp">Trung cấp</option>
+                                    <option value="Cao đẳng">Cao đẳng</option>
+                                    <option value="Đại học">Đại học</option>
+                                    <option value="Thạc sĩ">Thạc sĩ</option>
+                                    <option value="Tiến sĩ">Tiến sĩ</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Loại hình đào tạo</label>
+                                <select asp-for="TrainingType" class="form-select">
+                                    <option value="">-- Chọn loại hình --</option>
+                                    <option value="Chính quy">Chính quy</option>
+                                    <option value="Tại chức">Tại chức</option>
+                                    <option value="Liên thông">Liên thông</option>
+                                    <option value="Văn bằng 2">Văn bằng 2</option>
+                                    <option value="Online">Online</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Chuyên môn</label>
+                                <input asp-for="Major" class="form-control" placeholder="CNTT, Kế toán..." />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Tình trạng sức khỏe</label>
+                                <select asp-for="HealthStatus" class="form-select">
+                                    <option value="">-- Đánh giá sức khỏe --</option>
+                                    <option value="Tốt">Tốt</option>
+                                    <option value="Khá">Khá</option>
+                                    <option value="Trung bình">Trung bình</option>
+                                    <option value="Yếu">Yếu</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 mt-5 pt-3 border-top">
+                            <a href="/EmployeesManager/Index" class="btn btn-light px-4">Hủy bỏ</a>
+                            <button type="submit" class="btn btn-primary px-4 fw-bold">
+                                <i class="fa fa-save me-2"></i>Lưu hồ sơ
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
             </div>
-        </form>
+        </div>
     </div>
 </div>
 

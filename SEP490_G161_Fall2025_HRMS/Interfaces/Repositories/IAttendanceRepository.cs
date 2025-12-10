@@ -6,8 +6,10 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
     public interface IAttendanceRepository
     {
         Task<Attendance?> GetAttendanceById(int attendanceId);
-        Task<OperationResult> AddWorkUnits(Guid CheckedId, int attId, float workUnits, string? reason);
-        Task<OperationResult> UpdateWorkUnits(Guid CheckedId, int attId, float workUnits, string reason);
+        Task<List<DailyAttendanceDto>> GetDailyAttendancesByDepartment(Guid loggedInEmpId, DateOnly date);
+        Task<List<DailyAttendanceDto>> GetAttendanceByEmpId(Guid empId, int month, int year);
+        Task<List<MonthlySummaryDto>> GetMonthlySummary(Guid loggedInEmpId, int month, int year);
+        Task<OperationResult> SaveWorkUnit(Guid loggedInUser, Guid targetEmpId, DateOnly date, float workUnits, string symbol, string reason);
         Task CreateTodayAttendanceForAllAsync();
         Task MarkNotCheckedOutAsync();
         Task<(string EmpNo, TimeOnly CheckInTime)> CheckIn(string empNo);

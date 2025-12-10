@@ -19,8 +19,19 @@ public partial class Employee
 
     public DateOnly? Dob { get; set; }
     public string? CitizenIdNumber { get; set; } // CCCD
+    public DateOnly? CitizenIdIssueDate { get; set; } // Ngày cấp
+    public string? CitizenIdIssuePlace { get; set; }  // Nơi cấp
+    public string? Address { get; set; }
+    // Trường 'Address' cũ sẽ dùng làm 'Nơi ở hiện nay'
+    public string? PermanentAddress { get; set; }
+    public string? PhoneNumber { get; set; }
+    public string? Email { get; set; } // email liên hệ,k phải mail công ty
 
     public string? Gender { get; set; }
+    // Thông tin chính trị 
+    public DateOnly? PartyEntryDate { get; set; }     // Ngày vào Đảng
+    public DateOnly? UnionEntryDate { get; set; }   // Ngày vào Đoàn
+
     public string? PhotoUrl { get; set; }
     public byte[]? FaceEmbedding { get; set; }// vector 512 chiều (ArcFace)
 
@@ -34,6 +45,15 @@ public partial class Employee
     public DateOnly? HireDate { get; set; }
 
     public string? Status { get; set; }
+
+    public string? NativePlace { get; set; }        // Nguyên quán
+    public string? Ethnicity { get; set; }          // Dân tộc
+    public string? EducationLevel { get; set; }     // Trình độ học vấn
+    public string? HealthStatus { get; set; }       // Tình trạng sức khỏe
+    public string? Religion { get; set; }           // Tôn giáo
+    public string? Major { get; set; }              // Chuyên môn
+    public string? TrainingType { get; set; }       // Loại hình đào tạo
+
 
     public virtual ICollection<Attendance> Attendances { get; set; } = new List<Attendance>();
 
@@ -74,6 +94,11 @@ public partial class Employee
     public virtual Salary? Salary { get; set; }
     public virtual Allowance? Allowance { get; set; }
     public virtual ICollection<EmployeeSummaryWorkUnit> EmployeeSummaryWorkUnits { get; set;} = new List<EmployeeSummaryWorkUnit>();
-    public virtual ICollection<DepartmentSummaryWorkUnit> DepartmentSummaryWorkUnits { get;set; } = new List<DepartmentSummaryWorkUnit>();
+    public virtual ICollection<EmployeeCertification> EmployeeCertifications { get; set; } = new List<EmployeeCertification>();
+    public virtual ICollection<EmployeeProfileRaw> ProfileRawRequests { get; set; } = new List<EmployeeProfileRaw>();
+    public virtual ICollection<EmployeeCertificationRaw> CertificationRawRequests { get; set; } = new List<EmployeeCertificationRaw>();
+
+    public virtual ICollection<NotificationReceiver> NotificationReceivers { get; set; } = new List<NotificationReceiver>();
+
 
 }

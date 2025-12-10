@@ -1,0 +1,308 @@
+﻿@model SEP490_G161_Fall2025_HRMS_FE.Dtos.MyProfileRawDto
+
+@{
+    ViewData["Title"] = "Chi tiết yêu cầu thay đổi thông tin";
+    Layout = "_Layout_Employee";
+
+    // Lấy dữ liệu cũ để tiện so sánh
+    var oldObj = ViewBag.OldEmployee;
+}
+
+<style>
+    :root {
+        --primary-brand: #4361ee;
+        --bg-light: #f5f7fb;
+        --card-radius: 16px;
+        --highlight-bg: #e0e7ff; /* Màu nền cho ô thay đổi */
+    }
+
+    body {
+        background-color: var(--bg-light);
+    }
+
+    /* Card Styles */
+    .card-custom {
+        border: none;
+        border-radius: var(--card-radius);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+        background: white;
+        height: 100%; /* Để 2 card cao bằng nhau */
+        display: flex;
+        flex-direction: column;
+    }
+
+    .card-header-custom {
+        background: white;
+        border-bottom: 1px solid #eee;
+        padding: 15px 20px;
+        font-weight: bold;
+        color: #555;
+    }
+
+    /* Typography inside cards */
+    .label-text {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #8898aa;
+        font-weight: 700;
+        margin-bottom: 4px;
+        margin-top: 12px;
+    }
+
+    .value-text {
+        font-size: 0.95rem;
+        color: #32325d;
+        font-weight: 500;
+        padding: 4px 0;
+        border-bottom: 1px dashed #eee;
+        min-height: 28px;
+    }
+
+    /* Highlight class - Chỉ dùng cho bên Phải */
+    .value-highlight {
+        color: var(--primary-brand);
+        font-weight: 700;
+        background-color: var(--highlight-bg);
+        padding-left: 8px;
+        border-radius: 4px;
+        border-bottom: none;
+    }
+
+    /* Status Styles (Giữ nguyên của bạn) */
+    .status-card {
+        background: white;
+        border-left: 5px solid #ccc;
+    }
+
+    .status-pending {
+        border-left-color: #ffc107;
+    }
+
+    .status-approved {
+        border-left-color: #198754;
+    }
+
+    .status-rejected {
+        border-left-color: #dc3545;
+    }
+
+    .action-bar {
+        background: white;
+        padding: 15px 20px;
+        border-radius: var(--card-radius);
+        box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+        margin-bottom: 20px;
+    }
+</style>
+
+<div class="container py-4">
+
+    <div class="action-bar d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h4 class="mb-0 fw-bold text-dark">
+                <i class="bi bi-file-earmark-diff text-primary me-2"></i>Chi Tiết Yêu Cầu #@Model.Id
+            </h4>
+            <small class="text-muted">Gửi lúc: @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary border-0 bg-light" href="/Profile/MyProfileRequest">
+                <i class="bi bi-arrow-left me-1"></i> Quay lại
+            </a>
+            @if (Model.Status == "Pending")
+            {
+                <a class="btn btn-warning text-white shadow-sm" href="/Profile/EditProfileRequest/@Model.Id">
+                    <i class="bi bi-pencil-square me-1"></i> Chỉnh sửa
+                </a>
+            }
+            <a class="btn btn-primary shadow-sm" href="/Profile/ProfileRequest">
+                <i class="bi bi-plus-lg me-1"></i> Yêu cầu mới
+            </a>
+        </div>
+    </div>
+
+    @{
+        var statusClass = Model.Status switch { "Approved" => "status-approved", "Rejected" => "status-rejected", _ => "status-pending" };
+        var statusTextClass = Model.Status switch { "Approved" => "text-success", "Rejected" => "text-danger", _ => "text-warning" };
+        var statusIcon = Model.Status switch { "Approved" => "bi-check-circle-fill", "Rejected" => "bi-x-circle-fill", _ => "bi-hourglass-split" };
+        var statusLabel = Model.Status switch { "Approved" => "Đã được duyệt", "Rejected" => "Bị từ chối", _ => "Đang chờ duyệt" };
+    }
+    <div class="card-custom status-card @statusClass mb-4 p-4 h-auto">
+        <div class="row align-items-center">
+            <div class="col-md-4">
+                <p class="label-text mb-1 mt-0">Trạng thái</p>
+                <h5 class="fw-bold @statusTextClass"><i class="bi @statusIcon me-2"></i>@statusLabel</h5>
+            </div>
+            <div class="col-md-4 border-start">
+                <p class="label-text mb-1 mt-0">Người duyệt</p>
+                <span class="fw-bold">@(Model.ReviewerName ?? "Chưa phân công")</span>
+            </div>
+            <div class="col-md-4 border-start">
+                <p class="label-text mb-1 mt-0">Phản hồi</p>
+                <span class="text-muted fst-italic">@(string.IsNullOrEmpty(Model.ReviewComment) ? "Không có" : Model.ReviewComment)</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-md-6">
+            <div class="card-custom">
+                <div class="card-header-custom bg-light">
+                    <i class="bi bi-database me-2"></i> Dữ liệu hiện tại (Cũ)
+                </div>
+                <div class="p-4 pt-2">
+                    <div class="label-text">Họ và Tên</div>
+                    <div class="value-text">@oldObj.FullName</div>
+
+                    <div class="label-text">Ngày sinh</div>
+                    <div class="value-text">@(oldObj.Dob != null ? DateTime.Parse(oldObj.Dob.ToString()).ToString("dd/MM/yyyy") : "_")</div>
+
+                    <div class="label-text">Giới tính</div>
+                    <div class="value-text">@oldObj.Gender</div>
+
+                    <div class="label-text">CMND/CCCD</div>
+                    <div class="value-text">@oldObj.CitizenIdNumber</div>
+
+                    <div class="label-text">Số điện thoại</div>
+                    <div class="value-text">@oldObj.PhoneNumber</div>
+
+                    <div class="label-text">Email</div>
+                    <div class="value-text">@oldObj.Email</div>
+
+                    <div class="label-text">Địa chỉ</div>
+                    <div class="value-text">@oldObj.Address</div>
+
+                    <div class="label-text">Nguyên quán</div>
+                    <div class="value-text">@oldObj.NativePlace</div>
+
+
+                    <div class="label-text">Dân tộc</div>
+                    <div class="value-text">@oldObj.Ethnicity</div>
+
+                    <div class="label-text">Tôn giáo</div>
+                    <div class="value-text">@oldObj.Religion</div>
+
+                      <div class="label-text">Trình độ học vấn </div>
+                    <div class="value-text">@oldObj.EducationLevel</div>
+
+                    <div class="label-text">Chuyên ngành</div>
+                    <div class="value-text">@oldObj.Major</div>
+
+                    <div class="label-text">Hình thức đào tạo</div>
+                    <div class="value-text">@oldObj.TrainingType</div>
+
+                    <div class="label-text">Tình trạng sức khoẻ</div>
+                    <div class="value-text">@oldObj.HealthStatus</div>
+
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card-custom border border-primary border-opacity-25">
+                <div class="card-header-custom text-white bg-primary">
+                    <i class="bi bi-pencil-square me-2"></i> Dữ liệu yêu cầu (Mới)
+                </div>
+                <div class="p-4 pt-2">
+
+                    @* Họ và Tên *@
+                    <div class="label-text">Họ và Tên</div>
+                    <div class="value-text @(Model.FullName != oldObj.FullName ? "value-highlight" : "")">
+                        @Model.FullName
+                    </div>
+
+                    @* Ngày sinh *@
+                    <div class="label-text">Ngày sinh</div>
+                    @{
+                        string oldDob = oldObj.Dob != null ? DateTime.Parse(oldObj.Dob.ToString()).ToString("dd/MM/yyyy") : "";
+                        string newDob = Model.Dob?.ToString("dd/MM/yyyy") ?? "";
+                    }
+                    <div class="value-text @(oldDob != newDob ? "value-highlight" : "")">
+                        @newDob
+                    </div>
+
+                    @* Giới tính *@
+                    <div class="label-text">Giới tính</div>
+                    <div class="value-text @(Model.Gender != oldObj.Gender ? "value-highlight" : "")">
+                        @Model.Gender
+                    </div>
+
+                    @* CMND/CCCD *@
+                    <div class="label-text">CMND/CCCD</div>
+                    <div class="value-text @(Model.CitizenIdNumber != oldObj.CitizenIdNumber ? "value-highlight" : "")">
+                        @Model.CitizenIdNumber
+                    </div>
+
+                    @* Số điện thoại *@
+                    <div class="label-text">Số điện thoại</div>
+                    <div class="value-text @(Model.PhoneNumber != oldObj.PhoneNumber ? "value-highlight" : "")">
+                        @Model.PhoneNumber
+                    </div>
+
+                    @* Email *@
+                    <div class="label-text">Email</div>
+                    <div class="value-text @(Model.Email != oldObj.Email ? "value-highlight" : "")">
+                        @Model.Email
+                    </div>
+
+                    @* Địa chỉ *@
+                    <div class="label-text">Địa chỉ</div>
+                    <div class="value-text @(Model.Address != oldObj.Address ? "value-highlight" : "")">
+                        @Model.Address
+                    </div>
+
+                    @* Nguyên quán *@
+                    <div class="label-text">Nguyên quán</div>
+                    <div class="value-text @(Model.NativePlace != oldObj.NativePlace ? "value-highlight" : "")">
+                        @Model.NativePlace
+                    </div>
+
+                    @* Dân tộc *@
+                    <div class="label-text">Dân tộc</div>
+                    <div class="value-text @(Model.Ethnicity != oldObj.Ethnicity ? "value-highlight" : "")">
+                        @Model.Ethnicity
+                    </div>
+
+                    @* Tôn giáo *@
+                    <div class="label-text">Tôn giáo</div>
+                    <div class="value-text @(Model.Religion != oldObj.Religion ? "value-highlight" : "")">
+                        @Model.Religion
+                    </div>
+
+                    @* Trình độ học vấn *@
+                    <div class="label-text">Trình độ học vấn</div>
+                    <div class="value-text @(Model.EducationLevel != oldObj.EducationLevel ? "value-highlight" : "")">
+                        @Model.EducationLevel
+                    </div>
+
+                    @* Chuyên ngành *@
+                    <div class="label-text">Chuyên ngành</div>
+                    <div class="value-text @(Model.Major != oldObj.Major ? "value-highlight" : "")">
+                        @Model.Major
+                    </div>
+
+                    @* Hình thức đào tạo *@
+                    <div class="label-text">Hình thức đào tạo</div>
+                    <div class="value-text @(Model.TrainingType != oldObj.TrainingType ? "value-highlight" : "")">
+                        @Model.TrainingType
+                    </div>
+
+                    @* Tình trạng sức khoẻ *@
+                    <div class="label-text">Tình trạng sức khoẻ</div>
+                    <div class="value-text @(Model.HealthStatus != oldObj.HealthStatus ? "value-highlight" : "")">
+                        @Model.HealthStatus
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="text-center text-muted small mt-4">
+        Mã nhân viên: <strong>@Model.EmployeeNo</strong>
+    </div>
+
+</div>

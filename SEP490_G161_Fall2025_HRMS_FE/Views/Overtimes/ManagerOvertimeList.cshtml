@@ -1,0 +1,277 @@
+﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.OvertimeRequestResponseDto>
+
+@{
+    ViewData["Title"] = "Quản lý Duyệt Tăng Ca";
+    Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+}
+
+<div class="container-fluid py-4">
+    @* Hiển thị thông báo từ ViewBag *@
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            @ViewBag.Error
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (ViewBag.Message != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill"></i>
+            @ViewBag.Message
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-primary"><i class="bi bi-check-circle-fill"></i> Quản lý Yêu Cầu Tăng Ca</h2>
+
+        <button class="btn btn-success" onclick="openManualCreateModal()">
+            <i class="bi bi-plus-lg"></i> Tạo công thủ công
+        </button>
+        <div class="mb-3">
+            <a href="@Url.Action("OvertimeRecord", "Overtimes")" class="btn btn-primary">
+                <i class="bi bi-list-ul"></i> Danh sách bản ghi tăng ca
+            </a>
+        </div>
+
+    </div>
+
+    <div class="card shadow-sm border-0">
+
+        <div class="card-body">
+            <div class="d-flex align-items-center mb-3" style="gap: 1rem;">
+                <input type="text" id="searchEmployeeNo" class="form-control form-control-sm" placeholder="Tìm theo Mã nhân viên" style="max-width: 200px;">
+                <input type="date" id="filterOtStart" class="form-control form-control-sm" style="max-width: 180px;" placeholder="Ngày bắt đầu">
+                <input type="date" id="filterOtEnd" class="form-control form-control-sm" style="max-width: 180px;" placeholder="Ngày kết thúc">
+                <button class="btn btn-secondary btn-sm" id="clearFilters">Xóa lọc</button>
+            </div>
+
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Nhân viên</th>
+                        <th>Mã Nhân viên</th>
+                        <th>Ngày đăng ký</th>
+                        <th>Ngày tăng ca</th>
+                        <th>Lý do</th>
+                        <th>Trạng thái</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="fw-bold">@item.EmployeeName</td>
+                            <td>@item.EmployeeNo</td>
+                            <td>@item.RequestDate.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td><span class="badge bg-info text-dark">@item.OtDate.ToString("dd/MM/yyyy")</span></td>
+                            <td>@item.Reason</td>
+                            <td>
+                                @if (item.Status == "Pending")
+                                {
+                                    <span class="badge bg-warning">Chờ duyệt</span>
+                                }
+                                else if (item.Status == "Approved")
+                                {
+                                    <span class="badge bg-success">Đã duyệt</span>
+                                    <div class="small text-muted">bởi @item.ApproverName</div>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Từ chối</span>
+                                    <div class="small text-danger">Lý do: @item.RejectReason</div>
+                                }
+                            </td>
+                            <td>
+                                @if (item.Status == "Pending")
+                                {
+                                    <button class="btn btn-sm btn-primary me-2" onclick="approveRequest(@item.OtId)">
+                                        <i class="bi bi-check-lg"></i> Duyệt
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="rejectRequest(@item.OtId)">
+                                        <i class="bi bi-x-lg"></i> Hủy
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="text-muted"><i class="bi bi-lock-fill"></i> Đã khóa</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tạo công thủ công -->
+<div class="modal fade" id="manualCreateModal" tabindex="-1" aria-labelledby="manualCreateModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="manualCreateModalLabel">Tạo công thủ công</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="manualCreateForm">
+                    <div class="mb-3">
+                        <label for="m-empid" class="form-label">Nhân viên</label>
+                        <select id="m-empid" name="empId" class="form-select" required>
+                            <option value="">Chọn nhân viên</option>
+                            @* Bind từ Model.Employees *@
+                            @foreach (var emp in ViewBag.Employees as List<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDto>)
+                            {
+                                <option value="@emp.EmpId">@emp.FullName (@emp.EmpNo)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="m-date" class="form-label">Ngày OT</label>
+                        <input type="date" id="m-date" name="otDate" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="m-hours" class="form-label">Số giờ</label>
+                        <input type="number" id="m-hours" name="hours" class="form-control" step="0.5" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="m-rate" class="form-label">Rate</label>
+                        <input type="number" id="m-rate" name="rate" class="form-control" step="0.1" value="1.5" required />
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-success" onclick="submitManualCreate()">Tạo ngay</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    // 1. Hàm Xử lý Duyệt (Popup nhập giờ thực tế & Rate)
+    function approveRequest(id) {
+        Swal.fire({
+            title: 'Duyệt yêu cầu',
+            html:
+                '<label>Số giờ duyệt:</label>' +
+                '<input id="swal-hours" type="number" step="0.5" class="swal2-input" placeholder="Nhập số giờ">' +
+                '<label>Hệ số lương (Rate):</label>' +
+                '<input id="swal-rate" type="number" step="0.1" class="swal2-input" value="1.5" placeholder="Ví dụ: 1.5">',
+            showCancelButton: true,
+            confirmButtonText: 'Xác nhận Duyệt',
+            preConfirm: () => {
+                const hours = document.getElementById('swal-hours').value;
+                const rate = document.getElementById('swal-rate').value;
+                if (!hours || !rate) {
+                    Swal.showValidationMessage('Vui lòng nhập đủ thông tin')
+                }
+                return { hours: hours, rate: rate }
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Gọi Ajax về Controller
+                $.post('/Overtimes/ApproveRequest', {
+                    requestId: id,
+                    hours: result.value.hours,
+                    rate: result.value.rate
+                }, function(res) {
+                    if(res.success) {
+                        Swal.fire('Thành công', res.message, 'success').then(() => location.reload());
+                    } else {
+                        Swal.fire('Lỗi', res.message, 'error');
+                    }
+                });
+            }
+        })
+    }
+
+    // 2. Hàm Từ chối
+    function rejectRequest(id) {
+        Swal.fire({
+            title: 'Lý do từ chối?',
+            input: 'text',
+            showCancelButton: true,
+            confirmButtonText: 'Gửi',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                 $.post('/Overtimes/RejectRequest', {
+                    requestId: id,
+                    reason: result.value
+                }, function(res) {
+                    if(res.success) {
+                        Swal.fire('Đã từ chối', res.message, 'success').then(() => location.reload());
+                    } else {
+                        Swal.fire('Lỗi', res.message, 'error');
+                    }
+                });
+            }
+        })
+    }
+
+        function openManualCreateModal() {
+        var modal = new bootstrap.Modal(document.getElementById('manualCreateModal'));
+        modal.show();
+    }
+    function submitManualCreate() {
+        var form = document.getElementById('manualCreateForm');
+        var formData = {
+             empId: document.getElementById('m-empid').value,
+    otDate: document.getElementById('m-date').value,
+    hours: document.getElementById('m-hours').value,
+    rate: document.getElementById('m-rate').value
+        };
+
+        if (!formData.empId || !formData.otDate || !formData.hours || !formData.rate) {
+            Swal.fire('Lỗi', 'Vui lòng điền đầy đủ thông tin', 'error');
+            return;
+        }
+
+        $.post('/Overtimes/CreateManualRecord', formData, function(res) {
+            if(res.success) {
+                Swal.fire('Thành công', res.message, 'success').then(() => location.reload());
+            } else {
+                Swal.fire('Lỗi', res.message, 'error');
+            }
+        });
+    }
+
+
+        const tableBody = document.querySelector('table tbody');
+    const allRows = Array.from(tableBody.querySelectorAll('tr'));
+
+    document.getElementById('searchEmployeeNo').addEventListener('input', filterTable);
+    document.getElementById('filterOtStart').addEventListener('change', filterTable);
+    document.getElementById('filterOtEnd').addEventListener('change', filterTable);
+    document.getElementById('clearFilters').addEventListener('click', () => {
+        document.getElementById('searchEmployeeNo').value = '';
+        document.getElementById('filterOtStart').value = '';
+        document.getElementById('filterOtEnd').value = '';
+        filterTable();
+    });
+
+    function filterTable() {
+        const empNoFilter = document.getElementById('searchEmployeeNo').value.trim().toLowerCase();
+        const startDate = document.getElementById('filterOtStart').value; // yyyy-mm-dd
+        const endDate = document.getElementById('filterOtEnd').value;     // yyyy-mm-dd
+
+        allRows.forEach(row => {
+            const empNo = row.children[1].textContent.toLowerCase();
+            const otDateText = row.children[3].querySelector('.badge')?.textContent || '';
+            // chuyển dd/MM/yyyy → yyyy-MM-dd
+            const otDate = otDateText.split('/').reverse().join('-');
+
+            const matchesEmpNo = !empNoFilter || empNo.includes(empNoFilter);
+            const matchesStart = !startDate || otDate >= startDate;
+            const matchesEnd = !endDate || otDate <= endDate;
+
+            row.style.display = matchesEmpNo && matchesStart && matchesEnd ? '' : 'none';
+        });
+    }
+
+</script>

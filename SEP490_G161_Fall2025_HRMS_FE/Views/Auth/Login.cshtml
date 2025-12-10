@@ -8,135 +8,282 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Đăng nhập - HRMS</title>
+    <title>Đăng nhập - HRMS VMED</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
     <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            --glass-bg: rgba(255, 255, 255, 0.9);
+            --glass-border: rgba(255, 255, 255, 0.5);
+        }
+
         body {
+            font-family: 'Inter', sans-serif;
             min-height: 100vh;
-            background: linear-gradient(135deg, #0d6efd, #6610f2);
+            background: #f3f4f6;
             display: flex;
             justify-content: center;
             align-items: center;
-            font-family: "Segoe UI", sans-serif;
+            overflow: hidden; /* Để tránh thanh cuộn do hình nền động */
+            position: relative;
         }
 
-        .login-card {
-            background: #fff;
-            border-radius: 20px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-            overflow: hidden;
-            width: 400px;
-            animation: fadeIn 1s ease;
+        /* --- Animated Background Shapes --- */
+        .shape {
+            position: absolute;
+            filter: blur(50px);
+            z-index: -1;
+            animation: float 10s infinite alternate;
         }
 
-        @@keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(40px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .login-header {
-            background: linear-gradient(135deg, #0d6efd, #6610f2);
-            color: #fff;
-            text-align: center;
-            padding: 2rem 1rem 1rem 1rem;
-        }
-
-        .login-header img {
-            width: 70px;
-            height: 70px;
+        .shape-1 {
+            top: -10%;
+            left: -10%;
+            width: 500px;
+            height: 500px;
+            background: #4f46e5;
             border-radius: 50%;
-            background: #fff;
-            padding: 5px;
-            margin-bottom: 10px;
-            box-shadow: 0 0 10px rgba(255,255,255,0.4);
+            opacity: 0.4;
         }
 
-        .login-header h3 {
-            margin-bottom: 0.25rem;
-            font-weight: 600;
+        .shape-2 {
+            bottom: -10%;
+            right: -10%;
+            width: 400px;
+            height: 400px;
+            background: #ec4899;
+            border-radius: 50%;
+            opacity: 0.3;
+            animation-delay: -5s;
         }
 
-        .login-body {
-            padding: 2rem;
+        @@keyframes float {
+            0%
+
+        {
+            transform: translate(0, 0) rotate(0deg);
         }
 
-        .form-control {
-            border-radius: 10px;
-            padding: 0.75rem;
+        100% {
+            transform: translate(30px, 50px) rotate(10deg);
         }
 
-        .btn-login {
+        }
+
+        /* --- Login Card --- */
+        .login-card {
             width: 100%;
-            background: linear-gradient(135deg, #0d6efd, #6610f2);
-            color: #fff;
+            max-width: 420px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 2.5rem;
+            margin: 1rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* --- Logo & Header --- */
+        .logo-container {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 20px;
+            padding: 10px;
+            margin: 0 auto 1.5rem;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .logo-container img {
+                width: 100%;
+                height: auto;
+                object-fit: contain;
+            }
+
+        .login-title {
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+        }
+
+        .login-subtitle {
+            color: #6b7280;
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+        }
+
+        /* --- Form Elements --- */
+        .form-floating > .form-control {
+            border-radius: 12px;
+            border: 1px solid #e5e7eb;
+            padding-left: 1rem;
+        }
+
+            .form-floating > .form-control:focus {
+                border-color: #7c3aed;
+                box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.1);
+            }
+
+        .form-floating > label {
+            padding-left: 1rem;
+            color: #6b7280;
+        }
+
+        /* Icon inside input group overlay */
+        .input-group-text {
+            background: transparent;
             border: none;
-            border-radius: 10px;
-            padding: 0.75rem;
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 5;
+            cursor: pointer;
+            color: #6b7280;
+        }
+
+        .btn-primary-gradient {
+            background: var(--primary-gradient);
+            border: none;
+            color: white;
+            padding: 12px;
+            border-radius: 12px;
             font-weight: 600;
+            width: 100%;
+            font-size: 1rem;
             transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
         }
 
-        .btn-login:hover {
-            opacity: 0.9;
-            transform: translateY(-2px);
+            .btn-primary-gradient:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 16px rgba(79, 70, 229, 0.4);
+            }
+
+        .form-check-input:checked {
+            background-color: #4f46e5;
+            border-color: #4f46e5;
         }
 
+        .forgot-pass-link {
+            color: #4f46e5;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+
+            .forgot-pass-link:hover {
+                color: #4338ca;
+                text-decoration: underline !important;
+            }
+
+        /* --- Footer --- */
         .footer-text {
+            margin-top: 2rem;
+            font-size: 0.8rem;
+            color: #9ca3af;
             text-align: center;
-            margin-top: 1rem;
-            color: #aaa;
+        }
+
+        /* --- Alert --- */
+        .custom-alert {
+            border-radius: 12px;
+            font-size: 0.9rem;
+            border: none;
+            background-color: #fef2f2;
+            color: #991b1b;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
     </style>
 </head>
 <body>
-    <div class="login-card">
-        <div class="login-header">
-            <!-- ✅ Logo -->
-            <img src="~/Resources/Images/Logo.jpg" alt="HRMS Logo" />
 
-            <h3>Đăng nhập hệ thống HRMS</h3>
-            <p class="mb-0">Quản lý nhân sự chuyên nghiệp & hiệu quả</p>
+    <div class="shape shape-1"></div>
+    <div class="shape shape-2"></div>
+
+    <div class="login-card text-center">
+        <div class="logo-container">
+            <img src="~/Resources/Images/Logo.jpg" alt="Logo VMED" />
         </div>
 
-        <div class="login-body">
-            <form asp-action="Login" asp-controller="Auth" method="post">
-                <div class="mb-3">
-                    <label for="Username" class="form-label">Email</label>
-                    <input asp-for="Email" class="form-control" placeholder="Email" required />
-                    <span asp-validation-for="Email" class="text-danger"></span>
-                </div>
+        <h3 class="login-title">Chào mừng trở lại!</h3>
+        <p class="login-subtitle">Vui lòng đăng nhập để truy cập HRMS</p>
 
-                <div class="mb-3">
-                    <label for="Password" class="form-label">Mật khẩu</label>
-                    <input asp-for="Password" type="password" class="form-control" placeholder="Nhập mật khẩu" required />
-                    <span asp-validation-for="Password" class="text-danger"></span>
+        @if (ViewBag.Error != null || TempData["Error"] != null)
+        {
+            <div class="alert custom-alert mb-4" role="alert">
+                <i class="bi bi-exclamation-circle-fill"></i>
+                <div>
+                    @(ViewBag.Error ?? TempData["Error"])
                 </div>
+            </div>
+        }
 
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <div class="form-check">
-                        <input type="checkbox" class="form-check-input" id="rememberMe" />
-                        <label class="form-check-label" for="rememberMe">Ghi nhớ tôi</label>
-                    </div>
-                    <a href="#" class="text-decoration-none">Quên mật khẩu?</a>
+        <form asp-action="Login" asp-controller="Auth" method="post" class="text-start">
+
+            <div class="form-floating mb-3 position-relative">
+                <input asp-for="Email" type="email" class="form-control" id="floatingInput" placeholder="name@example.com" required>
+                <label for="floatingInput">Email đăng nhập</label>
+                <span class="input-group-text pe-none"><i class="bi bi-envelope"></i></span>
+                <span asp-validation-for="Email" class="text-danger small ms-1"></span>
+            </div>
+
+            <div class="form-floating mb-3 position-relative">
+                <input asp-for="Password" type="password" class="form-control" id="floatingPassword" placeholder="Password" required>
+                <label for="floatingPassword">Mật khẩu</label>
+                <span class="input-group-text" role="button" onclick="togglePassword()">
+                    <i class="bi bi-eye-slash" id="toggleIcon"></i>
+                </span>
+                <span asp-validation-for="Password" class="text-danger small ms-1"></span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" id="rememberMe" />
+                    <label class="form-check-label text-secondary small" for="rememberMe">Ghi nhớ tôi</label>
                 </div>
+                <a href="#" class="text-decoration-none forgot-pass-link">Quên mật khẩu?</a>
+            </div>
 
-                <button type="submit" class="btn-login">Đăng nhập</button>
+            <button type="submit" class="btn btn-primary-gradient">
+                Đăng nhập hệ thống <i class="bi bi-arrow-right-short"></i>
+            </button>
 
-                <div class="footer-text">
-                    <small>© 2025 HRMS System - Developed by VMED Group</small>
-                </div>
-            </form>
-        </div>
+            <div class="footer-text">
+                &copy; 2025 HRMS System. Developed by VMED Group.
+            </div>
+        </form>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Script để ẩn hiện mật khẩu
+        function togglePassword() {
+            const passwordInput = document.getElementById('floatingPassword');
+            const icon = document.getElementById('toggleIcon');
+
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                icon.classList.remove('bi-eye-slash');
+                icon.classList.add('bi-eye');
+            } else {
+                passwordInput.type = 'password';
+                icon.classList.remove('bi-eye');
+                icon.classList.add('bi-eye-slash');
+            }
+        }
+    </script>
 </body>
 </html>
