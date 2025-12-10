@@ -35,8 +35,8 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 Hours = dto.Hours,
                 Rate = dto.Rate,
                 Amount = null, 
+                UpdatedAt = null,
                 
-
             };
 
             await _context.OvertimeRecords.AddAsync(record);

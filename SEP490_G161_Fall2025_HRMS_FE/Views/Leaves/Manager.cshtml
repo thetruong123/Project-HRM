@@ -171,7 +171,7 @@
             }
             if (res.status === 403) {
                 alert("⛔ Bạn không có quyền thực hiện thao tác này.");
-                // window.location.href = '/Auth/AccessDenied';
+               window.location.href = '/Auth/AccessDenied';
                 return true; // Đã xử lý lỗi
             }
             return false; // Không có lỗi auth, tiếp tục

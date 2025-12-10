@@ -208,8 +208,8 @@
             // Lỗi 403: Không có quyền (Access Denied)
             if (response.status === 403) {
                 Swal.fire('Truy cập bị từ chối', 'Bạn không có quyền thực hiện thao tác này.', 'error');
-                // Nếu muốn chuyển hướng sang trang AccessDenied riêng thì bỏ comment dòng dưới:
-                // window.location.href = '/Auth/AccessDenied';
+                
+                window.location.href = '/Auth/AccessDenied';
                 return true; // Đã xử lý lỗi
             }
             return false; // Không phải lỗi Auth, tiếp tục xử lý bình thường

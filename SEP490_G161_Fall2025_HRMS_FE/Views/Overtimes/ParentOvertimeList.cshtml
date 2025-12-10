@@ -449,10 +449,10 @@
     function submitManualCreate() {
         var form = document.getElementById('manualCreateForm');
         var formData = {
-            empId: form.empId.value,
-            otDate: form.otDate.value,
-            hours: form.hours.value,
-            rate: form.rate.value
+             empId: document.getElementById('m-empid').value,
+    otDate: document.getElementById('m-date').value,
+    hours: document.getElementById('m-hours').value,
+    rate: document.getElementById('m-rate').value
         };
 
         if (!formData.empId || !formData.otDate || !formData.hours || !formData.rate) {

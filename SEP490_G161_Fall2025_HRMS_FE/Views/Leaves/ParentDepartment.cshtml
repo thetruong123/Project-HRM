@@ -172,6 +172,7 @@
         // 403: Forbidden (Không có quyền truy cập)
         if (response.status === 403) {
             alert("⛔ Bạn không có quyền thực hiện thao tác này (Access Denied).");
+             window.location.href = '/Auth/AccessDenied';
             return true; // Đã xử lý lỗi
         }
         return false; // Không phải lỗi Auth

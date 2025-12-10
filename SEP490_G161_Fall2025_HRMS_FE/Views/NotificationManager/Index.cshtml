@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Quản lý thông báo";
     Layout = "_Layout_Admin";
+    var token = Context.Session.GetString("JwtToken") ?? "";
 }
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
@@ -272,6 +273,7 @@
 
     <script>
         $(document).ready(function () {
+              const jwtToken = '@token';
             const senderId = '@User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value';
             let allNotifications = []; // Biến lưu toàn bộ data để search client-side
 

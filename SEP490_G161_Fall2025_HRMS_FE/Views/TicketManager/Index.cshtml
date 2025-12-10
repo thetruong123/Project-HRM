@@ -141,7 +141,7 @@
                                         @if (!string.IsNullOrEmpty(item.PhotoUrl))
                                         {
                                             <button class="btn btn-sm btn-outline-primary d-inline-flex align-items-center"
-                                                    onclick="openImagePreview('@item.PhotoUrl')"
+                                                    onclick="openImagePreview('@Html.Raw(item.PhotoUrl)')"
                                                     title="Xem ảnh đính kèm">
                                                 <i class="bi bi-paperclip me-1"></i> Xem ảnh
                                             </button>
@@ -443,7 +443,7 @@
             try {
                 //
 
-    [Image of JWT authentication flow diagram]
+
 
                 // Thêm Authorization Header vào request
                 const resp = await fetch(url, {
