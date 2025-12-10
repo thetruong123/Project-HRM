@@ -267,13 +267,14 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             var emp = entity.Emp;
             int days = (int)(entity.Days ?? 0);
 
-            if (status == "Approved")
+            if (status == "Approved" && entity.Type == "Phép năm")
             {
                 if (emp.remainingLeaveDays < days)
                     throw new Exception(MessageProvider.GetContent("MSG141"));
 
                 emp.remainingLeaveDays -= days;
             }
+
             else if (status == "Rejected")
             {
                 

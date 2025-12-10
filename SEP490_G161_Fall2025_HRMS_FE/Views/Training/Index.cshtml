@@ -1,7 +1,24 @@
 ﻿@model List<SEP490_G161_Fall2025_HRMS_FE.Models.Training>
+@using System.Security.Claims
+
 @{
     ViewData["Title"] = "Quản lý Đào tạo";
-    Layout = "_Layout_Employee";
+    var roles = User.Claims
+                    .Where(c => c.Type == ClaimTypes.Role)
+                    .Select(c => c.Value)
+                    .ToList();
+    if (roles.Contains("Employee"))
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+    else if (roles.Contains("Admin"))
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml"; // Fallback nếu role khác
+    }
 
 }
 

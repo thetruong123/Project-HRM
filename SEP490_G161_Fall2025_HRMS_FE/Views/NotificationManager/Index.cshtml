@@ -1,7 +1,24 @@
 ﻿@model dynamic
+@using System.Security.Claims
+
 @{
     ViewData["Title"] = "Quản lý thông báo";
-    Layout = "_Layout_Admin";
+    var roles = User.Claims
+                    .Where(c => c.Type == ClaimTypes.Role)
+                    .Select(c => c.Value)
+                    .ToList();
+    if (roles.Contains("Employee"))
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+    else if (roles.Contains("Admin"))
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml"; // Fallback nếu role khác
+    }
     var token = Context.Session.GetString("JwtToken") ?? "";
 }
 

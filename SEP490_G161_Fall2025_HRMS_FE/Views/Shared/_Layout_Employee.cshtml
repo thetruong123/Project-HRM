@@ -201,6 +201,7 @@
             object-fit: cover;
         }
     </style>
+    @RenderSection("Styles", required: false)
 </head>
 
 <body>
@@ -232,8 +233,7 @@
                             <li><h6 class="dropdown-header">Hồ sơ & Tài chính</h6></li>
                             <li><a class="dropdown-item @IsActive("Profile")" asp-controller="Profile" asp-action="MyProfile"><i class="bi bi-person-vcard me-2"></i>Thông tin cá nhân</a></li>
                             <li><a class="dropdown-item @IsActive("MyCertification")" asp-controller="MyCertification" asp-action="Index"><i class="bi bi-award me-2"></i>Chứng chỉ & Bằng cấp</a></li>
-                            <li><a class="dropdown-item @IsActive("EmployeeSalary")" asp-controller="EmployeeSalary" asp-action="Index"><i class="bi bi-cash-coin me-2"></i>Lương thưởng</a></li>
-
+                           
                             <li><hr class="dropdown-divider"></li>
                             <li><h6 class="dropdown-header">Lịch sử hoạt động</h6></li>
                             <li><a class="dropdown-item @IsActive("Attendance")" asp-controller="Attendance" asp-action="MyAttendance"><i class="bi bi-calendar-check me-2"></i>Lịch sử điểm danh</a></li>
@@ -248,7 +248,10 @@
                                     <i class="fa fa-users me-2 text-muted"></i>Đội ngũ của tôi
                                 </a>
                             </li>
+                            @if (roles.Contains("Admin") || roles.Contains("Manager"))
+                            {
                             <li><a class="dropdown-item @IsActive("Overtimes", "OvertimeRecord")" asp-controller="Overtimes" asp-action="OvertimeRecord"><i class="bi bi-list-check me-2"></i>Phiếu OT đã tạo(trưởng phòng)</a></li>
+                            }
                         </ul>
                     </li>
 
@@ -264,7 +267,10 @@
                             <li><hr class="dropdown-divider"></li>
                             <li><h6 class="dropdown-header">Hỗ trợ kỹ thuật</h6></li>
                             <li><a class="dropdown-item @IsActive("HelpDesk")" asp-controller="HelpDesk" asp-action="Index"><i class="bi bi-headset me-2"></i>Gửi yêu cầu IT</a></li>
+                            @if (roles.Contains("Admin") || roles.Contains("IT") || roles.Contains("IT Manager"))
+                            {
                             <li><a class="dropdown-item @IsActive("TicketManager", "ProcessTicket")" asp-controller="TicketManager" asp-action="ProcessTicket"><i class="bi bi-ticket-perforated me-2"></i>Xử lý yêu cầu IT(Hỗ trợ kĩ thuật)</a></li>
+                            }
                         </ul>
                     </li>
 
@@ -278,8 +284,8 @@
                                     <i class="bi bi-journal-bookmark me-2 text-muted"></i>Khóa học của tôi
                                 </a>
                             </li>
-
-                            @if (roles.Contains("Admin") || roles.Contains("Manager") || roles.Contains("Director") || roles.Contains("Checker"))
+                          
+                            @if (roles.Contains("Admin") || roles.Contains("Director") || roles.Contains("Checker"))
                             {
                                 <li><hr class="dropdown-divider"></li>
                                 <li><h6 class="dropdown-header">Quản trị</h6></li>
@@ -311,6 +317,8 @@
                                 <li><hr class="dropdown-divider"></li>
 
                                 <li><h6 class="dropdown-header">Duyệt & Xử lý</h6></li>
+                            @if (roles.Contains("Manager"))
+                                {
                                 <li>
                                     <a class="dropdown-item @IsActive("Leaves", "Manager")" asp-controller="Leaves" asp-action="Manager">
                                         <i class="bi bi-person-check me-2"></i>Duyệt nghỉ phép cấp dưới (trưởng phòng)
@@ -322,19 +330,48 @@
                                         <i class="bi bi-diagram-3 me-2"></i>Duyệt nghỉ phép phòng ban trực thuộc (phó tổng phòng ban cha)
                                     </a>
                                 </li>
-
+                         
 
                                 <li><a class="dropdown-item" asp-controller="MyNotification" asp-action="MyNotification"><i class="bi bi-bell me-2"></i>Quản lý thông báo(trưởng phòng)</a></li>
                                 <li><a class="dropdown-item" asp-controller="Overtimes" asp-action="ParentOvertimeList"><i class="bi bi-clock me-2"></i>Duyệt OT (Phòng ban trực thuộc phó tổng)</a></li>
                                 <li><a class="dropdown-item" asp-controller="Overtimes" asp-action="ManagerOvertimeList"><i class="bi bi-diagram-3 me-2"></i>Duyệt OT (Cấp dưới)(trưởng phòng)</a></li>
+                                }
+                            @if( roles.Contains("HR") || roles.Contains("Admin") || roles.Contains("Director"))
+                                {
+                                    <li><a class="dropdown-item" asp-controller="Leaves" asp-action="HRLeavesRequest"><i class="bi bi-people me-2"></i>Quản lý đơn nghỉ phép (HR)</a></li>
+                                 }
+                            @if (roles.Contains("Accounting")){
                                 <li><a class="dropdown-item" asp-controller="Overtimes" asp-action="ListOvertimeRecord"><i class="bi bi-currency-dollar me-2"></i>Kế toán OT(kế toán)</a></li>
-
-                                @if (roles.Contains("Admin") || roles.Contains("Manager"))
+                                }
+                            @if (roles.Contains("Admin") || roles.Contains("IT Manager"))
                                 {
                                     <li><hr class="dropdown-divider"></li>
                                     <li><h6 class="dropdown-header">Hệ thống</h6></li>
-                                    <li><a class="dropdown-item @IsActive("TicketManager", "Index")" asp-controller="TicketManager" asp-action="Index"><i class="bi bi-tools me-2"></i>Quản lý Ticket IT(trưởng phòng hỗ trợ kĩ thuật)</a></li>
-                                    <li><a class="dropdown-item @IsActive("Users")" asp-controller="Users" asp-action="Index"><i class="bi bi-people me-2"></i>Quản lý Người dùng(phòng hỗ trọ kĩ thuật)</a></li>
+                                    <li><a class="dropdown-item @IsActive("TicketManager", "Index")" asp-controller="TicketManager" asp-action="Index"><i class="bi bi-tools me-2"></i>Quản lý Ticket IT</a></li>
+                                    
+                                <li>
+                                    <a class="dropdown-item @IsActive("Resources")"
+                                       asp-controller="Resources" asp-action="Index">
+                                        <i class="fa fa-calendar-check me-2 text-muted"></i> Tài nguyên
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item @IsActive("Permissions")"
+                                       asp-controller="Permissions" asp-action="Index">
+                                        <i class="fa fa-id-card me-2 text-muted"></i> Quyền hạn
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item @IsActive("Roles")"
+                                       asp-controller="Roles" asp-action="Index">
+                                        <i class="fa fa-id-card me-2 text-muted"></i> Chức vụ
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item @IsActive("Users")" asp-controller="Users" asp-action="Index">
+                                        <i class="fa fa-users me-2 text-muted"></i> Tài khoản
+                                    </a>
+                                </li>
                                 }
                             </ul>
                         </li>
