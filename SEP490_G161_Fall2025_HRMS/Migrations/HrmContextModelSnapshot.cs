@@ -245,9 +245,7 @@ namespace SEP490_G161_Fall2025_HRMS.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime>("Timestamp")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime")
-                        .HasDefaultValueSql("(getdate())");
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("UserAgent")
                         .IsUnicode(true)

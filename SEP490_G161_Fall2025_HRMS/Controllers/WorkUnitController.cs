@@ -20,7 +20,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             _deptService = deptService;
         }
         //=========Manager APIs =============//
-        [Authorize]
+        [Authorize(Policy = "Per-WorkUnit-Create")]
         [HttpPost("create-summary")]
         public async Task<IActionResult> CreateSummary(int month, int? year)
         {
@@ -28,7 +28,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _service.CreateSummary(empId, month, year);
             return Ok(result);
         }
-        [Authorize]
+        [Authorize(Policy = "Per-WorkUnit-View")]
         [HttpGet("get-all-summary")]
         public async Task<IActionResult> GetAllSummary([FromQuery] GetSummaryRequestDto request)
         {
@@ -37,7 +37,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _service.GetAllSummary(empId, request);
             return Ok(result);
         }
-        [Authorize]
+        [Authorize(Policy = "Per-WorkUnit-Update")]
         [HttpPost("approve-emp-summary")]
         public async Task<IActionResult> ApproveEmpSummary([FromForm] int empSumId, [FromForm] bool isAprove)
         {
@@ -46,7 +46,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _service.ApproveEmpSummary(empId, empSumId, isAprove);
             return Ok(result);
         }
-        [Authorize]
+        [Authorize(Policy = "Per-WorkUnit-Update")]
         [HttpPost("send-to-director")]
         public async Task<IActionResult> SendToDirector([FromForm] int month, [FromForm] int? year)
         {
@@ -55,7 +55,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             return Ok(result);
         }
         //=========Director APIs =============//
-        [Authorize]
+        [Authorize(Policy= "Per-WorkUnit-Admin")]
         [HttpGet("get-dept-summary")]
         public async Task<IActionResult> GetDeptSummary([FromQuery] int? month, [FromQuery] int? year)
         {
@@ -63,7 +63,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _deptService.GetAllSummary(empId, month, year);
             return Ok(result);
         }
-        [Authorize]
+        [Authorize(Policy = "Per-WorkUnit-Admin")]
         [HttpPost("approve-dept-summary")]
         public async Task<IActionResult> ApproveDeptSummary([FromForm] int deptSumId, [FromForm] bool isAprove)
         {
@@ -72,7 +72,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             return Ok(result);
         }
 
-        [Authorize]
+        [Authorize(Policy = "Per-WorkUnit-Admin")]
         [HttpPost("lock-dept-summary")]
         public async Task<IActionResult> LockDeptSummary([FromForm] int deptSumId, [FromForm] bool isLock)
         {

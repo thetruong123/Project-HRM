@@ -51,7 +51,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             try
             {
                 await _repo.AddTrainingAsync(training);
-                return Ok(new { message = MessageProvider.GetContent("MSg159"), data = training });
+                return Ok(new { message = MessageProvider.GetContent("MSG159"), data = training });
             }
             catch (ArgumentException ex) // Lỗi validate ngày tháng (Start > End)
             {
@@ -158,7 +158,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         // DELETE: api/trainings/5/participants/guid-emp-id
         [HttpDelete("{trainingId}/participants/{empId}")]
-        [Authorize(Policy = " Per-Trainings-Manage")]
+        [Authorize(Policy = "Per-Trainings-Manage")]
         public async Task<IActionResult> RemoveParticipant(int trainingId, Guid empId)
         {
             await _repo.RemoveParticipantAsync(trainingId, empId);

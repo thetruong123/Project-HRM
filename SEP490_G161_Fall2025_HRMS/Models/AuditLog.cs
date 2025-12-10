@@ -34,7 +34,7 @@ public partial class AuditLog
     public string? UserAgent { get; set; } // Trình duyệt, thiết bị
 
     // 10. Thời gian ghi log
-    public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+    public DateTime Timestamp { get; set; } = DateTime.UtcNow.AddHours(7);
     // Relationship
     [ForeignKey("UserId")]
     public virtual User? User { get; set; }

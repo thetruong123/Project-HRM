@@ -34,7 +34,7 @@ namespace SEP490_G161_Fall2025_HRMS.Services
                 Action = action,
                 TableName = tableName,
                 EntityId = entityId,
-                Timestamp = DateTime.UtcNow,
+                Timestamp = DateTime.UtcNow.AddHours(7),
                 IpAddress = _currentUserService.IpAddress,
                 UserAgent = _currentUserService.UserAgent,
 

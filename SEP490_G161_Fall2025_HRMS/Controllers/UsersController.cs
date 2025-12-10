@@ -124,6 +124,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
         [HttpGet("users")]
+        [Authorize(Policy = "Per-Users-Manage")]
         public async Task<IActionResult> GetUsers(
             [FromQuery] string? keyword,
             [FromQuery] int? deptId,
@@ -141,6 +142,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
         [HttpPost("reset-password/{userId}")]
+        [Authorize(Policy = "Per-Users-Manage")]
+
         public async Task<IActionResult> ResetPassword([FromRoute] int userId)
         {
             try
@@ -163,6 +166,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             }
         }
 
+        [Authorize(Policy = "Per-Users-Manage")]
         [HttpPost("disable-user/{userId}")]
         public async Task<IActionResult> DisableUser([FromRoute] int userId)
         {
@@ -184,6 +188,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             });
         }
 
+        [Authorize(Policy = "Per-Users-Manage")]
         [HttpPost("active-user/{userId}")]
         public async Task<IActionResult> ActiveUser([FromRoute] int userId)
         {
@@ -206,6 +211,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         }
 
         //[Authorize]
+        [Authorize(Policy = "Per-Users-Manage")]
         [HttpPut("ChangePassword")]
         public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
         {

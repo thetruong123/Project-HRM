@@ -15,7 +15,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         {
             _repository = repository;
         }
-        [Authorize]
+        [Authorize(Policy = "Per-AuditLog-View")]
         [HttpGet("logs")]
         public async Task<IActionResult> GetLogs(
         [FromQuery] DateTime? date,
@@ -25,7 +25,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         {
             try
             {
-                var queryDate = date ?? DateTime.Now;
+                var queryDate = date ?? DateTime.UtcNow.AddHours(7);
 
                 // 1. Gọi Repo lấy dữ liệu phân trang (dạng Entity)
                 var pagedData = await _repository.GetLogsAsync(queryDate, action, pageIndex, pageSize);
