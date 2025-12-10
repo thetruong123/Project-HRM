@@ -97,7 +97,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _repo.GetDailyAttendancesByDepartment(empId, selectedDate);
             return Ok(result);
         }
-        [Authorize(Policy = "Per-Attendances-Checker")]
+        [Authorize]
         [HttpGet("get-attendances-by-empId")]
         public async Task<IActionResult> GetAttendancesByEmpId([FromQuery] int month, [FromQuery] int year)
         {
