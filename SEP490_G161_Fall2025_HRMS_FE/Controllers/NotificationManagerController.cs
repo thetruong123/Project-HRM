@@ -10,17 +10,19 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
     public class NotificationManagerController : Controller
     {
         private readonly IHttpClientFactory _httpClientFactory;
-
-        public NotificationManagerController(IHttpClientFactory httpClientFactory)
+        private readonly IConfiguration _configuration;
+        public NotificationManagerController(IHttpClientFactory httpClientFactory, IConfiguration configuration)
         {
             _httpClientFactory = httpClientFactory;
+            _configuration = configuration;
         }
 
         private HttpClient GetAuthorizedClient()
         {
             var client = _httpClientFactory.CreateClient();
-            client.BaseAddress = new Uri("https://localhost:7193/");
-
+            //client.BaseAddress = new Uri("https://localhost:7193/");
+            var baseUrl = _configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+            client.BaseAddress = new Uri(baseUrl);
             var token = HttpContext.Session.GetString("JwtToken"); // token phải hợp lệ
             if (!string.IsNullOrEmpty(token))
             {

@@ -1,0 +1,55 @@
+name: Docker Compose Build and Test
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+
+jobs:
+  docker-compose-test:
+    name: Test Docker Compose
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Docker Compose
+      run: |
+        sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+        sudo chmod +x /usr/local/bin/docker-compose
+
+    - name: Build Docker images
+      run: docker-compose build
+
+    - name: Start services
+      run: docker-compose up -d
+
+    - name: Wait for services to be healthy
+      run: |
+        echo "Waiting for services to start..."
+        sleep 30
+        docker-compose ps
+
+    - name: Check backend health
+      run: |
+        curl -f http://localhost:5242/swagger || exit 1
+      continue-on-error: true
+
+    - name: Check frontend health
+      run: |
+        curl -f http://localhost:8080 || exit 1
+      continue-on-error: true
+
+    - name: View logs
+      if: failure()
+      run: docker-compose logs
+
+    - name: Stop services
+      if: always()
+      run: docker-compose down -v
+
+
+

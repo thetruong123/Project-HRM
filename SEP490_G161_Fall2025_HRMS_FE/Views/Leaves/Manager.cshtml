@@ -1,8 +1,10 @@
 ﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Models.ViewModels.LeaveViewModel>
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
 @{
     ViewData["Title"] = "Xử lý đơn nghỉ - Quản lý";
     Layout = "~/Views/Shared/_Layout_Employee.cshtml";
     var token = Context.Session.GetString("JwtToken") ?? "";
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
 }
 
 <div class="container py-4">
@@ -184,9 +186,9 @@
         document.querySelectorAll('button[data-bs-target="#rejectModal"]').forEach(btn => {
             btn.addEventListener('click', e => selectedLeaveId = e.currentTarget.getAttribute('data-id'));
         });
-
+        const API_BASE_URL = "@publicApiUrl";
         // URL API backend
-        const API_BASE = "https://localhost:7193/api/leaves";
+        const API_BASE = `${API_BASE_URL}/api/leaves`;
 
         // ================= DUYỆT ĐƠN =================
         document.getElementById('confirmApprove').addEventListener('click', async () => {

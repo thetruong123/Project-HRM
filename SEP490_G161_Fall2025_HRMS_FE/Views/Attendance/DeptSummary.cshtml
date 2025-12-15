@@ -1,5 +1,5 @@
 ﻿@{
-    ViewData["Title"] = "Department Summary";
+    ViewData["Title"] = "Công phòng ban";
     Layout = "_Layout_Admin";
 }
 
@@ -561,8 +561,15 @@
 
         function calculateTotal() {
             let total = 0;
-            document.querySelectorAll('.total-wu').forEach(td => total += parseFloat(td.textContent) || 0);
-            document.getElementById('totalWU').textContent = total.toFixed(3);
+                document.querySelectorAll('.total-wu').forEach(td => {
+            // BƯỚC 1: Lấy text từ các dòng, đổi dấu phẩy (,) thành dấu chấm (.) để tính toán
+            // Nếu không replace, parseFloat sẽ bỏ qua phần thập phân khi gặp dấu phẩy
+            let textVal = td.textContent.replace(',', '.');
+            total += parseFloat(textVal) || 0;
+        });
+
+        // BƯỚC 2: Khi hiển thị tổng, đổi lại dấu chấm (.) thành dấu phẩy (,)
+        document.getElementById('totalWU').textContent = total.toFixed(3).replace('.', ',');
         }
 
         // --- 3. CREATE ROW (LOGIC QUAN TRỌNG Ở ĐÂY) ---
@@ -605,7 +612,7 @@
                 <td><strong>${item.abbreviation}</strong></td>
                 <td>${item.deptName}</td>
                 <td>${item.month}/${item.year}</td>
-                <td class="total-wu fw-bold text-primary">${item.totalWorkUnits.toFixed(3)}</td>
+               <td class="total-wu fw-bold text-primary">${(item.totalWorkUnits || 0).toFixed(3).replace('.', ',')}</td>
                 <td>${statusHtml}</td>
                 <td>${lockHtml}</td>
                 <td>

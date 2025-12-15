@@ -1,8 +1,10 @@
 ﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeCertificationDtos>
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
 @{
     ViewData["Title"] = "Chứng chỉ / Bằng cấp";
     Layout = "_Layout_Admin";
     var token = Context.Session.GetString("JwtToken") ?? "";
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
 }
 
 <style>
@@ -359,7 +361,7 @@
     </script>
 }
 <script>
-    const apiBase = "https://localhost:7193/api/EmployeesCertification";
+    const apiBase = "@publicApiUrl/api/EmployeesCertification";
     const jwtToken = '@token'; // Lấy token từ Razor
 
     // Hàm tiện ích để xử lý phản hồi chung (Check 401, 403)

@@ -1,6 +1,8 @@
-﻿@{
+﻿@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
+@{
     Layout = "_LayoutFace";
     ViewData["Title"] = "Chấm công ra";
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
 }
 
 @section Styles {
@@ -144,11 +146,15 @@
         const submitBtn = document.getElementById('submitBtn');
         const empNoInput = document.getElementById('empNo');
         const message = document.getElementById('message');
-
+        const API_BASE_URL = "@publicApiUrl";
         let stream = null;
         let capturedBlob = null;
 
-        // 1. Start Camera
+        // --- 1. SET UP VIDEO NHƯ SOI GƯƠNG (UX) ---
+        // Lật video bằng CSS để người dùng thấy tự nhiên
+        video.style.transform = "scaleX(-1)";
+
+        // 2. Start Camera
         async function startCamera() {
             try {
                 stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
@@ -162,6 +168,7 @@
                 captureBtn.classList.remove('d-none');
                 submitBtn.classList.add('d-none');
                 retryBtn.classList.add('d-none');
+                message.innerHTML = ''; // Xóa thông báo cũ
 
                 checkInput();
             } catch (err) {
@@ -182,7 +189,7 @@
 
         empNoInput.addEventListener('input', checkInput);
 
-        // 2. Capture
+        // 3. Capture
         captureBtn.addEventListener('click', () => {
             if (!empNoInput.value.trim()) {
                 showMessage('⚠️ Chưa nhập mã nhân viên!', 'text-warning');
@@ -193,16 +200,19 @@
             canvas.width = video.videoWidth;
             canvas.height = video.videoHeight;
 
-            // Lật ảnh để khi gửi lên server không bị ngược (do css đã mirror video)
-            ctx.save();
-            ctx.scale(-1, 1);
-            ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
-            ctx.restore();
+            // --- SỬA LOGIC QUAN TRỌNG TẠI ĐÂY ---
+            // KHÔNG lật ảnh trên Canvas. Gửi ảnh gốc cho AI.
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
             // Chuyển UI
             video.classList.add('d-none');
             canvas.classList.remove('d-none');
-            scanLine.style.display = 'none'; // Tắt tia quét
+
+            // Nếu muốn Canvas hiển thị trên màn hình cũng ngược (cho đẹp mắt người dùng)
+            // thì dùng CSS, nhưng dữ liệu gốc vẫn đúng chiều.
+            canvas.style.transform = "scaleX(-1)";
+
+            scanLine.style.display = 'none';
 
             captureBtn.classList.add('d-none');
             submitBtn.classList.remove('d-none');
@@ -212,24 +222,23 @@
 
             canvas.toBlob(blob => {
                 capturedBlob = blob;
-            }, 'image/jpeg', 0.9);
+            }, 'image/jpeg', 0.95); // Tăng chất lượng ảnh lên chút
 
             showMessage('📸 Đã chụp. Nhấn xác nhận để Check Out.', 'text-info');
         });
 
-        // 3. Retry
+        // 4. Retry
         retryBtn.addEventListener('click', () => {
             message.innerHTML = '';
             capturedBlob = null;
             startCamera();
         });
 
-        // 4. Submit (API Check Out)
+        // 5. Submit (API Check Out)
         submitBtn.addEventListener('click', async () => {
             const empNo = empNoInput.value.trim();
             if (!capturedBlob || !empNo) return;
 
-            // Hiển thị loading overlay từ Layout
             if (typeof showLoading === 'function') showLoading(true);
 
             const formData = new FormData();
@@ -237,8 +246,8 @@
             formData.append("Image", capturedBlob, "checkout.jpg");
 
             try {
-                // Gửi tới API Check Out
-                const res = await fetch('https://localhost:7193/api/Face/check-out', {
+                // Fetch cú pháp đúng rồi
+                const res = await fetch(`${API_BASE_URL}/api/Face/check-out`, {
                     method: 'POST',
                     body: formData
                 });
@@ -247,12 +256,12 @@
                 let apiMessage = rawText;
                 try {
                     const data = JSON.parse(rawText);
-                    apiMessage = data.message || data.error || data.Response || rawText;
+                    // Lấy message chuẩn từ API
+                    apiMessage = data.message || data.error || data.title || rawText;
                 } catch {}
 
                 if (res.ok) {
                     showMessage(`👋 ${apiMessage}`, 'text-success fw-bold');
-                    // Reset sau 3s
                     setTimeout(() => {
                         empNoInput.value = '';
                         retryBtn.click();

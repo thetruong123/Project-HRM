@@ -1,8 +1,9 @@
 ﻿@using System.Text.Json
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     ViewData["Title"] = "Sơ đồ tổ chức";
     Layout = "_Layout_Admin";
-
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
     // Chuẩn hoá dữ liệu Model để chuyển sang JSON client-side dễ dùng
     var orgData = ((IEnumerable<dynamic>)Model).Select(d => new
     {
@@ -641,7 +642,7 @@
 <script>
     const jwtToken = '@token';
     const departments = @Html.Raw(orgJson);
-
+    const API_BASE_URL = "@publicApiUrl";
     // --- 1. HÀM GỌI API CHUNG (WRAPPER) ---
     // Hàm này tự động thêm Token và xử lý lỗi 401/403
     async function secureFetch(url, options = {}) {
@@ -773,7 +774,7 @@
         headSelect.innerHTML = '<option value="">— Không có —</option>';
 
         // SỬ DỤNG secureFetch THAY VÌ fetch THƯỜNG
-        const res = await secureFetch(`https://localhost:7193/api/Employees/get-employee-by-dep/${dept.deptID}`);
+        const res = await secureFetch(`${baseUrl}/api/Employees/get-employee-by-dep/${dept.deptID}`);
 
         if (res && res.ok) {
             try {
@@ -825,7 +826,7 @@
         const parentId = document.getElementById('newDeptParent').value || null;
 
         // SỬ DỤNG secureFetch THAY VÌ fetch THƯỜNG
-        const res = await secureFetch('https://localhost:7193/api/Departments/merge', {
+        const res = await secureFetch(`${API_BASE_URL}/api/Departments/merge`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'

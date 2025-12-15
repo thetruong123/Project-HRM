@@ -1,0 +1,70 @@
+services:
+  # SQL Server Database
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2019-CU18-ubuntu-20.04
+    container_name: hrms-sqlserver
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=YourStrong@Passw0rd
+      - MSSQL_PID=Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    networks:
+      - hrms-network
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 5 bash -c '</dev/tcp/127.0.0.1/1433' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  # Backend API
+  backend:
+    build:
+      context: .
+      dockerfile: SEP490_G161_Fall2025_HRMS/Dockerfile
+    container_name: hrms-backend
+    ports:
+      - "5242:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__MyCnn=Server=sqlserver,1433;Database=HRM;User Id=sa;Password=YourStrong@Passw0rd;TrustServerCertificate=True;Trusted_Connection=False;
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks:
+      - hrms-network
+    volumes:
+      - ./Secrets:/app/Secrets:ro
+    restart: unless-stopped
+
+  # Frontend MVC
+  frontend:
+    build:
+      context: .
+      dockerfile: SEP490_G161_Fall2025_HRMS_FE/Dockerfile
+    container_name: hrms-frontend
+    ports:
+      - "8080:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ApiSettings__PublicUrl=http://localhost:5242
+      - ApiSettings__InternalUrl=http://backend:8080
+      - Jwt__SecretKey=ReplaceWithASecureLongRandomSecretKey_AtLeast32Chars
+    depends_on:
+      - backend
+    networks:
+      - hrms-network
+    restart: unless-stopped
+
+networks:
+  hrms-network:
+    driver: bridge
+
+volumes:
+  sqlserver_data:
+

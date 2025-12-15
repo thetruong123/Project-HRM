@@ -1,7 +1,10 @@
 ﻿@model dynamic
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
 @{
     ViewData["Title"] = "Quản lý thông báo của tôi";
     Layout = "_Layout_Employee";
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+    var token = Context.Session.GetString("JwtToken") ?? "";
 }
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
@@ -272,51 +275,98 @@
 
     <script>
         $(document).ready(function () {
-            const senderId = '@User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value';
-            let allNotifications = []; // Biến lưu toàn bộ data để search client-side
+            // 1. CẤU HÌNH & KHỞI TẠO
+            const API_BASE_URL = "@publicApiUrl";
+            const jwtToken = '@token';
+            // Lấy SenderId an toàn hơn, tránh lỗi nếu claim null
+            const senderId = '@(User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value ?? "")';
 
-            // --- CẤU HÌNH SELECT2 ---
-            const select2Config = { theme: "bootstrap-5", width: '100%', placeholder: "-- Chọn nhân viên --", allowClear: true };
-            $("#receiverId").select2({ ...select2Config, dropdownParent: $("#addNotificationModal") });
-            $("#editReceiverId").select2({ ...select2Config, dropdownParent: $("#editNotificationModal") });
+            let allNotifications = [];
 
-            // --- HELPER FUNCTIONS ---
+            // Cấu hình Select2
+            const select2Config = {
+                theme: "bootstrap-5",
+                width: '100%',
+                placeholder: "-- Chọn nhân viên --",
+                allowClear: true,
+                dropdownParent: $("#addNotificationModal") // Fix lỗi không gõ được search trong modal
+            };
 
-            // 1. Format hiển thị ngày giờ trong bảng
+            // Init Select2 cho Add Modal
+            $("#receiverId").select2(select2Config);
+
+            // Init Select2 cho Edit Modal (cần đổi dropdownParent)
+            $("#editReceiverId").select2({
+                ...select2Config,
+                dropdownParent: $("#editNotificationModal")
+            });
+
+            // 2. HELPER FUNCTIONS
+
+            // [FIX LỖI CRITICAL] Đăng ký hàm vào jQuery object
+            $.ajaxWithAuth = function(options) {
+                if (!jwtToken) {
+                    console.warn("Chưa có JWT Token");
+                }
+                return $.ajax({
+                    ...options,
+                    headers: {
+                        "Authorization": `Bearer ${jwtToken}`,
+                        ...options.headers
+                    }
+                });
+            };
+
             function formatDateDisplay(dateStr) {
                 if (!dateStr) return '<span class="text-muted small">--</span>';
                 const d = new Date(dateStr);
+                // Kiểm tra Invalid Date
+                if (isNaN(d.getTime())) return '<span class="text-muted small">--</span>';
+
                 return `<div class="d-flex flex-column line-height-sm">
                             <span class="fw-medium">${d.toLocaleDateString("vi-VN")}</span>
                             <span class="small text-muted">${d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</span>
                         </div>`;
             }
 
-            // 2. Format ngày giờ để GÁN VÀO INPUT datetime-local (Khắc phục lỗi Edit Date)
             function formatDateTimeForInput(dateStr) {
                 if (!dateStr) return "";
                 const d = new Date(dateStr);
-                // Trừ đi timezone offset để toISOString trả về giờ địa phương thay vì giờ UTC
-                // Công thức: Time gốc - (Offset phút * 60000)
+                if (isNaN(d.getTime())) return "";
                 const localDate = new Date(d.getTime() - (d.getTimezoneOffset() * 60000));
-                return localDate.toISOString().slice(0, 16); // Lấy định dạng YYYY-MM-DDTHH:mm
+                return localDate.toISOString().slice(0, 16);
             }
 
-            // 3. Render mức độ ưu tiên (Logic mới: 0=Thấp, 1=Trung, 2=Cao)
             function renderPrority(p) {
-                const v = parseInt(p || 0); // Null/Undefined về 0
+                const v = parseInt(p || 0);
                 if (v === 2) return `<span class="badge badge-pill badge-soft-danger">Cao / Khẩn</span>`;
                 if (v === 1) return `<span class="badge badge-pill badge-soft-warning">Trung bình</span>`;
                 return `<span class="badge badge-pill badge-soft-secondary">Thấp</span>`;
             }
 
-            // --- LOAD DATA ---
+            // [THÊM] Validate ngày logic
+            function validateDates(start, end) {
+                if (start && end) {
+                    if (new Date(start) > new Date(end)) {
+                        Swal.fire("Lỗi ngày tháng", "Ngày kết thúc phải lớn hơn ngày bắt đầu", "warning");
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            // 3. LOGIC CHÍNH
             window.loadNotifications = function() {
+                if(!senderId) {
+                   $("#loading").html(`<div class="text-danger py-4">Không tìm thấy thông tin người gửi (EmpId). Vui lòng đăng nhập lại.</div>`);
+                   return;
+                }
+
                 $("#loading").removeClass("d-none");
                 $("#notiTable").addClass("d-none");
 
-                $.ajax({
-                   url: `https://localhost:7193/api/Notifications/BySender/${senderId}`,
+                $.ajaxWithAuth({
+                    url: `${API_BASE_URL}/api/Notifications/BySender/${senderId}`,
                     method: "GET",
                     success: function (data) {
                         allNotifications = data || [];
@@ -324,9 +374,9 @@
                         $("#loading").addClass("d-none");
                         $("#notiTable").removeClass("d-none");
                     },
-                    error: function (err) {
-                        console.error(err);
-                        $("#loading").html(`<div class="text-danger py-4">Không thể tải dữ liệu. Vui lòng thử lại.</div>`);
+                    error: function (xhr) {
+                        console.error(xhr);
+                        $("#loading").html(`<div class="text-danger py-4">Lỗi tải dữ liệu (${xhr.status}).</div>`);
                     }
                 });
             };
@@ -338,50 +388,59 @@
                     return;
                 }
 
-                let rows = "";
-                data.forEach(n => {
-                    const isExpired = n.endDate && new Date(n.endDate) < new Date();
-                    const statusBadge = n.endDate
-                        ? (isExpired ? `<span class="badge badge-soft-secondary">Hết hạn</span>` : `<span class="badge badge-soft-success">Hiệu lực</span>`)
-                        : `<span class="badge badge-soft-info">Vô hạn</span>`;
+                let rows = data.map(n => {
+                    // Logic xác định trạng thái
+                    const now = new Date();
+                    const endDate = n.endDate ? new Date(n.endDate) : null;
+                    const isExpired = endDate && endDate < now;
 
-                    rows += `
-                        <tr class="${isExpired ? "opacity-75" : ""}">
+                    let statusBadge = `<span class="badge badge-soft-info">Vô hạn</span>`;
+                    if (endDate) {
+                        statusBadge = isExpired
+                            ? `<span class="badge badge-soft-secondary">Hết hạn</span>`
+                            : `<span class="badge badge-soft-success">Hiệu lực</span>`;
+                    }
+
+                    return `
+                        <tr class="${isExpired ? "opacity-75 bg-light" : ""}">
                             <td class="ps-4">
-                                <div class="fw-bold text-dark mb-1">${n.content}</div>
-                                <div class="text-truncate-2" style="max-width: 320px;">${n.description ?? "Không có mô tả"}</div>
+                                <div class="fw-bold text-dark mb-1">${n.content ? $("<div>").text(n.content).html() : "Không tiêu đề"}</div>
+                                <div class="text-truncate-2 small" style="max-width: 300px;" title="${n.description || ''}">${n.description || "Không có mô tả"}</div>
                             </td>
                             <td>
                                 <div class="d-flex align-items-center gap-2">
-                                    <img src="${n.senderAvatar ?? "/images/default.png"}" class="avatar-sm" onerror="this.src='https://ui-avatars.com/api/?name=${n.senderName}&background=random'">
-                                    <span class="small fw-medium text-dark">${n.senderName ?? "Hệ thống"}</span>
+                                    <img src="${n.senderAvatar || "/images/default.png"}" class="avatar-sm" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(n.senderName || 'U')}&background=random'">
+                                    <span class="small fw-medium text-dark">${n.senderName || "Hệ thống"}</span>
                                 </div>
                             </td>
                             <td>${formatDateDisplay(n.createAt)}</td>
                             <td>
-                                <div class="small">
-                                    <div class="mb-1"><i class="bi bi-play-circle text-success me-1"></i> ${formatDateDisplay(n.startDate)}</div>
-                                    <div><i class="bi bi-stop-circle text-danger me-1"></i> ${formatDateDisplay(n.endDate)}</div>
+                                <div class="small" style="font-size: 0.8rem">
+                                    <div class="mb-1 text-nowrap"><i class="bi bi-play-circle text-success me-1"></i> ${formatDateDisplay(n.startDate)}</div>
+                                    <div class="text-nowrap"><i class="bi bi-stop-circle text-danger me-1"></i> ${formatDateDisplay(n.endDate)}</div>
                                 </div>
                             </td>
                             <td class="text-center">${renderPrority(n.prority)}</td>
                             <td class="text-center">${statusBadge}</td>
                             <td class="text-end pe-4">
-                                <button class="btn btn-sm btn-outline-primary me-1" onclick='openEditModal(${JSON.stringify(n)})' title="Sửa"><i class="bi bi-pencil-square"></i></button>
-                                <button class="btn btn-sm btn-outline-danger" onclick="deleteNotification(${n.notiId})" title="Xóa"><i class="bi bi-trash"></i></button>
+                                <button class="btn btn-sm btn-outline-primary me-1 border-0 bg-white shadow-sm" onclick='openEditModal(${JSON.stringify(n).replace(/'/g, "&#39;")})' title="Sửa"><i class="bi bi-pencil-square"></i></button>
+                                <button class="btn btn-sm btn-outline-danger border-0 bg-white shadow-sm" onclick="deleteNotification(${n.notiId})" title="Xóa"><i class="bi bi-trash"></i></button>
                             </td>
                         </tr>`;
-                });
+                }).join('');
+
                 tbody.html(rows);
             }
 
-            // --- FILTER ---
+            // Filter logic
             function applyFilter() {
                 const text = $("#searchInput").val().toLowerCase();
                 const prority = $("#filterPrority").val();
 
                 const filtered = allNotifications.filter(n => {
-                    const matchText = (n.content?.toLowerCase().includes(text) || n.senderName?.toLowerCase().includes(text));
+                    const content = (n.content || "").toLowerCase();
+                    const sender = (n.senderName || "").toLowerCase();
+                    const matchText = content.includes(text) || sender.includes(text);
                     const matchPrority = prority === "" ? true : (parseInt(n.prority || 0) == parseInt(prority));
                     return matchText && matchPrority;
                 });
@@ -390,11 +449,24 @@
             $("#searchInput").on("keyup", applyFilter);
             $("#filterPrority").on("change", applyFilter);
 
-            // --- ADD ---
+            // 4. ADD NOTIFICATION
+            // Reset form khi mở modal Add
+            $('#addNotificationModal').on('show.bs.modal', function () {
+                $("#notificationForm")[0].reset();
+                $("#notificationForm").removeClass('was-validated');
+                $("#receiverId").val(null).trigger("change");
+                // Mặc định ngày bắt đầu là hiện tại
+                $("#startDate").val(formatDateTimeForInput(new Date()));
+            });
+
             $("#notificationForm").submit(function (e) {
                 e.preventDefault();
-                if (!senderId) { Swal.fire("Lỗi", "Không xác định người gửi", "error"); return; }
                 if (!this.checkValidity()) { e.stopPropagation(); $(this).addClass('was-validated'); return; }
+
+                // Validate logic ngày
+                const start = $("#startDate").val();
+                const end = $("#endDate").val();
+                if (!validateDates(start, end)) return;
 
                 const payload = {
                     senderId: senderId,
@@ -404,29 +476,26 @@
                     description: $("#description").val() || "",
                     createAt: new Date().toISOString(),
                     updateAt: new Date().toISOString(),
-                    startDate: $("#startDate").val() ? new Date($("#startDate").val()).toISOString() : null,
-                    endDate: $("#endDate").val() ? new Date($("#endDate").val()).toISOString() : null,
-                    prority: parseInt($("#prority").val() || 0) // Mặc định 0 là Thấp
+                    startDate: start ? new Date(start).toISOString() : null,
+                    endDate: end ? new Date(end).toISOString() : null,
+                    prority: parseInt($("#prority").val() || 0)
                 };
 
-                $.ajax({
-                    url: 'https://localhost:7193/api/Notifications/add',
+                $.ajaxWithAuth({
+                    url: `${API_BASE_URL}/api/Notifications/add`,
                     method: 'POST',
                     contentType: 'application/json',
                     data: JSON.stringify(payload),
                     success: function () {
                         $("#addNotificationModal").modal('hide');
-                        $("#notificationForm")[0].reset();
-                        $("#notificationForm").removeClass('was-validated');
-                        $("#receiverId").val(null).trigger("change");
                         loadNotifications();
-                        Swal.fire({ icon: 'success', title: 'Thành công', text: 'Đã thêm thông báo', timer: 1500, showConfirmButton: false });
+                        Swal.fire({ icon: 'success', title: 'Thành công', text: 'Đã thêm thông báo mới', timer: 1500, showConfirmButton: false });
                     },
                     error: handleAjaxError
                 });
             });
 
-            // --- EDIT ---
+            // 5. EDIT NOTIFICATION
             window.openEditModal = function(noti) {
                 $("#editNotiId").val(noti.notiId);
                 $("#editContent").val(noti.content);
@@ -434,7 +503,6 @@
                 $("#editDeptId").val(noti.deptId ?? "");
                 $("#editReceiverId").val(noti.receiverId ?? "").trigger("change");
 
-                // SỬ DỤNG HÀM FIX LỖI DATE TẠI ĐÂY
                 $("#editStartDate").val(formatDateTimeForInput(noti.startDate));
                 $("#editEndDate").val(formatDateTimeForInput(noti.endDate));
 
@@ -445,18 +513,24 @@
             $("#editNotificationForm").submit(function(e) {
                 e.preventDefault();
                 const notiId = $("#editNotiId").val();
+
+                // Validate logic ngày
+                const start = $("#editStartDate").val();
+                const end = $("#editEndDate").val();
+                if (!validateDates(start, end)) return;
+
                 const payload = {
                     content: $("#editContent").val(),
                     description: $("#editDescription").val(),
                     deptId: $("#editDeptId").val() ? parseInt($("#editDeptId").val()) : null,
                     receiverId: $("#editReceiverId").val() || null,
-                    startDate: $("#editStartDate").val() ? new Date($("#editStartDate").val()).toISOString() : null,
-                    endDate: $("#editEndDate").val() ? new Date($("#editEndDate").val()).toISOString() : null,
+                    startDate: start ? new Date(start).toISOString() : null,
+                    endDate: end ? new Date(end).toISOString() : null,
                     prority: parseInt($("#editPrority").val() || 0)
                 };
 
-                $.ajax({
-                    url: `https://localhost:7193/api/Notifications/update/${notiId}`,
+                $.ajaxWithAuth({
+                    url: `${API_BASE_URL}/api/Notifications/update/${notiId}`,
                     method: "PUT",
                     contentType: "application/json",
                     data: JSON.stringify(payload),
@@ -469,24 +543,25 @@
                 });
             });
 
-            // --- DELETE ---
+            // 6. DELETE
             window.deleteNotification = function (id) {
                 Swal.fire({
-                    title: 'Xóa thông báo?',
-                    text: "Thông báo này sẽ bị ẩn khỏi danh sách",
+                    title: 'Xác nhận xóa?',
+                    text: "Bạn có chắc chắn muốn xóa thông báo này?",
                     icon: 'warning',
                     showCancelButton: true,
                     confirmButtonColor: '#dc3545',
-                    confirmButtonText: 'Xóa ngay',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'Xóa',
                     cancelButtonText: 'Hủy'
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        $.ajax({
-                            url: `https://localhost:7193/api/Notifications/delete/${id}`,
-                            method: "PUT",
+                        $.ajaxWithAuth({
+                            url: `${API_BASE_URL}/api/Notifications/delete/${id}`,
+                            method: "PUT", // Hoặc DELETE tùy API của bạn
                             success: function () {
                                 loadNotifications();
-                                Swal.fire('Đã xóa!', 'Thông báo đã được ẩn thành công.', 'success');
+                                Swal.fire('Đã xóa!', 'Thông báo đã được xóa.', 'success');
                             },
                             error: handleAjaxError
                         });
@@ -496,12 +571,18 @@
 
             function handleAjaxError(xhr) {
                 let msg = "Có lỗi xảy ra!";
-                if (xhr.responseJSON && xhr.responseJSON.errors) msg = JSON.stringify(xhr.responseJSON.errors);
-                else if (xhr.responseText) msg = xhr.responseText;
-                Swal.fire("Lỗi", msg, "error");
+                if (xhr.responseJSON && xhr.responseJSON.errors) {
+                    // Gom lỗi từ ModelState
+                    msg = Object.values(xhr.responseJSON.errors).flat().join('<br>');
+                }
+                else if (xhr.responseText) {
+                    msg = xhr.responseText; // Cẩn thận XSS ở đây nếu API trả về HTML
+                    if(msg.length > 100) msg = "Lỗi hệ thống (" + xhr.status + ")";
+                }
+                Swal.fire({ icon: 'error', title: 'Lỗi', html: msg });
             }
 
-            // Init
+            // Start
             loadNotifications();
         });
     </script>

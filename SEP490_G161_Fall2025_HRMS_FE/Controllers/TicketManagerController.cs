@@ -10,16 +10,18 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
     public class TicketManagerController : Controller
     {
         private readonly IHttpClientFactory _httpClientFactory;
-
-        public TicketManagerController(IHttpClientFactory httpClientFactory)
+        private readonly IConfiguration _configuration;
+        public TicketManagerController(IHttpClientFactory httpClientFactory, IConfiguration configuration)
         {
             _httpClientFactory = httpClientFactory;
+            _configuration = configuration;
         }
         private HttpClient GetAuthorizedClient()
         {
             var client = _httpClientFactory.CreateClient("AuthorizedClient");
-            client.BaseAddress = new Uri("https://localhost:7193/");
-
+            //client.BaseAddress = new Uri("https://localhost:7193/");
+            var baseUrl = _configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+            client.BaseAddress = new Uri(baseUrl);
             var token = HttpContext.Session.GetString("JwtToken");
             if (!string.IsNullOrEmpty(token))
             {
