@@ -10,17 +10,21 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
     public class OvertimesController : Controller
     {
         private readonly IHttpClientFactory _httpClientFactory;
-
-        public OvertimesController(IHttpClientFactory httpClientFactory)
+        private readonly ILogger<OvertimesController> _logger;
+        private readonly IConfiguration _configuration;
+        public OvertimesController(IHttpClientFactory httpClientFactory, ILogger<OvertimesController> logger, IConfiguration configuration)
         {
             _httpClientFactory = httpClientFactory;
+            _logger = logger;
+            _configuration = configuration;
         }
 
         private HttpClient GetAuthorizedClient()
         {
             var client = _httpClientFactory.CreateClient();
-            client.BaseAddress = new Uri("https://localhost:7193/");
-
+            //client.BaseAddress = new Uri("https://localhost:7193/");
+            var baseUrl = _configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+            client.BaseAddress = new Uri(baseUrl);
             var token = HttpContext.Session.GetString("JwtToken");
             if (!string.IsNullOrEmpty(token))
             {
@@ -52,6 +56,179 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         // ===============================
         //           MAIN ACTIONS
         // ===============================
+
+
+        [HttpGet]
+        public async Task<IActionResult> ParentOvertimeList()
+        {
+            try
+            {
+                var client = GetAuthorizedClient();
+
+                // 🔹 Lấy EmpId từ Claims
+                var empIdStr = User.FindFirst("EmpId")?.Value;
+                if (string.IsNullOrEmpty(empIdStr))
+                {
+                    ViewBag.Error = "Không tìm thấy thông tin nhân viên.";
+                    return View("OvertimesRequestHistory", new List<OvertimeRequestResponseDto>());
+                }
+
+                var empId = Guid.Parse(empIdStr);
+
+                // 🔹 1. Lấy thông tin nhân viên (để biết DepartmentId)
+                var empResponse = await client.GetAsync($"api/Employees/get-employee/{empId}");
+                var authCheck = CheckAuth(empResponse);
+                if (authCheck != null) return authCheck;
+                if (!empResponse.IsSuccessStatusCode)
+                {
+                    ViewBag.Error = $"Không lấy được thông tin nhân viên. Status: {empResponse.StatusCode}";
+                    return View(new List<OvertimeRequestResponseDto>());
+                }
+
+                var empJson = await empResponse.Content.ReadAsStringAsync();
+                var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+                var empData = JsonSerializer.Deserialize<EmployeeDto>(empJson, options);
+
+                if (empData == null)
+                {
+                    ViewBag.Error = "Dữ liệu nhân viên không hợp lệ!";
+                    return View(new List<OvertimeRequestResponseDto>());
+                }
+
+                var departmentId = empData.DeptId;
+
+                // 🔹 2. Lấy nhân viên trong phòng (combobox)
+                var empByDepResponse = await client.GetAsync($"api/Employees/dept-heads/by-dept/{departmentId}");
+                authCheck = CheckAuth(empByDepResponse);
+                if (authCheck != null) return authCheck;
+                if (empByDepResponse.IsSuccessStatusCode)
+                {
+                    var empByDepJson = await empByDepResponse.Content.ReadAsStringAsync();
+                    ViewBag.Employees = JsonSerializer.Deserialize<List<EmployeeDto>>(empByDepJson, options);
+                }
+                else
+                {
+                    ViewBag.Employees = new List<EmployeeDto>();
+                }
+
+                // 🔹 3. Gọi API lấy yêu cầu OT của các trưởng phòng con
+                var response = await client.GetAsync($"api/OvertimeRequests/by-parent-dept-head/{departmentId}");
+                if (response.IsSuccessStatusCode)
+                {
+                    var jsonString = await response.Content.ReadAsStringAsync();
+                    var data = JsonSerializer.Deserialize<List<OvertimeRequestResponseDto>>(jsonString, options);
+
+                    TempData["OvertimeRequests"] = JsonSerializer.Serialize(data);
+                    return View(data);
+                }
+
+                ViewBag.Error = $"API trả về lỗi: {response.StatusCode}";
+            }
+            catch (Exception ex)
+            {
+                ViewBag.Error = ex.Message;
+            }
+
+            return View(new List<OvertimeRequestResponseDto>());
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> MyOvertimeRecord()
+        {
+            // Lấy EmpId từ Claims
+            var empIdStr = User.FindFirst("EmpId")?.Value;
+            if (string.IsNullOrEmpty(empIdStr))
+            {
+                ViewBag.Error = "Không tìm thấy thông tin nhân viên.";
+                return View(new List<OvertimeRecordDto>());
+            }
+
+            try
+            {
+                var empId = Guid.Parse(empIdStr);
+                var client = GetAuthorizedClient();
+
+                // Gọi API lấy OT theo EmpId
+                var response = await client.GetAsync($"api/OvertimeRecord/by-emp/{empId}");
+                var authCheck = CheckAuth(response);
+                if (authCheck != null) return authCheck;
+                if (!response.IsSuccessStatusCode)
+                {
+                    ViewBag.Error = $"API trả về lỗi: {response.StatusCode}";
+                    return View(new List<OvertimeRecordDto>());
+                }
+
+                var json = await response.Content.ReadAsStringAsync();
+                var data = JsonSerializer.Deserialize<List<OvertimeRecordDto>>(
+                    json,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                );
+
+                return View(data ?? new List<OvertimeRecordDto>());
+            }
+            catch (Exception ex)
+            {
+                ViewBag.Error = $"Đã xảy ra lỗi: {ex.Message}";
+                return View(new List<OvertimeRecordDto>());
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> DirectorOvertimeList()
+        {
+            try
+            {
+                var client = GetAuthorizedClient();
+
+                // 🔹 Lấy EmpId từ Claims
+                var empIdStr = User.FindFirst("EmpId")?.Value;
+                if (string.IsNullOrEmpty(empIdStr))
+                {
+                    ViewBag.Error = "Không tìm thấy thông tin nhân viên.";
+                    return View("OvertimesRequestHistory", new List<OvertimeRequestResponseDto>());
+                }
+
+                // Không cần parse empId vì không dùng trong logic
+                // var empId = Guid.Parse(empIdStr);
+
+                var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+
+                // 🔹 1. Lấy toàn bộ dept-heads cho combobox
+                var empByDepResponse = await client.GetAsync("api/Employees/dept-heads");
+                var authCheck = CheckAuth(empByDepResponse);
+                if (authCheck != null) return authCheck;
+                if (empByDepResponse.IsSuccessStatusCode)
+                {
+                    var empJson = await empByDepResponse.Content.ReadAsStringAsync();
+                    ViewBag.Employees = JsonSerializer.Deserialize<List<EmployeeDto>>(empJson, options);
+                }
+                else
+                {
+                    ViewBag.Employees = new List<EmployeeDto>();
+                }
+
+                // 🔹 2. Lấy danh sách request dành riêng cho director
+                var response = await client.GetAsync("api/OvertimeRequests/for-director");
+                 authCheck = CheckAuth(response);
+                if (authCheck != null) return authCheck;
+                if (response.IsSuccessStatusCode)
+                {
+                    var jsonString = await response.Content.ReadAsStringAsync();
+                    var data = JsonSerializer.Deserialize<List<OvertimeRequestResponseDto>>(jsonString, options);
+
+                    TempData["OvertimeRequests"] = JsonSerializer.Serialize(data);
+                    return View(data);
+                }
+
+                ViewBag.Error = $"API trả về lỗi: {response.StatusCode}";
+            }
+            catch (Exception ex)
+            {
+                ViewBag.Error = ex.Message;
+            }
+
+            return View(new List<OvertimeRequestResponseDto>());
+        }
 
         [HttpGet]
         public IActionResult OvertimesRequest()
@@ -270,6 +447,85 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             return Json(new { success = false, message = await response.Content.ReadAsStringAsync() });
         }
+
+        [HttpPost]
+        public async Task<IActionResult> CreateManualRecord(Guid empId, DateOnly otDate, decimal hours, decimal rate)
+        {
+            var empIdClaim = User.FindFirst("EmpId")?.Value;
+
+            if (empIdClaim == null)
+                return Json(new { success = false, message = "Không tìm thấy EmpId!" });
+            try
+            {
+                var client = GetAuthorizedClient();
+
+               
+
+                var payload = new OvertimeRecordManualCreateDto
+                {
+                    EmpId = empId,
+                    OtDate = otDate,
+                    Hours = hours,
+                    Rate = rate,
+                    ApproveId = Guid.Parse(empIdClaim)
+                };
+
+                var jsonContent = new StringContent(JsonSerializer.Serialize(payload),
+                    Encoding.UTF8, "application/json");
+
+                var response = await client.PostAsync("api/OvertimeRequests/create-manual-record", jsonContent);
+
+                var respText = await response.Content.ReadAsStringAsync();
+                
+                if (response.IsSuccessStatusCode)
+                    return Json(new { success = true, message = "Đã tạo bản ghi công thành công!" });
+
+                return Json(new { success = false, message = respText });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Lỗi khi tạo manual OT");
+
+                return Json(new { success = false, message = "Lỗi server khi tạo manual OT" });
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ListOvertimeRecord()
+        {
+            try
+            {
+                var client = GetAuthorizedClient();
+
+                // Gọi API: [GET] api/OvertimeRecord/all
+                var response = await client.GetAsync("api/OvertimeRecord/all");
+
+                var authCheck = CheckAuth(response);
+                if (authCheck != null) return authCheck;
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    ViewBag.Error = await response.Content.ReadAsStringAsync();
+                    return View(new List<OvertimeRecordDto>());
+                }
+
+                var json = await response.Content.ReadAsStringAsync();
+
+                var data = JsonSerializer.Deserialize<List<OvertimeRecordDto>>(
+                    json,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                );
+
+                return View(data ?? new List<OvertimeRecordDto>());
+            }
+            catch (Exception ex)
+            {
+                ViewBag.Error = "Lỗi tải dữ liệu: " + ex.Message;
+                return View(new List<OvertimeRecordDto>());
+            }
+        }
+
+
 
     }
 }

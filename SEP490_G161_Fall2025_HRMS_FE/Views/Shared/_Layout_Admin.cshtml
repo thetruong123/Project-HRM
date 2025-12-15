@@ -1,9 +1,10 @@
-﻿@{
+﻿@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
+@{
     var roles = User.Claims
         .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
         .Select(c => c.Value)
         .Distinct();
-    
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
     var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
     // Helper check active menu
     string IsActive(string controller, string action = null)
@@ -317,11 +318,7 @@
                             </li>
                             @if (roles.Contains("Manager") || roles.Contains("Admin") || roles.Contains("Checker"))
                             {
-                                <li>
-                                    <a class="dropdown-item @IsActive("Overtimes", "ManagerOvertimeList")" asp-controller="Overtimes" asp-action="ManagerOvertimeList">
-                                        <i class="fa fa-clock me-2 text-muted"></i> Quản lý OT
-                                    </a>
-                                </li>
+                                
                                 <li>
                                     <a class="dropdown-item @IsActive("Attendance", "Index")" asp-controller="Attendance" asp-action="Index">
                                         <i class="fa fa-clipboard-check me-2 text-muted"></i> Điểm danh
@@ -525,6 +522,7 @@
 </body>
 </html>
 <script>
+    const API_BASE_URL = "@publicApiUrl";
     $(document).ready(function() {
         // --- 1. Logic ẩn hiện mật khẩu (Giữ nguyên) ---
         $('.toggle-password').click(function() {
@@ -581,7 +579,7 @@
             btnSubmit.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i>Đang xử lý...');
 
             $.ajax({
-                url: 'https://localhost:7193/api/Users/ChangePassword', // Đổi về đường dẫn tương đối (Relative path) để tránh lỗi CORS hoặc sai port
+                url: `${API_BASE_URL}/api/Users/ChangePassword`, // Đổi về đường dẫn tương đối (Relative path) để tránh lỗi CORS hoặc sai port
                 type: 'PUT',
                 contentType: 'application/json',
                 data: JSON.stringify({

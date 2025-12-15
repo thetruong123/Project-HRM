@@ -17,7 +17,7 @@ using SEP490_G161_Fall2025_HRMS.Repositories;
 using SEP490_G161_Fall2025_HRMS.Services;
 using SEP490_G161_Fall2025_HRMS.Services.AI;
 using System.Text;
-
+using Microsoft.EntityFrameworkCore;
 namespace SEP490_G161_Fall2025_HRMS
 {
     public class Program
@@ -96,7 +96,7 @@ namespace SEP490_G161_Fall2025_HRMS
             {
                 options.AddPolicy("AllowFrontend", policy =>
                 {
-                    policy.WithOrigins("https://localhost:7275")
+                    policy.WithOrigins("https://localhost:7275", "http://localhost:8080", "http://localhost:5242")
                           .AllowAnyHeader()
                           .AllowAnyMethod()
                           .AllowCredentials();
@@ -224,9 +224,10 @@ namespace SEP490_G161_Fall2025_HRMS
             {
                 app.UseSwagger();
                 app.UseSwaggerUI();
+                app.UseHttpsRedirection();
             }
 
-            app.UseHttpsRedirection();
+      
 
             // 🚀 Bắt buộc: Cho phép CORS trước Authentication
             app.UseCors("AllowFrontend");
@@ -241,8 +242,16 @@ namespace SEP490_G161_Fall2025_HRMS
             // ==========================================================
             using (var scope = app.Services.CreateScope())
             {
-                var repo = scope.ServiceProvider.GetRequiredService<IAttendanceRepository>();
-                repo.CreateTodayAttendanceForAllAsync().Wait();
+                var services = scope.ServiceProvider;
+               
+
+                // Code tạo dữ liệu chấm công mẫu
+                try
+                {
+                    var attendanceRepo = services.GetRequiredService<IAttendanceRepository>();
+                    attendanceRepo.CreateTodayAttendanceForAllAsync().Wait();
+                }
+                catch { }
             }
 
 

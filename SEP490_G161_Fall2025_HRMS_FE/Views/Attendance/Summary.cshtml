@@ -299,7 +299,7 @@
                 <td>${item.empFullName}</td>
                 <td><span class="dept-badge">${item.deptAbbreviation || "DEPT"}</span></td>
                 <td>${item.month}/${item.year}</td>
-                <td class="work-units-cell">${item.totalWorkUnits.toFixed(2)}</td>
+                <td class="work-units-cell">${item.totalWorkUnits.toFixed(2).replace('.', ',')}</td>
                 <td><span class="status-badge ${getStatusClass(item.acceptedByManager)}">${managerStatus}</span></td>
                 <td>${item.acceptedByManagerName || "-"}</td>
                 <td><span class="status-badge ${getStatusClass(item.acceptedByDirector)}">${directorStatus}</span></td>
@@ -356,8 +356,7 @@
             document.getElementById('deptName').textContent = deptName || 'N/A';
 
             const totalApproved = summaries.filter(s => s.acceptedByManager === true).reduce((sum, s) => sum + s.totalWorkUnits, 0);
-            document.getElementById('totalApprovedWU').textContent = totalApproved.toFixed(2);
-
+            document.getElementById('totalApprovedWU').textContent = totalApproved.toFixed(2).replace('.', ',');
             const badge = document.getElementById('deptStatusBadge');
             const btnSend = document.getElementById('btnSendDirector');
             const btnApproveAll = document.getElementById('btnApproveAll'); // Lấy nút Approve All

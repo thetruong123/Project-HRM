@@ -24,6 +24,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         // GET: api/trainings?keyword=...&status=upcoming
         [HttpGet]
+        [Authorize(Policy = "Per-Trainings-Manage")]
         public async Task<IActionResult> GetTrainings([FromQuery] string? keyword, [FromQuery] string? status)
         {
             var result = await _repo.GetTrainingsAsync(keyword, status);
@@ -32,6 +33,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
         // GET: api/trainings/5
         [HttpGet("{id}")]
+        [Authorize(Policy = "Per-Trainings-Manage")]
         public async Task<IActionResult> GetTraining(int id)
         {
             var training = await _repo.GetTrainingByIdAsync(id);
@@ -109,7 +111,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
        
         // GET: api/trainings/5/participants
         [HttpGet("{id}/participants")]
-            [Authorize(Policy = " Per-Trainings-Manage")]
+            [Authorize(Policy = "Per-Trainings-Manage")]
         public async Task<IActionResult> GetParticipants(int id)
         {
             var list = await _repo.GetParticipantsByTrainingId(id);
@@ -119,7 +121,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         // POST: api/trainings/5/participants
         // Body: [ "guid-1", "guid-2" ]
         [HttpPost("{id}/participants")]
-        [Authorize(Policy = " Per-Trainings-Manage")]
+        [Authorize(Policy = "Per-Trainings-Manage")]
         public async Task<IActionResult> AddParticipants(int id, [FromBody] List<Guid> empIds)
         {
             try
@@ -136,7 +138,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
         // PUT: api/trainings/participants/result
         // Body: { "TrainingId": 1, "EmpId": "...", "Score": 8.5, "Status": "Passed" }
         [HttpPut("participants/result")]
-        [Authorize(Policy = " Per-Trainings-Manage")]
+        [Authorize(Policy = "Per-Trainings-Manage")]
         public async Task<IActionResult> UpdateResult([FromBody] UpdateResultDto dto)
         {
             try

@@ -220,7 +220,7 @@ public class AttendanceController : Controller
         var client = _httpClientFactory.CreateClient();
 
         // 1. Lấy BaseUrl từ Config thay vì Hardcode
-        string? baseUrl = _configuration["ApiSettings:BaseUrl"];
+        string? baseUrl = _configuration["ApiSettings:PublicUrl"];
         if (!string.IsNullOrEmpty(baseUrl))
         {
             // Đảm bảo URL kết thúc bằng dấu /

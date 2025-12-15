@@ -1,10 +1,11 @@
 ﻿@model SEP490_G161_Fall2025_HRMS_FE.Dtos.HelpDeskTicketProgessDto
 @using System.Security.Claims
-
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
 @{
     ViewData["Title"] = "Chi tiết ticket";
     Layout = "_Layout_Employee";
     var token = Context.Session.GetString("JwtToken") ?? "";
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
 }
 
 <style>
@@ -275,7 +276,7 @@
     // ================= CONFIG =================
     const jwtToken = '@token';
     const currentEmpId = '@Html.Raw(User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value)';
-
+    const API_BASE_URL = "@publicApiUrl";
     // ================= HELPERS =================
 
     // 1. Hàm xem ảnh preview
@@ -318,7 +319,7 @@
         const note = document.getElementById("noteInput").value;
 
         // URL API
-        const url = `https://localhost:7193/api/HelpDesk/update-status/${ticketId}?status=${encodeURIComponent(status)}&note=${encodeURIComponent(note)}&changedBy=${currentEmpId}`;
+        const url = `${API_BASE_URL}/api/HelpDesk/update-status/${ticketId}?status=${encodeURIComponent(status)}&note=${encodeURIComponent(note)}&changedBy=${currentEmpId}`;
 
         // UX: Hiển thị trạng thái Loading
         const saveBtn = document.querySelector('#updateStatusModal .btn-primary');

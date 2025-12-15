@@ -1,7 +1,9 @@
-﻿﻿@{
+﻿@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
+@{
 ViewData["Title"] = "Admin Dashboard";
 Layout = "_Layout_Admin";
 var token = Context.Session.GetString("JwtToken") ?? "";
+var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
 }
 
 
@@ -128,14 +130,14 @@ var token = Context.Session.GetString("JwtToken") ?? "";
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
 
     <script>
-        const API_BASE = "https://localhost:7193/api/AdminDashboard";
+        const API_BASE_URL = "@publicApiUrl";
         const JWT_TOKEN = "@token";
                        async function secureFetch(url, options = {}) {
             options.headers = {
                 ...(options.headers || {}),
                 "Authorization": `Bearer ${JWT_TOKEN}`
             };
-
+            
             const res = await fetch(url, options);
 
             if (res.status === 401) {
@@ -154,10 +156,10 @@ var token = Context.Session.GetString("JwtToken") ?? "";
                   async function loadDashboard() {
             try {
                         const [statsRes, topLeaveRes, deptRes, todayOtRes] = await Promise.all([
-            secureFetch(`${API_BASE}/stats`),
-            secureFetch(`${API_BASE}/top-leaves`),
-            secureFetch(`${API_BASE}/departments`),
-            secureFetch("https://localhost:7193/api/OvertimeRecord/today")
+            secureFetch(`${API_BASE_URL}/api/AdminDashboard/stats`),
+            secureFetch(`${API_BASE_URL}/api/AdminDashboard/top-leaves`),
+            secureFetch(`${API_BASE_URL}/api/AdminDashboard/departments`),
+            secureFetch(`${API_BASE_URL}/api/OvertimeRecord/today`)
         ]);
         if (!statsRes) return; // vì đã redirect 401
 

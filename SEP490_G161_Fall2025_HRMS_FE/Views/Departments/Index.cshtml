@@ -1,8 +1,9 @@
-﻿@using System.Text.Json
+@using System.Text.Json
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     ViewData["Title"] = "Sơ đồ tổ chức";
     Layout = "_Layout_Admin";
-
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
     // Chuẩn hoá dữ liệu Model để chuyển sang JSON client-side dễ dùng
     var orgData = ((IEnumerable<dynamic>)Model).Select(d => new
     {
@@ -298,8 +299,39 @@
 
 <script>
     const departments = @Html.Raw(orgJson);
-    let chart, dataTable, zoom = 1;
+    const API_BASE_URL = "@publicApiUrl";
+    // --- 1. HÀM GỌI API CHUNG (WRAPPER) ---
+    // Hàm này tự động thêm Token và xử lý lỗi 401/403
+    async function secureFetch(url, options = {}) {
+        // Khởi tạo headers nếu chưa có
+        if (!options.headers) {
+            options.headers = {};
+        }
 
+        // Thêm Authorization Header
+        options.headers['Authorization'] = `Bearer ${jwtToken}`;
+
+        try {
+            const res = await fetch(url, options);
+
+            // Xử lý lỗi xác thực tập trung
+            if (res.status === 403) {
+                window.location.href = "/Account/AccessDenied";
+                return null;
+            }
+            if (res.status === 401) {
+                alert("Phiên đăng nhập hết hạn.");
+                window.location.href = "/Account/Login";
+                return null;
+            }
+
+            return res;
+        } catch (err) {
+            console.error("Network Error:", err);
+            alert("Lỗi kết nối đến máy chủ.");
+            return null;
+        }
+    }
     google.charts.load('current', { packages: ["orgchart"] });
 
     google.charts.setOnLoadCallback(() => {
@@ -439,19 +471,24 @@
         const headSelect = document.getElementById('editHeadEmp');
         headSelect.innerHTML = '<option value="">— Không có —</option>';
 
-        try {
-            const res = await fetch(`https://localhost:7193/api/Employees/get-employee-by-dep/${dept.deptID}`);
-            if(!res.ok) throw new Error('Không lấy được danh sách nhân viên');
-            const employees = await res.json();
-            employees.forEach(emp => {
-                const opt = document.createElement('option');
-                opt.value = emp.empId;
-                opt.textContent = `${emp.lastName?.trim()} ${emp.firstName?.trim()}`;
-                if(String(emp.empId) === String(dept.headEmpID)) opt.selected = true;
-                headSelect.appendChild(opt);
-            });
-        } catch(err) {
-            console.error(err);
+
+        // SỬ DỤNG secureFetch THAY VÌ fetch THƯỜNG
+        const res = await secureFetch(`${baseUrl}/api/Employees/get-employee-by-dep/${dept.deptID}`);
+
+        if (res && res.ok) {
+            try {
+                const employees = await res.json();
+                employees.forEach(emp => {
+                    const opt = document.createElement('option');
+                    opt.value = emp.empId;
+                    opt.textContent = `${emp.lastName?.trim()} ${emp.firstName?.trim()}`;
+                    if (String(emp.empId) === String(dept.headEmpID)) opt.selected = true;
+                    headSelect.appendChild(opt);
+                });
+            } catch (err) {
+                console.error(err);
+                alert('Lỗi xử lý dữ liệu nhân viên');
+            }
         }
         new bootstrap.Modal(document.getElementById('editModal')).show();
     }
@@ -468,16 +505,52 @@
 
     function escapeHtml(unsafe){return (unsafe+'').replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
 
-    // Zoom bằng lăn chuột + Ctrl
-    document.getElementById("orgchart").addEventListener('wheel',e=>{
-        if(e.ctrlKey){
-            e.preventDefault();
-            const chartTable=document.querySelector("#orgchart table");
-            if(!chartTable)return;
-            zoom+=e.deltaY*-0.001;
-            zoom=Math.min(Math.max(0.1,zoom),5); // Tăng giới hạn zoom
-            chartTable.style.transform=`scale(${zoom})`;
-            chartTable.style.transformOrigin="top left"; // Đổi thành top left cho dễ căn chỉnh khi zoom
+
+    window.addEventListener('resize', () => { clearTimeout(this.resizeTimer); this.resizeTimer = setTimeout(() => { chart.draw(dataTable, { allowHtml: true, nodeClass: 'org-node-html', allowCollapse: true }); setTimeout(autoScaleChart, 100); }, 220); });
+
+    document.getElementById("orgchart").addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); const chartTable = document.querySelector("#orgchart table"); if (!chartTable) return; zoom += e.deltaY * -0.001; zoom = Math.min(Math.max(0.4, zoom), 1); chartTable.style.transform = `scale(${zoom})`; chartTable.style.transformOrigin = "top center"; } });
+
+    // Merge logic
+    document.getElementById('mergeSelectedBtn').addEventListener('click', () => {
+        const selected = Array.from(document.querySelectorAll('.merge-checkbox:checked')).map(cb => parseInt(cb.value));
+        if (selected.length < 2) { alert('Chọn ít nhất 2 phòng ban để gộp'); return; }
+        window.selectedDeptsToMerge = selected;
+        const parentSelect = document.getElementById('newDeptParent');
+        parentSelect.innerHTML = '<option value="">— Không có —</option>';
+        departments.forEach(d => { if (!selected.includes(d.deptID)) { const opt = document.createElement('option'); opt.value = d.deptID; opt.textContent = d.name; parentSelect.appendChild(opt); } });
+        new bootstrap.Modal(document.getElementById('mergeMultipleModal')).show();
+    });
+
+    document.getElementById('mergeMultipleForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const newName = document.getElementById('newDeptName').value;
+        const newAbbr = document.getElementById('newDeptAbbr').value;
+        const parentId = document.getElementById('newDeptParent').value || null;
+
+        // SỬ DỤNG secureFetch THAY VÌ fetch THƯỜNG
+        const res = await secureFetch(`${API_BASE_URL}/api/Departments/merge`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+                // secureFetch sẽ tự động thêm Authorization header vào đây
+            },
+            body: JSON.stringify({
+                SourceDeptIds: window.selectedDeptsToMerge,
+                NewDeptName: newName,
+                NewDeptAbbreviation: newAbbr,
+                ParentDeptId: parentId ? parseInt(parentId) : null
+            })
+        });
+
+        if (res) {
+            const data = await res.json();
+            if (!res.ok) {
+                alert(data.message || data || "Có lỗi xảy ra");
+                return;
+            }
+            alert(data.message);
+            window.location.reload();
+
         }
     });
 

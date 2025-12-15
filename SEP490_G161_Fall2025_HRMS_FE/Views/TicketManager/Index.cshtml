@@ -1,9 +1,10 @@
 ﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.HelpDeskTicketProgessDto>
-
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
 @{
     ViewData["Title"] = "Quản lý yêu cầu hỗ trợ";
     Layout = "_Layout_Employee";
     var token = Context.Session.GetString("JwtToken") ?? "";
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
 }
 
 <div class="container-fluid py-4 px-4">
@@ -141,7 +142,7 @@
                                         @if (!string.IsNullOrEmpty(item.PhotoUrl))
                                         {
                                             <button class="btn btn-sm btn-outline-primary d-inline-flex align-items-center"
-                                                    onclick="openImagePreview('@item.PhotoUrl')"
+                                                    onclick="openImagePreview('@Html.Raw(item.PhotoUrl)')"
                                                     title="Xem ảnh đính kèm">
                                                 <i class="bi bi-paperclip me-1"></i> Xem ảnh
                                             </button>
@@ -337,6 +338,7 @@
 <script>
         // ================= CONFIG & GLOBAL VARS =================
         const jwtToken = '@token';
+    const API_BASE_URL = "@publicApiUrl";
         // Lấy EmpId một lần duy nhất ở phạm vi toàn cục
         const currentEmpId = '@Html.Raw(User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value)';
 
@@ -438,12 +440,12 @@
 
             if(!currentEmpId) { Swal.fire('Lỗi', 'Không xác định được người dùng hiện tại', 'error'); return; }
 
-            const url = `https://localhost:7193/api/helpdesk/assign?ticketId=${ticketId}&assigneeId=${handlerId}&changedBy=${currentEmpId}`;
+            const url = `${API_BASE_URL}/api/helpdesk/assign?ticketId=${ticketId}&assigneeId=${handlerId}&changedBy=${currentEmpId}`;
 
             try {
                 //
 
-    [Image of JWT authentication flow diagram]
+
 
                 // Thêm Authorization Header vào request
                 const resp = await fetch(url, {
@@ -481,7 +483,7 @@
             const ticketId = document.getElementById("ticketIdPriority").value;
             const newPriority = document.getElementById("prioritySelect").value;
 
-            const url = `https://localhost:7193/api/helpdesk/updatepriority`;
+            const url = `${API_BASE_URL}/api/helpdesk/updatepriority`;
 
             try {
                 const resp = await fetch(url, {

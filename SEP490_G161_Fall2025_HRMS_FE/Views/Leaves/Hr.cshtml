@@ -1,8 +1,10 @@
 ﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.LeaveDtos>
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
 @{
     ViewData["Title"] = "Quản lý duyệt đơn nghỉ";
     Layout = "~/Views/Shared/_Layout_Admin.cshtml";
     var token = Context.Session.GetString("JwtToken") ?? "";
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
 }
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
@@ -185,7 +187,8 @@
     <script>
         // ================= CONFIG =================
         const approverId = '@User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value';
-        const API_BASE = "https://localhost:7193/api/leaves";
+        const API_BASE_URL = "@publicApiUrl";
+        const API_BASE = `${API_BASE_URL}/api/leaves`;
         const jwtToken = '@token';
 
         // --- Hàm helper tạo Header ---
@@ -208,8 +211,8 @@
             // Lỗi 403: Không có quyền (Access Denied)
             if (response.status === 403) {
                 Swal.fire('Truy cập bị từ chối', 'Bạn không có quyền thực hiện thao tác này.', 'error');
-                // Nếu muốn chuyển hướng sang trang AccessDenied riêng thì bỏ comment dòng dưới:
-                // window.location.href = '/Auth/AccessDenied';
+                
+                window.location.href = '/Auth/AccessDenied';
                 return true; // Đã xử lý lỗi
             }
             return false; // Không phải lỗi Auth, tiếp tục xử lý bình thường

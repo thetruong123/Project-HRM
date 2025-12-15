@@ -10,16 +10,18 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
     public class TicketManagerController : Controller
     {
         private readonly IHttpClientFactory _httpClientFactory;
-
-        public TicketManagerController(IHttpClientFactory httpClientFactory)
+        private readonly IConfiguration _configuration;
+        public TicketManagerController(IHttpClientFactory httpClientFactory, IConfiguration configuration)
         {
             _httpClientFactory = httpClientFactory;
+            _configuration = configuration;
         }
         private HttpClient GetAuthorizedClient()
         {
             var client = _httpClientFactory.CreateClient("AuthorizedClient");
-            client.BaseAddress = new Uri("https://localhost:7193/");
-
+            //client.BaseAddress = new Uri("https://localhost:7193/");
+            var baseUrl = _configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+            client.BaseAddress = new Uri(baseUrl);
             var token = HttpContext.Session.GetString("JwtToken");
             if (!string.IsNullOrEmpty(token))
             {
@@ -81,8 +83,11 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             ViewBag.DeptEmployees = deptEmployees; // Dùng để hiển thị combobox
 
             // 4. Load danh sách ticket như cũ
+            // 4. Load danh sách ticket
             var response = await client.GetAsync("api/HelpDesk/progress/all");
             var json = await response.Content.ReadAsStringAsync();
+
+            // Check Unauthorized / Forbidden
             if (response.StatusCode == HttpStatusCode.Unauthorized)
             {
                 HttpContext.Items["API_AUTH_ERROR"] = "UNAUTHORIZED";
@@ -94,22 +99,62 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 HttpContext.Items["API_AUTH_ERROR"] = "FORBIDDEN";
                 return new EmptyResult();
             }
+
             if (!response.IsSuccessStatusCode)
             {
                 ViewBag.Error = "API lỗi: " + json;
                 return View(new List<HelpDeskTicketProgessDto>());
             }
 
-            // Parse trực tiếp LIST
-            var list = JsonSerializer.Deserialize<List<HelpDeskTicketProgessDto>>(
-                json,
-                new JsonSerializerOptions
+            // =============== FIX JSON LỖI TẠI ĐÂY =====================
+            List<HelpDeskTicketProgessDto> list = new();
+
+            try
+            {
+                var trimmed = json.Trim();
+
+                // TH1: API trả list []
+                if (trimmed.StartsWith("["))
                 {
-                    PropertyNameCaseInsensitive = true
+                    list = JsonSerializer.Deserialize<List<HelpDeskTicketProgessDto>>(
+                        trimmed,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                    );
                 }
-            );
+                else if (trimmed.StartsWith("{"))
+                {
+                    // Thử parse object → lấy data nếu có
+                    var doc = JsonDocument.Parse(trimmed);
+
+                    if (doc.RootElement.TryGetProperty("data", out var dataElement)
+                        && dataElement.ValueKind == JsonValueKind.Array)
+                    {
+                        list = JsonSerializer.Deserialize<List<HelpDeskTicketProgessDto>>(
+                            dataElement.GetRawText(),
+                            new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                        );
+                    }
+                    else
+                    {
+                        ViewBag.Error = "API không trả danh sách ticket hợp lệ.";
+                        return View(new List<HelpDeskTicketProgessDto>());
+                    }
+                }
+                else
+                {
+                    ViewBag.Error = "API trả về dữ liệu không phải JSON.";
+                    return View(new List<HelpDeskTicketProgessDto>());
+                }
+            }
+            catch (Exception ex)
+            {
+                ViewBag.Error = "Lỗi đọc JSON API: " + ex.Message + " | JSON: " + json;
+                return View(new List<HelpDeskTicketProgessDto>());
+            }
+            // =============== END FIX =====================
 
             return View(list ?? new List<HelpDeskTicketProgessDto>());
+
 
         }
 

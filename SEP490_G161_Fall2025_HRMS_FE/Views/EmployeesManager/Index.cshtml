@@ -1,9 +1,28 @@
 ﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDto>
-
+@using System.Security.Claims
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
 @{
     ViewData["Title"] = "Quản lý nhân viên";
-    Layout = "_Layout_Admin";
+ 
     var token = Context.Session.GetString("JwtToken") ?? "";
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+    ViewData["Title"] = "Quản lý Quyền hạn";
+    var roles = User.Claims
+                    .Where(c => c.Type == ClaimTypes.Role)
+                    .Select(c => c.Value)
+                    .ToList();
+    if (roles.Contains("Employee"))
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+    else if (roles.Contains("Admin"))
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml"; // Fallback nếu role khác
+    }
 }
 
 <style>
@@ -503,7 +522,7 @@
         // Lấy token từ Razor (Server-side)
         // Đảm bảo biến 'token' đã được khai báo ở đầu file .cshtml (VD: var token = Context.Session.GetString("JwtToken");)
         const jwtToken = '@token';
-
+        const API_BASE_URL = "@publicApiUrl";
         // Hàm kiểm tra lỗi xác thực chung
         async function handleApiResponse(res) {
             if (res.status === 403) {
@@ -576,7 +595,7 @@
             formData.append("DeptId", deptSelect.value);
 
             try {
-                const res = await fetch("https://localhost:7193/api/EmployeeOnboarding/add-from-resume", {
+                const res = await fetch(`${API_BASE_URL}/api/EmployeeOnboarding/add-from-resume`, {
                     method: "POST",
                     headers: {
                         "Authorization": `Bearer ${jwtToken}`
@@ -683,7 +702,7 @@
 
             try {
                 // Update EmpRaw
-                const updateRes = await fetch("https://localhost:7193/api/EmployeeOnboarding/update-emp-raw", {
+                const updateRes = await fetch(`${API_BASE_URL}/api/EmployeeOnboarding/update-emp-raw`, {
                     method: "PUT",
                     headers: {
                         "Content-Type": "application/json",
@@ -696,7 +715,7 @@
                 if (!updateRes.ok) throw new Error("Cập nhật thông tin thất bại");
 
                 // Add to Employee
-                const addRes = await fetch(`https://localhost:7193/api/EmployeeOnboarding/add-emp-from-raw?empRawId=${empRawData.id}`, {
+                const addRes = await fetch(`${API_BASE_URL}/api/EmployeeOnboarding/add-emp-from-raw?empRawId=${empRawData.id}`, {
                     method: "POST",
                     headers: {
                         "Authorization": `Bearer ${jwtToken}`
@@ -735,7 +754,7 @@
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
 
             try {
-                const res = await fetch(`https://localhost:7193/api/EmployeeOnboarding/reject-emp-raw/${currentEmpRawId}`, {
+                const res = await fetch(`${API_BASE_URL}/api/EmployeeOnboarding/reject-emp-raw/${currentEmpRawId}`, {
                     method: "DELETE",
                     headers: {
                         "Authorization": `Bearer ${jwtToken}`
@@ -779,7 +798,7 @@
         // Xử lý khi tắt trang/tab (Thay thế sendBeacon bằng fetch keepalive để gửi được Header)
         window.addEventListener("beforeunload", (e) => {
             if (currentEmpRawId) {
-                const url = `https://localhost:7193/api/EmployeeOnboarding/reject-emp-raw/${currentEmpRawId}`;
+                const url = `${API_BASE_URL}/api/EmployeeOnboarding/reject-emp-raw/${currentEmpRawId}`;
 
                 // Sử dụng fetch với keepalive thay vì sendBeacon để hỗ trợ Authorization Header
                 fetch(url, {
@@ -858,7 +877,7 @@
             formData.append("Image", fileInput.files[0]);
 
             try {
-                const res = await fetch("https://localhost:7193/api/Face/register", {
+                const res = await fetch(`${API_BASE_URL}/api/Face/register`, {
                     method: "POST",
                     headers: {
                         "Authorization": `Bearer ${jwtToken}`

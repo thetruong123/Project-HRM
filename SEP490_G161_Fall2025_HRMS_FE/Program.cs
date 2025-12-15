@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using SEP490_G161_Fall2025_HRMS_FE.Middlewares;
 using SEP490_G161_Fall2025_HRMS_FE.Sevices;
@@ -25,9 +26,11 @@ namespace SEP490_G161_Fall2025_HRMS_FE
 
 
 
-            builder.Services.AddHttpClient("HRMSApi", client =>
+            builder.Services.AddHttpClient("HRMSApi", (serviceProvider, client) =>
 			{
-				client.BaseAddress = new Uri("https://localhost:7193/api/");
+				var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+				var baseUrl = configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+				client.BaseAddress = new Uri(baseUrl.EndsWith("/") ? baseUrl + "api/" : baseUrl + "/api/");
 			});
 			builder.Services.AddHttpContextAccessor();
 
@@ -89,9 +92,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE
             {
                 app.UseExceptionHandler("/Home/Error");
                 app.UseHsts();
+                app.UseHttpsRedirection();
             }
-
-            app.UseHttpsRedirection();
             app.UseStaticFiles();
 
             app.UseRouting();

@@ -15,10 +15,12 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             _httpClientFactory = httpClientFactory;
             _configuration = configuration;
         }
+
         protected HttpClient GetAuthorizedClient()
         {
             var client = _httpClientFactory.CreateClient();
-            string? baseUrl = _configuration["ApiSettings:BaseUrl"];
+            // Use InternalUrl for server-side calls (from container to container)
+            string? baseUrl = _configuration["ApiSettings:InternalUrl"] ?? _configuration["ApiSettings:PublicUrl"];
             if (!string.IsNullOrEmpty(baseUrl))
             {
                 if (!baseUrl.EndsWith("/")) baseUrl += "/";
@@ -176,5 +178,68 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 return default;
             }
         }
+        protected async Task<IActionResult?> HandleAuthAsync(HttpResponseMessage resp)
+        {
+            if (resp.StatusCode == HttpStatusCode.Unauthorized)
+                return RedirectToAction("Login", "Auth");
+
+            if (resp.StatusCode == HttpStatusCode.Forbidden)
+                return RedirectToAction("AccessDenied", "Auth");
+
+            return null; // OK
+        }
+
+        protected async Task<(IActionResult? auth, T? data)> CallPostAsync<T>(
+    string relativePath,
+    HttpContent content)
+        {
+            var client = GetAuthorizedClient();
+            using var resp = await client.PostAsync(relativePath, content);
+
+            var redirect = await HandleAuthAsync(resp);
+            var json = await resp.Content.ReadAsStringAsync();
+            var data = DeserializeResponse<T>(json);
+
+            return (redirect, data);
+        }
+
+        protected async Task<(IActionResult? auth, T? data)> CallPutAsync<T>(
+    string relativePath,
+    HttpContent content)
+        {
+            var client = GetAuthorizedClient();
+            using var resp = await client.PutAsync(relativePath, content);
+
+            var redirect = await HandleAuthAsync(resp);
+            var json = await resp.Content.ReadAsStringAsync();
+            var data = DeserializeResponse<T>(json);
+
+            return (redirect, data);
+        }
+
+        protected async Task<(IActionResult? auth, T? data)> CallDeleteAsync<T>(string relativePath)
+        {
+            var client = GetAuthorizedClient();
+            using var resp = await client.DeleteAsync(relativePath);
+
+            var redirect = await HandleAuthAsync(resp);
+            var json = await resp.Content.ReadAsStringAsync();
+            var data = DeserializeResponse<T>(json);
+
+            return (redirect, data);
+        }
+
+        protected async Task<(IActionResult? auth, T? data)> CallGetAsync<T>(string relativePath)
+        {
+            var client = GetAuthorizedClient();
+            using var resp = await client.GetAsync(relativePath);
+
+            var redirect = await HandleAuthAsync(resp);
+            var json = await resp.Content.ReadAsStringAsync();
+            var data = DeserializeResponse<T>(json);
+
+            return (redirect, data);
+        }
+
     }
 }

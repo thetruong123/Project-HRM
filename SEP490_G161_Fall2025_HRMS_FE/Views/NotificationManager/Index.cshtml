@@ -1,7 +1,23 @@
 ﻿@model dynamic
+@using System.Security.Claims
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
 @{
     ViewData["Title"] = "Quản lý thông báo";
-    Layout = "_Layout_Admin";
+    var roles = User.Claims.Where(c => c.Type == ClaimTypes.Role).Select(c => c.Value).ToList();
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+
+    // Rút gọn logic chọn Layout
+    if (roles.Contains("Admin"))
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+
+    var token = Context.Session.GetString("JwtToken") ?? "";
+    var currentEmpId = User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value;
 }
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
@@ -271,9 +287,29 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <script>
+        const API_BASE_URL = "@publicApiUrl";
+
+        // Hàm bảo mật XSS (đưa ra ngoài để dùng chung nếu cần)
+        function escapeHtml(text) {
+            if (!text) return "";
+            return text.replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+            });
+        }
+
         $(document).ready(function () {
-            const senderId = '@User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value';
-            let allNotifications = []; // Biến lưu toàn bộ data để search client-side
+            // 1. KHAI BÁO BIẾN & CẤU HÌNH AJAX (Sửa lỗi Scope)
+            const jwtToken = '@token';
+            const senderId = '@currentEmpId'; // Lấy từ biến C# đã khai báo ở trên
+
+            // Cấu hình Ajax nằm trong này để nhận diện được jwtToken
+            $.ajaxSetup({
+                headers: {
+                    'Authorization': 'Bearer ' + jwtToken
+                }
+            });
+
+            let allNotifications = [];
 
             // --- CẤU HÌNH SELECT2 ---
             const select2Config = { theme: "bootstrap-5", width: '100%', placeholder: "-- Chọn nhân viên --", allowClear: true };
@@ -281,8 +317,6 @@
             $("#editReceiverId").select2({ ...select2Config, dropdownParent: $("#editNotificationModal") });
 
             // --- HELPER FUNCTIONS ---
-
-            // 1. Format hiển thị ngày giờ trong bảng
             function formatDateDisplay(dateStr) {
                 if (!dateStr) return '<span class="text-muted small">--</span>';
                 const d = new Date(dateStr);
@@ -292,19 +326,15 @@
                         </div>`;
             }
 
-            // 2. Format ngày giờ để GÁN VÀO INPUT datetime-local (Khắc phục lỗi Edit Date)
             function formatDateTimeForInput(dateStr) {
                 if (!dateStr) return "";
                 const d = new Date(dateStr);
-                // Trừ đi timezone offset để toISOString trả về giờ địa phương thay vì giờ UTC
-                // Công thức: Time gốc - (Offset phút * 60000)
                 const localDate = new Date(d.getTime() - (d.getTimezoneOffset() * 60000));
-                return localDate.toISOString().slice(0, 16); // Lấy định dạng YYYY-MM-DDTHH:mm
+                return localDate.toISOString().slice(0, 16);
             }
 
-            // 3. Render mức độ ưu tiên (Logic mới: 0=Thấp, 1=Trung, 2=Cao)
             function renderPrority(p) {
-                const v = parseInt(p || 0); // Null/Undefined về 0
+                const v = parseInt(p || 0);
                 if (v === 2) return `<span class="badge badge-pill badge-soft-danger">Cao / Khẩn</span>`;
                 if (v === 1) return `<span class="badge badge-pill badge-soft-warning">Trung bình</span>`;
                 return `<span class="badge badge-pill badge-soft-secondary">Thấp</span>`;
@@ -316,7 +346,7 @@
                 $("#notiTable").addClass("d-none");
 
                 $.ajax({
-                    url: "https://localhost:7193/api/Notifications/list",
+                    url: `${API_BASE_URL}/api/Notifications/list`,
                     method: "GET",
                     success: function (data) {
                         allNotifications = data || [];
@@ -345,16 +375,21 @@
                         ? (isExpired ? `<span class="badge badge-soft-secondary">Hết hạn</span>` : `<span class="badge badge-soft-success">Hiệu lực</span>`)
                         : `<span class="badge badge-soft-info">Vô hạn</span>`;
 
+                    // 2. SỬ DỤNG escapeHtml TẠI ĐÂY (Sửa lỗi bảo mật)
+                    const safeContent = escapeHtml(n.content);
+                    const safeDesc = escapeHtml(n.description ?? "Không có mô tả");
+                    const safeSender = escapeHtml(n.senderName ?? "Hệ thống");
+
                     rows += `
                         <tr class="${isExpired ? "opacity-75" : ""}">
                             <td class="ps-4">
-                                <div class="fw-bold text-dark mb-1">${n.content}</div>
-                                <div class="text-truncate-2" style="max-width: 320px;">${n.description ?? "Không có mô tả"}</div>
+                                <div class="fw-bold text-dark mb-1">${safeContent}</div>
+                                <div class="text-truncate-2" style="max-width: 320px;">${safeDesc}</div>
                             </td>
                             <td>
                                 <div class="d-flex align-items-center gap-2">
-                                    <img src="${n.senderAvatar ?? "/images/default.png"}" class="avatar-sm" onerror="this.src='https://ui-avatars.com/api/?name=${n.senderName}&background=random'">
-                                    <span class="small fw-medium text-dark">${n.senderName ?? "Hệ thống"}</span>
+                                    <img src="${n.senderAvatar ?? "/images/default.png"}" class="avatar-sm" onerror="this.src='https://ui-avatars.com/api/?name=${safeSender}&background=random'">
+                                    <span class="small fw-medium text-dark">${safeSender}</span>
                                 </div>
                             </td>
                             <td>${formatDateDisplay(n.createAt)}</td>
@@ -367,7 +402,7 @@
                             <td class="text-center">${renderPrority(n.prority)}</td>
                             <td class="text-center">${statusBadge}</td>
                             <td class="text-end pe-4">
-                                <button class="btn btn-sm btn-outline-primary me-1" onclick='openEditModal(${JSON.stringify(n)})' title="Sửa"><i class="bi bi-pencil-square"></i></button>
+                                <button class="btn btn-sm btn-outline-primary me-1" onclick='openEditModal(${JSON.stringify(n).replace(/'/g, "&#39;")})' title="Sửa"><i class="bi bi-pencil-square"></i></button>
                                 <button class="btn btn-sm btn-outline-danger" onclick="deleteNotification(${n.notiId})" title="Xóa"><i class="bi bi-trash"></i></button>
                             </td>
                         </tr>`;
@@ -381,7 +416,9 @@
                 const prority = $("#filterPrority").val();
 
                 const filtered = allNotifications.filter(n => {
-                    const matchText = (n.content?.toLowerCase().includes(text) || n.senderName?.toLowerCase().includes(text));
+                    const content = n.content || "";
+                    const sender = n.senderName || "";
+                    const matchText = (content.toLowerCase().includes(text) || sender.toLowerCase().includes(text));
                     const matchPrority = prority === "" ? true : (parseInt(n.prority || 0) == parseInt(prority));
                     return matchText && matchPrority;
                 });
@@ -393,7 +430,7 @@
             // --- ADD ---
             $("#notificationForm").submit(function (e) {
                 e.preventDefault();
-                if (!senderId) { Swal.fire("Lỗi", "Không xác định người gửi", "error"); return; }
+                if (!senderId) { Swal.fire("Lỗi", "Không xác định người gửi (Phiên làm việc hết hạn?)", "error"); return; }
                 if (!this.checkValidity()) { e.stopPropagation(); $(this).addClass('was-validated'); return; }
 
                 const payload = {
@@ -406,11 +443,11 @@
                     updateAt: new Date().toISOString(),
                     startDate: $("#startDate").val() ? new Date($("#startDate").val()).toISOString() : null,
                     endDate: $("#endDate").val() ? new Date($("#endDate").val()).toISOString() : null,
-                    prority: parseInt($("#prority").val() || 0) // Mặc định 0 là Thấp
+                    prority: parseInt($("#prority").val() || 0)
                 };
 
                 $.ajax({
-                    url: 'https://localhost:7193/api/Notifications/add',
+                    url: `${API_BASE_URL}/api/Notifications/add`,
                     method: 'POST',
                     contentType: 'application/json',
                     data: JSON.stringify(payload),
@@ -433,11 +470,8 @@
                 $("#editDescription").val(noti.description ?? "");
                 $("#editDeptId").val(noti.deptId ?? "");
                 $("#editReceiverId").val(noti.receiverId ?? "").trigger("change");
-
-                // SỬ DỤNG HÀM FIX LỖI DATE TẠI ĐÂY
                 $("#editStartDate").val(formatDateTimeForInput(noti.startDate));
                 $("#editEndDate").val(formatDateTimeForInput(noti.endDate));
-
                 $("#editPrority").val(noti.prority ?? 0);
                 $("#editNotificationModal").modal("show");
             };
@@ -456,7 +490,7 @@
                 };
 
                 $.ajax({
-                    url: `https://localhost:7193/api/Notifications/update/${notiId}`,
+                    url: `${API_BASE_URL}/api/Notifications/update/${notiId}`,
                     method: "PUT",
                     contentType: "application/json",
                     data: JSON.stringify(payload),
@@ -482,7 +516,9 @@
                 }).then((result) => {
                     if (result.isConfirmed) {
                         $.ajax({
-                            url: `https://localhost:7193/api/Notifications/delete/${id}`,
+                            // Lưu ý: Nếu API của bạn là Soft Delete thì dùng PUT là đúng.
+                            // Nếu Hard Delete thì thường dùng DELETE method.
+                            url: `${API_BASE_URL}/api/Notifications/delete/${id}`,
                             method: "PUT",
                             success: function () {
                                 loadNotifications();

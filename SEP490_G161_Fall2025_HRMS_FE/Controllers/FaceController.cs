@@ -28,7 +28,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 return Json(new { success = false, message = "Vui lòng chụp ảnh khuôn mặt." });
 
             var client = _httpClientFactory.CreateClient();
-            var apiUrl = $"{_config["ApiSettings:BaseUrl"]}/api/face/{actionType}";
+            var apiUrl = $"{_config["ApiSettings:PublicUrl"]}/api/face/{actionType}";
             using var form = new MultipartFormDataContent();
             form.Add(new StringContent(empNo), "EmpNo");
             form.Add(new StreamContent(image.OpenReadStream())

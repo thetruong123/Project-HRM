@@ -1,8 +1,10 @@
 ﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Models.HolidaysViewModel>
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
 @{
     ViewData["Title"] = "Lịch ngày nghỉ lễ";
     Layout = "_Layout_Admin";
     var token = Context.Session.GetString("JwtToken") ?? "";
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
 }
 <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
@@ -139,7 +141,12 @@
     document.addEventListener('DOMContentLoaded', async function () {
         const calendarEl = document.getElementById('calendar');
         const yearSelect = document.getElementById('yearSelect');
-        const apiBase = 'https://localhost:7193/api/Holidays';
+        const API_BASE_URL = "@publicApiUrl";
+        const apiBase = `${API_BASE_URL}/api/Holidays`;
+
+        // Khởi tạo Modal 1 lần duy nhất ở phạm vi toàn cục
+        const modalElement = document.getElementById('holidayModal');
+        const holidayModal = new bootstrap.Modal(modalElement);
 
         const holidayCache = {};
         let calendar;
@@ -148,6 +155,7 @@
 
         // ========== Load dữ liệu từ API ==========
         async function loadHolidays(year) {
+            // Kiểm tra cache
             if (holidayCache[year]) {
                 return holidayCache[year];
             }
@@ -157,13 +165,16 @@
                 if (!res.ok) throw new Error('API request failed');
 
                 const data = await res.json();
+
+                // Filter client-side (Tốt nhất là API nên hỗ trợ ?year=...)
                 const holidays = data
                     .filter(h => new Date(h.date).getFullYear() === year)
                     .map(h => ({
-                        id: h.holidaysId,
+                        id: h.holidaysId, // Đảm bảo đúng tên property từ API trả về
                         title: h.name,
                         start: h.date,
                         description: h.description || '',
+                        // Style
                         backgroundColor: "#1abc9c",
                         borderColor: "#16a085",
                         textColor: "#fff"
@@ -177,11 +188,10 @@
             }
         }
 
-        // ========== Cập nhật events trên calendar ==========
+        // ========== Cập nhật events ==========
         async function refreshEvents(year) {
             if (isLoadingEvents) return;
             isLoadingEvents = true;
-
             try {
                 const holidays = await loadHolidays(year);
                 calendar.removeAllEvents();
@@ -191,8 +201,9 @@
             }
         }
 
-        // ========== Khởi tạo calendar (CHỈ 1 LẦN) ==========
+        // ========== Khởi tạo Calendar ==========
         async function initCalendar() {
+            // Load dữ liệu ban đầu trước khi render để tránh nháy
             const initialHolidays = await loadHolidays(currentYear);
 
             calendar = new FullCalendar.Calendar(calendarEl, {
@@ -202,33 +213,27 @@
                 firstDay: 1,
                 height: 'auto',
                 themeSystem: 'bootstrap5',
-
                 headerToolbar: {
                     left: 'prev,next today',
                     center: 'title',
                     right: ''
                 },
-
-                buttonText: {
-                    today: 'Hôm nay'
-                },
-
+                buttonText: { today: 'Hôm nay' },
                 events: initialHolidays,
 
-                // Callback khi calendar thay đổi view/tháng
+                // Callback khi đổi tháng/năm
                 datesSet: async function(dateInfo) {
-                    const visibleYear = dateInfo.start.getFullYear();
                     const middleDate = new Date((dateInfo.start.getTime() + dateInfo.end.getTime()) / 2);
                     const displayYear = middleDate.getFullYear();
 
                     if (displayYear !== currentYear) {
                         currentYear = displayYear;
-                        yearSelect.value = currentYear;
+                        yearSelect.value = currentYear; // Sync dropdown
                         await refreshEvents(currentYear);
                     }
                 },
 
-                // Tooltip khi hover
+                // Tooltip
                 eventDidMount: function (info) {
                     if (info.event.extendedProps.description) {
                         new bootstrap.Tooltip(info.el, {
@@ -240,29 +245,31 @@
                     }
                 },
 
-                // Click vào event
+                // Click Event -> Edit
                 eventClick: function (info) {
                     const ev = info.event;
                     document.getElementById('holidayId').value = ev.id || '';
                     document.getElementById('holidayName').value = ev.title;
-                    document.getElementById('holidayDate').value = ev.startStr;
+                    document.getElementById('holidayDate').value = ev.startStr; // YYYY-MM-DD
                     document.getElementById('holidayDesc').value = ev.extendedProps.description;
+
                     document.getElementById('holidayModalTitle').textContent = 'Chi tiết ngày lễ';
                     document.getElementById('btnDelete').classList.remove('d-none');
 
-                    new bootstrap.Modal(document.getElementById('holidayModal')).show();
+                    holidayModal.show(); // Dùng instance đã tạo
                 },
 
-                // Click vào ngày trống
+                // Click Date -> Add New
                 dateClick: function (info) {
                     document.getElementById('holidayId').value = '';
                     document.getElementById('holidayName').value = '';
                     document.getElementById('holidayDate').value = info.dateStr;
                     document.getElementById('holidayDesc').value = '';
+
                     document.getElementById('holidayModalTitle').textContent = 'Thêm ngày lễ mới';
                     document.getElementById('btnDelete').classList.add('d-none');
 
-                    new bootstrap.Modal(document.getElementById('holidayModal')).show();
+                    holidayModal.show(); // Dùng instance đã tạo
                 }
             });
 
@@ -272,14 +279,18 @@
         // ========== CRUD Operations ==========
         async function saveHoliday() {
             const id = document.getElementById('holidayId').value;
+
+            // Payload gửi lên server
             const payload = {
+                // Thêm ID vào payload (nếu có) để khớp Model Binding
+                holidaysId: id ? parseInt(id) : 0,
                 name: document.getElementById('holidayName').value.trim(),
                 date: document.getElementById('holidayDate').value,
                 description: document.getElementById('holidayDesc').value.trim()
             };
 
             if (!payload.name || !payload.date) {
-                return alert("Vui lòng nhập đủ thông tin.");
+                return alert("Vui lòng nhập tên và ngày.");
             }
 
             try {
@@ -293,15 +304,22 @@
                 });
 
                 if (!res.ok) {
-                    throw new Error(await res.text());
+                    const errorText = await res.text();
+                    throw new Error(errorText || res.statusText);
                 }
 
-                bootstrap.Modal.getInstance(document.getElementById('holidayModal')).hide();
+                holidayModal.hide(); // Đóng modal
 
-                // Clear cache và refresh
+                // Clear cache năm hiện tại để load lại dữ liệu mới nhất
                 const eventYear = new Date(payload.date).getFullYear();
                 delete holidayCache[eventYear];
-                await refreshEvents(currentYear);
+
+                // Nếu đang đứng ở năm đó thì refresh ngay
+                if(eventYear === currentYear) {
+                    await refreshEvents(currentYear);
+                } else {
+                    alert("Đã lưu thành công vào năm " + eventYear);
+                }
 
             } catch (err) {
                 alert("Lỗi: " + err.message);
@@ -310,22 +328,15 @@
 
         async function deleteHoliday() {
             const id = document.getElementById('holidayId').value;
-            if (!id) return;
-
-            if (!confirm("Bạn có chắc chắn muốn xóa ngày lễ này?")) return;
+            if (!id || !confirm("Bạn có chắc chắn muốn xóa?")) return;
 
             try {
-                const res = await fetch(`${apiBase}/${id}`, {
-                    method: 'DELETE'
-                });
+                const res = await fetch(`${apiBase}/${id}`, { method: 'DELETE' });
 
-                if (!res.ok) {
-                    throw new Error(await res.text());
-                }
+                if (!res.ok) throw new Error(await res.text());
 
-                bootstrap.Modal.getInstance(document.getElementById('holidayModal')).hide();
+                holidayModal.hide();
 
-                // Clear cache và refresh
                 delete holidayCache[currentYear];
                 await refreshEvents(currentYear);
 
@@ -334,21 +345,20 @@
             }
         }
 
-        // ========== Event Handlers ==========
+        // ========== Event Listeners ==========
         document.getElementById('btnSave').onclick = saveHoliday;
         document.getElementById('btnDelete').onclick = deleteHoliday;
 
-        // Khi đổi năm từ dropdown
-        yearSelect.addEventListener('change', async () => {
+        // Dropdown thay đổi năm
+        yearSelect.addEventListener('change', () => {
             const selectedYear = parseInt(yearSelect.value);
             if (selectedYear !== currentYear) {
-                currentYear = selectedYear;
-                calendar.gotoDate(new Date(`${currentYear}-01-01`));
-                await refreshEvents(currentYear);
+                // Chỉ cần gotoDate, datesSet sẽ tự động lo phần load data
+                calendar.gotoDate(new Date(`${selectedYear}-01-01`));
             }
         });
 
-        // ========== Khởi động ==========
+        // Start
         await initCalendar();
     });
 </script>

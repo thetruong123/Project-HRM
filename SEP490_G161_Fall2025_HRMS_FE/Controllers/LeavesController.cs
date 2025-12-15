@@ -16,17 +16,19 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
     public class LeavesController : Controller
     {
         private readonly IHttpClientFactory _httpFactory;
-
-        public LeavesController(IHttpClientFactory httpFactory)
+        private readonly IConfiguration _configuration;
+        public LeavesController(IHttpClientFactory httpFactory, IConfiguration configuration)
         {
             _httpFactory = httpFactory;
+            _configuration = configuration;
         }
 
         private HttpClient GetClient()
         {
             var client = _httpFactory.CreateClient();
-            client.BaseAddress = new Uri("https://localhost:7193/");
-
+            //client.BaseAddress = new Uri("https://localhost:7193/");
+            var baseUrl = _configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+            client.BaseAddress = new Uri(baseUrl);
             var token = HttpContext.Session.GetString("JwtToken");
             if (!string.IsNullOrEmpty(token))
             {

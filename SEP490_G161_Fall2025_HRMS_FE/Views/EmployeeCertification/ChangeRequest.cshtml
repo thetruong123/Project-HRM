@@ -1,8 +1,10 @@
 ﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeCertificationRawResponseDto>
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     ViewData["Title"] = "Duyệt yêu cầu chứng chỉ";
     Layout = "_Layout_Admin";
     var token = Context.Session.GetString("JwtToken") ?? "";
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
 }
 
 <style>
@@ -513,6 +515,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.9.179/pdf.min.js"></script>
     <script>
         // ================= PREVIEW =================
+        const API_BASE_URL = "@publicApiUrl";
         const previewModal = new bootstrap.Modal(document.getElementById("previewModal"));
         const previewTitle = document.getElementById("previewTitle");
         const canvas = document.getElementById("previewCanvas");
@@ -616,7 +619,7 @@
                
         
             try {
-                const res = await fetch(`https://localhost:7193/api/EmployeeCertificationRaw/review/${reviewId}`, {
+                const res = await fetch(`${API_BASE_URL}/api/EmployeeCertificationRaw/review/${reviewId}`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json","Authorization": `Bearer ${jwtToken}` },
                     body: JSON.stringify({

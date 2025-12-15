@@ -9,6 +9,16 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             : base(httpClientFactory, configuration)
         {
         }
+        private IActionResult? CheckAuth(HttpResponseMessage resp)
+        {
+            if (resp.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                return RedirectToAction("Login", "Auth");
+
+            if (resp.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                return RedirectToAction("AccessDenied", "Auth");
+
+            return null; // OK, không lỗi
+        }
 
         // --- PHẦN 1: CRUD ROLE ---
 
@@ -30,6 +40,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             var formData = ToMultipartFormData(dto);
             var result = await PostApiDataAsync<object>("api/Roles/add-role", formData);
+
+           
 
             if (result != null && IsSuccess(result)) return Ok(result);
             return BadRequest(result ?? new { success = false, message = "Lỗi khi thêm Role." });
