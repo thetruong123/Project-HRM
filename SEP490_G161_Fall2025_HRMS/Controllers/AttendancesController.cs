@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
@@ -97,7 +97,8 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _repo.GetDailyAttendancesByDepartment(empId, selectedDate);
             return Ok(result);
         }
-        
+
+        [Authorize]
         [HttpGet("get-attendances-by-empId")]
         public async Task<IActionResult> GetAttendancesByEmpId([FromQuery] int month, [FromQuery] int year)
         {
