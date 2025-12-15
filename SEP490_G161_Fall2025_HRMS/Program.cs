@@ -216,14 +216,14 @@ namespace SEP490_G161_Fall2025_HRMS
             // 7️⃣ Build app
             // ==========================================================
             var app = builder.Build();
-
+            app.UseSwagger();
+            app.UseSwaggerUI();
             // ==========================================================
             // 8️⃣ Middleware pipeline
             // ==========================================================
             if (app.Environment.IsDevelopment())
             {
-                app.UseSwagger();
-                app.UseSwaggerUI();
+                
                 app.UseHttpsRedirection();
             }
 
