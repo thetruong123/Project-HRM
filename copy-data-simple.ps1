@@ -131,3 +131,5 @@ Write-Host "`nNote:" -ForegroundColor Cyan
 Write-Host "If some tables failed, use SSMS Generate Scripts method (see HUONG_DAN_COPY_DU_LIEU.md)" -ForegroundColor Gray
 
 
+
+

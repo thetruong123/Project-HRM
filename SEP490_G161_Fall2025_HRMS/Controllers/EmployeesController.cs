@@ -18,31 +18,34 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             _service = service;
         }
         [HttpGet("get-employee/{id}")]
+      
         [Authorize(Policy = ("Per-Employees-View"))]
         public async Task<IActionResult> GetEmployeeById(Guid id)
         {
             try
             {
-                var userRole = User.FindFirstValue(ClaimTypes.Role)?.Trim();
+                // Lấy danh sách role từ claim
+                var rolesClaim = User.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList();
+                // Hoặc nếu token lưu nhiều role trong 1 claim (dấu phẩy):
+                if (rolesClaim.Count == 1 && rolesClaim[0].Contains(","))
+                {
+                    rolesClaim = rolesClaim[0].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+                }
 
-                // 🔹 Admin luôn được phép
-                if (!string.IsNullOrEmpty(userRole) &&
-                    string.Equals(userRole, "Admin", StringComparison.OrdinalIgnoreCase))
+                // Kiểm tra Admin hoặc HR
+                if (rolesClaim.Any(r => r.Equals("Admin", StringComparison.OrdinalIgnoreCase) ||
+                                        r.Equals("HR", StringComparison.OrdinalIgnoreCase)))
                 {
                     var employee = await _service.GetEmployeeById(id);
                     return Ok(employee);
                 }
 
-                // 🔹 Employee: lấy EmpId từ claim
+                // Employee: chỉ xem hồ sơ chính mình
                 var empIdClaim = User.FindFirstValue("EmpId");
-                if (!Guid.TryParse(empIdClaim, out Guid empId))
+                if (!Guid.TryParse(empIdClaim, out Guid empId) || empId != id)
                 {
-                    return Forbid(MessageProvider.GetContent("MSG107"));
-                }
-
-                if (empId != id)
-                {
-                    return Forbid(MessageProvider.GetContent("MSG107"));
+                    return StatusCode(StatusCodes.Status403Forbidden,
+                                      MessageProvider.GetContent("MSG107"));
                 }
 
                 var employeeData = await _service.GetEmployeeById(id);
@@ -53,6 +56,7 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
                 return BadRequest(ex.Message);
             }
         }
+
 
         [Authorize(Policy = ("Per-Employees-View"))]
         [HttpGet("get-employee-by-dep/{id}")]

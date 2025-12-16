@@ -149,3 +149,5 @@ Write-Host "   1. Dùng SSMS: Right-click database -> Tasks -> Generate Scripts 
 Write-Host "   2. Hoặc chạy script copy-data-script.sql đã được tạo" -ForegroundColor Gray
 
 
+
+

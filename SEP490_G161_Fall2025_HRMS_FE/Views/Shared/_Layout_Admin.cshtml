@@ -4,7 +4,7 @@
         .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
         .Select(c => c.Value)
         .Distinct();
-    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+    var publicApiUrl = Configuration["ApiSettings:InternalUrl"] ?? Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
     var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
     // Helper check active menu
     string IsActive(string controller, string action = null)
@@ -273,7 +273,7 @@
                                     <i class="fa fa-business-time me-2 text-muted"></i> Duyệt tăng ca
                                 </a>
                             </li>
-
+                            @if (roles.Contains("Admin")){
                             <li>
                                 <a class="dropdown-item @IsActive("Groups")"
                                    asp-controller="Groups" asp-action="Index">
@@ -303,7 +303,7 @@
                                     <i class="fa fa-users me-2 text-muted"></i> Tài khoản
                                 </a>
                             </li>
-
+                            }
                             <li><hr class="dropdown-divider" /></li>
                             <li>
                                 <a class="dropdown-item @IsActive("Departments")" asp-controller="Departments" asp-action="Index">
@@ -351,13 +351,13 @@
                             <li><a class="dropdown-item @IsActive("Holiday")" asp-controller="Holiday" asp-action="Index"><i class="fa fa-mug-hot me-2 text-muted"></i> Ngày lễ</a></li>
                         </ul>
                     </li>
-
+                    @if (roles.Contains("Admin")){
                     <li class="nav-item">
                         <a class="nav-link @IsActive("SystemLog")" asp-controller="SystemLog" asp-action="Index">
                             <i class="fa fa-file-contract"></i> <span>Nhật ký hệ thống</span>
                         </a>
                     </li>
-
+                    }
                     <li class="nav-item">
                         <a class="nav-link @IsActive("NotificationManager")" asp-controller="NotificationManager" asp-action="Index">
                             <i class="fa fa-bell"></i> <span>Thông báo</span>
