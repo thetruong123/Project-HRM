@@ -96,7 +96,7 @@ namespace SEP490_G161_Fall2025_HRMS
             {
                 options.AddPolicy("AllowFrontend", policy =>
                 {
-                    policy.WithOrigins("https://localhost:7275", "http://localhost:8080", "http://localhost:5242")
+                    policy.SetIsOriginAllowed(origin => true)
                           .AllowAnyHeader()
                           .AllowAnyMethod()
                           .AllowCredentials();
@@ -224,7 +224,7 @@ namespace SEP490_G161_Fall2025_HRMS
             if (app.Environment.IsDevelopment())
             {
                 
-                app.UseHttpsRedirection();
+                //app.UseHttpsRedirection();
             }
 
       
