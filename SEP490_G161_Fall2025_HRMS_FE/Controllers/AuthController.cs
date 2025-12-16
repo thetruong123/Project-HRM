@@ -126,7 +126,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 HttpContext.Session.SetString("JwtToken", userResp.Token);
 
                 // Redirect
-                if (roles.Contains("Admin"))
+                if (roles.Contains("Admin") || roles.Contains("BOD"))
                     return RedirectToAction("Index", "AdminDashboard");
 
                 if (roles.Contains("Manager") || roles.Contains("Employee"))

@@ -30,6 +30,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             var client = _httpClientFactory.CreateClient();
             //client.BaseAddress = new Uri("https://localhost:7193/");
             var baseUrl = _configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+
             client.BaseAddress = new Uri(baseUrl);
             client.DefaultRequestHeaders.Accept.Clear();
             client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));

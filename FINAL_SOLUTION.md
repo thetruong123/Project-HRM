@@ -65,3 +65,5 @@ docker exec hrms-sqlserver /opt/mssql-tools/bin/sqlcmd \
 - Đảm bảo database HRM đã có schema (đã chạy migrations)
 
 
+
+
