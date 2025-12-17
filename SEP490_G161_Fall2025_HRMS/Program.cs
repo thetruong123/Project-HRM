@@ -96,7 +96,7 @@ namespace SEP490_G161_Fall2025_HRMS
             {
                 options.AddPolicy("AllowFrontend", policy =>
                 {
-                    policy.WithOrigins("https://hrmsystem.site", "https://api.hrmsystem.site", "https://localhost:7275", "https://localhost:7195")
+                    policy.WithOrigins("https://hrmsystem.site", "https://www.hrmsystem.site", "https://hrm-system.site", "https://www.hrm-system.site", "https://api.hrmsystem.site", "https://localhost:7275", "https://localhost:7195")
                           .AllowAnyHeader()
                           .AllowAnyMethod()
                           .AllowCredentials();
@@ -233,7 +233,7 @@ namespace SEP490_G161_Fall2025_HRMS
 
             app.UseRouting();
             // 🚀 Bắt buộc: Cho phép CORS trước Authentication
-            //app.UseCors("AllowFrontend");
+            app.UseCors("AllowFrontend");
 
             app.UseAuthentication();
             app.UseAuthorization();
