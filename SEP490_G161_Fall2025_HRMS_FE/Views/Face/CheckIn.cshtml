@@ -1,8 +1,8 @@
-﻿@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
+﻿
 @{
     Layout = "_LayoutFace";
     ViewData["Title"] = "Chấm công vào";
-    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+    
 }
 
 @section Styles {
@@ -129,7 +129,7 @@
 
 @section Scripts {
     <script>
-        const API_BASE_URL = "@publicApiUrl";
+        // Không cần API_BASE_URL nữa vì gọi về chính server này
         const video = document.getElementById('camera');
         const canvas = document.getElementById('photoCanvas');
         const scanLine = document.getElementById('scanLine');
@@ -142,7 +142,6 @@
         let stream = null;
         let capturedBlob = null;
 
-        // --- SỬA CSS TRỰC TIẾP TRONG JS ĐỂ VIDEO NHƯ SOI GƯƠNG ---
         video.style.transform = "scaleX(-1)";
 
         // 1. Khởi động Camera
@@ -158,7 +157,7 @@
                 captureBtn.classList.remove('d-none');
                 submitBtn.classList.add('d-none');
                 retryBtn.classList.add('d-none');
-                message.innerHTML = ''; // Clear thông báo cũ
+                message.innerHTML = '';
 
                 checkInput();
             } catch (err) {
@@ -191,16 +190,14 @@
             canvas.width = video.videoWidth;
             canvas.height = video.videoHeight;
 
-            // --- SỬA LOGIC: KHÔNG LẬT ẢNH TRÊN CANVAS ---
-            // Chúng ta muốn gửi ảnh thật cho Server, không phải ảnh soi gương
+            // Vẽ ảnh gốc (không lật) lên canvas để gửi đi
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-            // Ẩn video, hiện canvas
             video.classList.add('d-none');
             canvas.classList.remove('d-none');
             scanLine.style.display = 'none';
 
-            // Nếu muốn Canvas hiển thị trên màn hình cũng ngược (cho đẹp) thì dùng CSS cho Canvas
+            // CSS lật canvas để người dùng thấy giống gương
             canvas.style.transform = "scaleX(-1)";
 
             captureBtn.classList.add('d-none');
@@ -211,7 +208,7 @@
 
             canvas.toBlob(blob => {
                 capturedBlob = blob;
-            }, 'image/jpeg', 0.95); // Tăng chất lượng lên 0.95
+            }, 'image/jpeg', 0.95);
 
             showMessage('📸 Đã chụp ảnh. Nhấn Xác nhận để chấm công.', 'text-info');
         });
@@ -223,7 +220,7 @@
             startCamera();
         });
 
-        // 6. Gửi dữ liệu
+        // 6. Gửi dữ liệu (GỌI VỀ CONTROLLER FE)
         submitBtn.addEventListener('click', async () => {
             const empNo = empNoInput.value.trim();
             if (!capturedBlob || !empNo) return;
@@ -231,33 +228,42 @@
             if (typeof showLoading === 'function') showLoading(true);
 
             const formData = new FormData();
-            formData.append("EmpNo", empNo);
-            formData.append("Image", capturedBlob, "checkin.jpg");
+            formData.append("empNo", empNo);
+            formData.append("image", capturedBlob, "checkin.jpg");
 
             try {
-                // --- SỬA LỖI CÚ PHÁP: Dùng dấu backtick (`) thay vì (') ---
-                const res = await fetch(`${API_BASE_URL}/api/Face/check-in`, {
+                const res = await fetch('/Face/CheckInAction', {
                     method: 'POST',
                     body: formData
                 });
 
+                // 1. Lấy text raw trước để tránh lỗi parse nếu server trả về HTML lỗi
                 const rawText = await res.text();
-                let apiMessage = rawText;
-                try {
-                    const data = JSON.parse(rawText);
-                    // Ưu tiên lấy message từ object trả về
-                    apiMessage = data.message || data.error || data.title || rawText;
-                } catch {}
+                let data = {};
 
-                if (res.ok) {
-                    showMessage(`✅ ${apiMessage}`, 'text-success fw-bold');
+                try {
+                    data = JSON.parse(rawText);
+                } catch (e) {
+                    console.error("Lỗi parse JSON:", e);
+                    showMessage(`❌ Lỗi hệ thống: Không đọc được phản hồi JSON.`, 'text-danger fw-bold');
+                    return;
+                }
+
+                // 2. CHECK DỰA TRÊN BIẾN SUCCESS CỦA API
+                if (data.success === true) {
+                    // Trường hợp THÀNH CÔNG
+                    showMessage(`✅ ${data.message}`, 'text-success fw-bold');
+
                     // Reset form sau 2 giây
                     setTimeout(() => {
                         empNoInput.value = '';
-                        retryBtn.click();
+                        retryBtn.click(); // Gọi nút chụp lại để reset cam
                     }, 2000);
                 } else {
-                    showMessage(`❌ ${apiMessage}`, 'text-danger fw-bold');
+                    // Trường hợp THẤT BẠI (success = false hoặc undefined)
+                    // Ưu tiên lấy message, nếu không có thì báo lỗi chung
+                    const errorMsg = data.message || "Chấm công thất bại (Lỗi không xác định)";
+                    showMessage(`❌ ${errorMsg}`, 'text-danger fw-bold');
                 }
 
             } catch (err) {
