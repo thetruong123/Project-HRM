@@ -276,8 +276,8 @@
     <script>
         $(document).ready(function () {
             // 1. CẤU HÌNH & KHỞI TẠO
-            const API_BASE_URL = "@publicApiUrl";
-            const jwtToken = '@token';
+            var API_BASE_URL = "@publicApiUrl";
+            var jwtToken = '@token';
             // Lấy SenderId an toàn hơn, tránh lỗi nếu claim null
             const senderId = '@(User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value ?? "")';
 
