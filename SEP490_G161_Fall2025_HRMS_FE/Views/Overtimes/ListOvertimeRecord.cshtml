@@ -218,11 +218,11 @@
 
 @section Scripts {
     <script>
-        const API_BASE_URL = "@publicApiUrl";
+        var API_BASE_URL = "@publicApiUrl";
         $(document).ready(function() {
             let currentRow;
             const currentEmpId = '@(User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value ?? "")';
-            const jwtToken = '@token';
+            var jwtToken = '@token';
 
             // 🔹 Lấy danh sách phòng ban
             $.ajax({

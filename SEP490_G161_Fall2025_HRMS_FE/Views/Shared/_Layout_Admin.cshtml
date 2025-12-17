@@ -522,7 +522,7 @@
 </body>
 </html>
 <script>
-    const API_BASE_URL = "@publicApiUrl";
+    const API = "@publicApiUrl";
     $(document).ready(function() {
         // --- 1. Logic ẩn hiện mật khẩu (Giữ nguyên) ---
         $('.toggle-password').click(function() {
@@ -579,7 +579,7 @@
             btnSubmit.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i>Đang xử lý...');
 
             $.ajax({
-                url: `${API_BASE_URL}/api/Users/ChangePassword`, // Đổi về đường dẫn tương đối (Relative path) để tránh lỗi CORS hoặc sai port
+                url: `${API}/api/Users/ChangePassword`, // Đổi về đường dẫn tương đối (Relative path) để tránh lỗi CORS hoặc sai port
                 type: 'PUT',
                 contentType: 'application/json',
                 data: JSON.stringify({

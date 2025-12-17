@@ -130,8 +130,8 @@ var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
 
     <script>
-        const API_BASE_URL = "@publicApiUrl";
-        const JWT_TOKEN = "@token";
+        var API_BASE_URL = "@publicApiUrl";
+        var JWT_TOKEN = "@token";
                        async function secureFetch(url, options = {}) {
             options.headers = {
                 ...(options.headers || {}),

@@ -187,9 +187,9 @@
     <script>
         // ================= CONFIG =================
         const approverId = '@User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value';
-        const API_BASE_URL = "@publicApiUrl";
+        var API_BASE_URL = "@publicApiUrl";
         const API_BASE = `${API_BASE_URL}/api/leaves`;
-        const jwtToken = '@token';
+        var jwtToken = '@token';
 
         // --- Hàm helper tạo Header ---
         function getAuthHeaders() {

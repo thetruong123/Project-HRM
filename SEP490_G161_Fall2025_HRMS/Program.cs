@@ -233,7 +233,7 @@ namespace SEP490_G161_Fall2025_HRMS
 
             app.UseRouting();
             // 🚀 Bắt buộc: Cho phép CORS trước Authentication
-            app.UseCors("AllowFrontend");
+            //app.UseCors("AllowFrontend");
 
             app.UseAuthentication();
             app.UseAuthorization();
