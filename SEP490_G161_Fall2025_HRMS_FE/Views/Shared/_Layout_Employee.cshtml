@@ -526,7 +526,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 @RenderSection("Scripts", required: false) <!-- thêm dòng này -->
 <script>
-    const API_BASE_URL = "@publicApiUrl";
+    const API_BE = "@publicApiUrl";
     // --- 1. Theme Logic ---
     $(document).ready(function() {
         const themeToggle = $('#themeToggle');
@@ -553,7 +553,7 @@
 
     // --- 2. Notification Logic (Consolidated) ---
     const empId = '@empId';
-    const apiBase = `${API_BASE_URL}/api/Notifications`;
+    const apiBase = `${API_BE}/api/Notifications`;
 
     $(document).ready(function() {
         const badge = $('#unreadCountBadge');
@@ -688,7 +688,7 @@
 
             // Gọi API
             $.ajax({
-                url: `${API_BASE_URL}/api/Users/ChangePassword`, // Đảm bảo đường dẫn API chính xác
+                url: `${API_BE}/api/Users/ChangePassword`, // Đảm bảo đường dẫn API chính xác
                 type: 'PUT',
                 contentType: 'application/json',
                 data: JSON.stringify({

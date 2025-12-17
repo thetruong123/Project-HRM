@@ -337,8 +337,8 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
         // ================= CONFIG & GLOBAL VARS =================
-        const jwtToken = '@token';
-    const API_BASE_URL = "@publicApiUrl";
+        var jwtToken = '@token';
+    var API_BASE_URL = "@publicApiUrl";
         // Lấy EmpId một lần duy nhất ở phạm vi toàn cục
         const currentEmpId = '@Html.Raw(User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value)';
 

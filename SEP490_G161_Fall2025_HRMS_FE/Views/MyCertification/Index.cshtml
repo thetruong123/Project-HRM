@@ -346,8 +346,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.9.179/pdf.min.js"></script>
     <script>
         // ================= PREVIEW =================
-        const API_BASE_URL = "@publicApiUrl";
-        const jwtToken = '@token';
+        var API_BASE_URL = "@publicApiUrl";
+        var jwtToken = '@token';
         const certModal = new bootstrap.Modal(document.getElementById("certPreviewModal"));
         const certTitle = document.getElementById("certPreviewTitle");
         const canvas = document.getElementById("certPreviewCanvas");

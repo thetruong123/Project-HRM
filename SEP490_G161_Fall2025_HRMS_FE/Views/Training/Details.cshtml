@@ -378,9 +378,9 @@
 
 <script>
     // Lấy config từ hidden input hoặc biến môi trường (Nên sửa hidden input apiBaseUrl ở trên để lấy từ appsettings thay vì fix cứng)
-    const API_URL = document.getElementById('apiBaseUrl').value;
+    var API_URL = document.getElementById('apiBaseUrl').value;
     const TRAINING_ID = document.getElementById('trainingId').value;
-    const TOKEN = document.getElementById('jwtToken').value;
+    var TOKEN = document.getElementById('jwtToken').value;
 
     // --- 1. HÀM GỌI API DÙNG CHUNG (Đã xóa bản sao thừa) ---
     async function callApi(endpoint, method, body = null) {

@@ -274,9 +274,9 @@
 
 <script>
     // ================= CONFIG =================
-    const jwtToken = '@token';
+    var jwtToken = '@token';
     const currentEmpId = '@Html.Raw(User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value)';
-    const API_BASE_URL = "@publicApiUrl";
+    var API_BASE_URL = "@publicApiUrl";
     // ================= HELPERS =================
 
     // 1. Hàm xem ảnh preview
