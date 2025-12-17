@@ -96,7 +96,7 @@ namespace SEP490_G161_Fall2025_HRMS
             {
                 options.AddPolicy("AllowFrontend", policy =>
                 {
-                    policy.SetIsOriginAllowed(origin => true)
+                    policy.WithOrigins("https://www.hrm-system.site", "https://localhost:7193")
                           .AllowAnyHeader()
                           .AllowAnyMethod()
                           .AllowCredentials();
@@ -216,14 +216,16 @@ namespace SEP490_G161_Fall2025_HRMS
             // 7️⃣ Build app
             // ==========================================================
             var app = builder.Build();
-            app.UseSwagger();
-            app.UseSwaggerUI();
+            Console.WriteLine("ASPNETCORE_ENVIRONMENT = " + app.Environment.EnvironmentName);
+
             // ==========================================================
             // 8️⃣ Middleware pipeline
             // ==========================================================
+            app.UseSwagger();
+            app.UseSwaggerUI();
             if (app.Environment.IsDevelopment())
             {
-                
+
                 //app.UseHttpsRedirection();
             }
 

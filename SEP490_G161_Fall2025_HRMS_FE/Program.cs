@@ -39,34 +39,37 @@ namespace SEP490_G161_Fall2025_HRMS_FE
             {
                 options.LoginPath = "/Account/Login";
                 options.AccessDeniedPath = "/Account/AccessDenied";
-            })
-            .AddJwtBearer(options =>
-            {
-                options.Events = new JwtBearerEvents
-                {
-                    OnMessageReceived = context =>
-                    {
-                        // Lấy token từ session (hoặc cookie nếu muốn)
-                        var token = context.HttpContext.Session.GetString("JwtToken");
-                        if (!string.IsNullOrEmpty(token))
-                        {
-                            context.Token = token;
-                        }
-                        return Task.CompletedTask;
-                    }
-                };
-                options.TokenValidationParameters = new TokenValidationParameters
-                {
-                    ValidateIssuer = true,
-                    ValidIssuer = "HRMS",
-                    ValidateAudience = true,
-                    ValidAudience = "HRMSClients",
-                    ValidateLifetime = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(
-                        Encoding.UTF8.GetBytes(builder.Configuration["Jwt:SecretKey"])),
-                    ValidateIssuerSigningKey = true
-                };
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                options.Cookie.SameSite = SameSiteMode.Lax;
             });
+            //.AddJwtBearer(options =>
+            //{
+            //    options.Events = new JwtBearerEvents
+            //    {
+            //        OnMessageReceived = context =>
+            //        {
+            //            // Lấy token từ session (hoặc cookie nếu muốn)
+            //            var token = context.HttpContext.Session.GetString("JwtToken");
+            //            if (!string.IsNullOrEmpty(token))
+            //            {
+            //                context.Token = token;
+            //            }
+            //            return Task.CompletedTask;
+            //        }
+            //    };
+            //    options.TokenValidationParameters = new TokenValidationParameters
+            //    {
+            //        ValidateIssuer = true,
+            //        ValidIssuer = "HRMS",
+            //        ValidateAudience = true,
+            //        ValidAudience = "HRMSClients",
+            //        ValidateLifetime = true,
+            //        IssuerSigningKey = new SymmetricSecurityKey(
+            //            Encoding.UTF8.GetBytes(builder.Configuration["Jwt:SecretKey"])),
+            //        ValidateIssuerSigningKey = true
+            //    };
+            //});
 
 
             builder.Services.AddSession(options =>
@@ -98,12 +101,16 @@ namespace SEP490_G161_Fall2025_HRMS_FE
             app.UseAuthentication();
             app.UseAuthorization();
             // Middleware xử lý token và redirect
-        
+
+
+            app.MapControllerRoute(
+                name: "auth",
+                pattern: "",
+                defaults: new { controller = "Auth", action = "Login" });
 
             app.MapControllerRoute(
                 name: "default",
-                pattern: "{controller=Auth}/{action=Login}/{id?}");
-
+                pattern: "{controller}/{action=Index}/{id?}");
             app.Run();
 
         }
