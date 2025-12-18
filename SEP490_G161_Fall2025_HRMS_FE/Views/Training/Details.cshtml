@@ -10,7 +10,18 @@
         <div class="alert alert-danger m-4">Không tìm thấy thông tin khóa học.</div>
         return;
     }
-    Layout = "_Layout_Employee";
+    var roles = User.Claims
+           .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
+           .Select(c => c.Value)
+           .Distinct();
+    if (roles.Contains("Admin"))
+    {
+        Layout = "_Layout_Admin";
+    }
+    else
+    {
+        Layout = "_Layout_Employee";
+    }
     var today = DateOnly.FromDateTime(DateTime.Now);
     // Tính toán thống kê nhanh
     int total = participants.Count;
