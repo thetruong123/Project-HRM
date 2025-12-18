@@ -3,8 +3,10 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using OfficeOpenXml;
 using SEP490_G161_Fall2025_HRMS.AI;
 using SEP490_G161_Fall2025_HRMS.Authorization;
 using SEP490_G161_Fall2025_HRMS.Dtos;
@@ -17,7 +19,6 @@ using SEP490_G161_Fall2025_HRMS.Repositories;
 using SEP490_G161_Fall2025_HRMS.Services;
 using SEP490_G161_Fall2025_HRMS.Services.AI;
 using System.Text;
-using Microsoft.EntityFrameworkCore;
 namespace SEP490_G161_Fall2025_HRMS
 {
     public class Program
@@ -209,8 +210,6 @@ namespace SEP490_G161_Fall2025_HRMS
         }
     });
             });
-            
-
 
             // ==========================================================
             // 7️⃣ Build app

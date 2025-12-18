@@ -106,7 +106,14 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
             var result = await _repo.GetAttendanceByEmpId(empId, month, year);
             return Ok(result);
         }
-
+        [Authorize]
+        [HttpGet("export-excel")]
+        public async Task<IActionResult> ExportExcel(int month, int year)
+        {
+            var empId = GetEmpId();
+            var fileBytes = await _repo.ExportMonthlySummaryToExcel(empId, month, year);
+            return File(fileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"BangChamCong_{month}_{year}.xlsx");
+        }
         //========Private Function=================//
         private Guid GetEmpId()
         {

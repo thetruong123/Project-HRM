@@ -1,22 +1,15 @@
 @using System.Text.Json
-@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+
 @{
     ViewData["Title"] = "Sơ đồ tổ chức";
     Layout = "_Layout_Admin";
-    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
-    var roles = User.Claims
-               .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
-               .Select(c => c.Value)
-               .Distinct();
-    if (roles.Contains("Admin"))
-    {
-        Layout = "_Layout_Admin";
-    }
-    else
-    {
-        Layout = "_Layout_Employee";
-    }
-    // Chuẩn hoá dữ liệu Model để chuyển sang JSON client-side dễ dùng
+
+    // 1. Lấy URL từ AppSettings
+    var apiBaseUrl = Configuration["ApiSettings:PublicUrl"];
+
+    // Chuẩn hoá dữ liệu Model
     var orgData = ((IEnumerable<dynamic>)Model).Select(d => new
     {
         deptID = d.DeptID,
@@ -60,12 +53,12 @@
                 <i class="bi bi-info-circle"></i> Mẹo: <b>Giữ chuột phải</b> và kéo để di chuyển xem các vùng bị khuất. Nhấp vào node để chỉnh sửa.
             </div>
 
-            <!-- Thêm ID container để dễ xử lý CSS con trỏ -->
+            <!-- Wrapper để xử lý sự kiện chuột tốt hơn -->
             <div id="orgchart-container-wrapper" style="position: relative;">
                 <div id="orgchart"
                      style="
                          width:100%;
-                         height:600px; /* Cố định chiều cao để có thanh cuộn nếu tràn */
+                         height:600px;
                          overflow:auto;
                          padding:20px;
                          background:#f8f9fa;
@@ -191,11 +184,6 @@
     <style>
         :root {
             --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            --success-gradient: linear-gradient(135deg, #43cea2 0%, #185a9d 100%);
-            --warning-gradient: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
-            --danger-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-            --info-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
-            --card-shadow: 0 10px 40px rgba(0,0,0,0.1);
             --node-shadow: 0 8px 25px rgba(0,0,0,0.12);
         }
 
@@ -204,15 +192,16 @@
             min-height: 100vh;
         }
 
-        /* Ẩn thanh cuộn mặc định cho đẹp, nhưng vẫn cuộn được */
         #orgchart::-webkit-scrollbar {
             width: 8px;
             height: 8px;
         }
+
         #orgchart::-webkit-scrollbar-thumb {
             background: #ccc;
             border-radius: 4px;
         }
+
         #orgchart::-webkit-scrollbar-track {
             background: #f1f1f1;
         }
@@ -228,8 +217,7 @@
             transition: all 0.3s ease;
             position: relative;
             overflow: hidden;
-            /* Ngăn việc chọn text khi kéo */
-            user-select: none;
+            user-select: none; /* Quan trọng để kéo thả mượt mà */
         }
 
         #orgchart .org-node-html::before {
@@ -245,7 +233,6 @@
         #orgchart .org-node-html:hover {
             transform: translateY(-6px) scale(1.02);
             box-shadow: 0 15px 35px rgba(102, 126, 234, 0.25);
-            border-color: rgba(102, 126, 234, 0.4);
             z-index: 100;
         }
 
@@ -297,7 +284,6 @@
             justify-content: center;
         }
 
-        /* Modal Styles */
         .modal-content {
             border-radius: 1.5rem;
             box-shadow: 0 20px 60px rgba(0,0,0,0.3);
@@ -310,66 +296,34 @@
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 
 <script>
+    // 2. Lấy biến từ Server gán vào JS
+    const API_BASE_URL = '@apiBaseUrl';
     const departments = @Html.Raw(orgJson);
-    const API_BASE_URL = "@publicApiUrl";
-    // --- 1. HÀM GỌI API CHUNG (WRAPPER) ---
-    // Hàm này tự động thêm Token và xử lý lỗi 401/403
-    async function secureFetch(url, options = {}) {
-        // Khởi tạo headers nếu chưa có
-        if (!options.headers) {
-            options.headers = {};
-        }
+    let chart, dataTable, zoom = 1;
 
-        // Thêm Authorization Header
-        options.headers['Authorization'] = `Bearer ${jwtToken}`;
-
-        try {
-            const res = await fetch(url, options);
-
-            // Xử lý lỗi xác thực tập trung
-            if (res.status === 403) {
-                window.location.href = "/Account/AccessDenied";
-                return null;
-            }
-            if (res.status === 401) {
-                alert("Phiên đăng nhập hết hạn.");
-                window.location.href = "/Account/Login";
-                return null;
-            }
-
-            return res;
-        } catch (err) {
-            console.error("Network Error:", err);
-            alert("Lỗi kết nối đến máy chủ.");
-            return null;
-        }
-    }
     google.charts.load('current', { packages: ["orgchart"] });
 
     google.charts.setOnLoadCallback(() => {
         drawChart();
         enableDragNodes();
-        enableRightClickPan(); // <--- KÍCH HOẠT KÉO CHUỘT PHẢI TẠI ĐÂY
+        enableRightClickPan();
     });
 
-    // --- HÀM XỬ LÝ KÉO BẰNG CHUỘT PHẢI ---
+    // --- LOGIC KÉO CHUỘT PHẢI (PAN) ---
     function enableRightClickPan() {
         const slider = document.getElementById('orgchart');
         let isDown = false;
         let startX, startY, scrollLeft, scrollTop;
 
-        // Chặn menu chuột phải mặc định
         slider.addEventListener('contextmenu', (e) => {
             e.preventDefault();
             return false;
         });
 
         slider.addEventListener('mousedown', (e) => {
-            // Chỉ chạy khi ấn chuột phải (button 2)
             if (e.button !== 2) return;
-
             isDown = true;
-            slider.style.cursor = 'grabbing'; // Đổi con trỏ thành bàn tay nắm
+            slider.style.cursor = 'grabbing';
             startX = e.pageX - slider.offsetLeft;
             startY = e.pageY - slider.offsetTop;
             scrollLeft = slider.scrollLeft;
@@ -389,13 +343,13 @@
             e.preventDefault();
             const x = e.pageX - slider.offsetLeft;
             const y = e.pageY - slider.offsetTop;
-            const walkX = (x - startX); // Tốc độ kéo
+            const walkX = (x - startX);
             const walkY = (y - startY);
             slider.scrollLeft = scrollLeft - walkX;
             slider.scrollTop = scrollTop - walkY;
         });
     }
-    // -------------------------------------
+    // ----------------------------------
 
     function enableDragNodes() {
         interact('.org-node-html')
@@ -458,15 +412,12 @@
         });
         chart = new google.visualization.OrgChart(document.getElementById('orgchart'));
         chart.draw(dataTable, {allowHtml:true, nodeClass:'org-node-html', allowCollapse:true});
-
-        // Reset zoom khi vẽ lại
         setTimeout(autoScaleChart,100);
     }
 
     function autoScaleChart(){
         const container = document.getElementById("orgchart");
         const chartTable = container.querySelector("table"); if(!chartTable) return;
-        // Mặc định scale 1 để dễ nhìn, nếu to quá thì người dùng tự zoom/pan
         chartTable.style.transform = `scale(1)`;
         chartTable.style.transformOrigin = "top left";
     }
@@ -483,24 +434,20 @@
         const headSelect = document.getElementById('editHeadEmp');
         headSelect.innerHTML = '<option value="">— Không có —</option>';
 
-
-        // SỬ DỤNG secureFetch THAY VÌ fetch THƯỜNG
-        const res = await secureFetch(`${baseUrl}/api/Employees/get-employee-by-dep/${dept.deptID}`);
-
-        if (res && res.ok) {
-            try {
-                const employees = await res.json();
-                employees.forEach(emp => {
-                    const opt = document.createElement('option');
-                    opt.value = emp.empId;
-                    opt.textContent = `${emp.lastName?.trim()} ${emp.firstName?.trim()}`;
-                    if (String(emp.empId) === String(dept.headEmpID)) opt.selected = true;
-                    headSelect.appendChild(opt);
-                });
-            } catch (err) {
-                console.error(err);
-                alert('Lỗi xử lý dữ liệu nhân viên');
-            }
+        try {
+            // 3. Sử dụng API_BASE_URL
+            const res = await fetch(`${API_BASE_URL}/api/Employees/get-employee-by-dep/${dept.deptID}`);
+            if(!res.ok) throw new Error('Không lấy được danh sách nhân viên');
+            const employees = await res.json();
+            employees.forEach(emp => {
+                const opt = document.createElement('option');
+                opt.value = emp.empId;
+                opt.textContent = `${emp.lastName?.trim()} ${emp.firstName?.trim()}`;
+                if(String(emp.empId) === String(dept.headEmpID)) opt.selected = true;
+                headSelect.appendChild(opt);
+            });
+        } catch(err) {
+            console.error(err);
         }
         new bootstrap.Modal(document.getElementById('editModal')).show();
     }
@@ -517,56 +464,18 @@
 
     function escapeHtml(unsafe){return (unsafe+'').replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
 
-
-    window.addEventListener('resize', () => { clearTimeout(this.resizeTimer); this.resizeTimer = setTimeout(() => { chart.draw(dataTable, { allowHtml: true, nodeClass: 'org-node-html', allowCollapse: true }); setTimeout(autoScaleChart, 100); }, 220); });
-
-    document.getElementById("orgchart").addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); const chartTable = document.querySelector("#orgchart table"); if (!chartTable) return; zoom += e.deltaY * -0.001; zoom = Math.min(Math.max(0.4, zoom), 1); chartTable.style.transform = `scale(${zoom})`; chartTable.style.transformOrigin = "top center"; } });
-
-    // Merge logic
-    document.getElementById('mergeSelectedBtn').addEventListener('click', () => {
-        const selected = Array.from(document.querySelectorAll('.merge-checkbox:checked')).map(cb => parseInt(cb.value));
-        if (selected.length < 2) { alert('Chọn ít nhất 2 phòng ban để gộp'); return; }
-        window.selectedDeptsToMerge = selected;
-        const parentSelect = document.getElementById('newDeptParent');
-        parentSelect.innerHTML = '<option value="">— Không có —</option>';
-        departments.forEach(d => { if (!selected.includes(d.deptID)) { const opt = document.createElement('option'); opt.value = d.deptID; opt.textContent = d.name; parentSelect.appendChild(opt); } });
-        new bootstrap.Modal(document.getElementById('mergeMultipleModal')).show();
-    });
-
-    document.getElementById('mergeMultipleForm').addEventListener('submit', async e => {
-        e.preventDefault();
-        const newName = document.getElementById('newDeptName').value;
-        const newAbbr = document.getElementById('newDeptAbbr').value;
-        const parentId = document.getElementById('newDeptParent').value || null;
-
-        // SỬ DỤNG secureFetch THAY VÌ fetch THƯỜNG
-        const res = await secureFetch(`${API_BASE_URL}/api/Departments/merge`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-                // secureFetch sẽ tự động thêm Authorization header vào đây
-            },
-            body: JSON.stringify({
-                SourceDeptIds: window.selectedDeptsToMerge,
-                NewDeptName: newName,
-                NewDeptAbbreviation: newAbbr,
-                ParentDeptId: parentId ? parseInt(parentId) : null
-            })
-        });
-
-        if (res) {
-            const data = await res.json();
-            if (!res.ok) {
-                alert(data.message || data || "Có lỗi xảy ra");
-                return;
-            }
-            alert(data.message);
-            window.location.reload();
-
+    document.getElementById("orgchart").addEventListener('wheel',e=>{
+        if(e.ctrlKey){
+            e.preventDefault();
+            const chartTable=document.querySelector("#orgchart table");
+            if(!chartTable)return;
+            zoom+=e.deltaY*-0.001;
+            zoom=Math.min(Math.max(0.1,zoom),5);
+            chartTable.style.transform=`scale(${zoom})`;
+            chartTable.style.transformOrigin="top left";
         }
     });
 
-    // Merge multiple
     document.getElementById('mergeSelectedBtn').addEventListener('click',()=>{
         const selected = Array.from(document.querySelectorAll('.merge-checkbox:checked')).map(cb=>parseInt(cb.value));
         if(selected.length<2){alert('Chọn ít nhất 2 phòng ban để gộp'); return;}
@@ -583,7 +492,8 @@
         const newAbbr=document.getElementById('newDeptAbbr').value;
         const parentId=document.getElementById('newDeptParent').value||null;
         try{
-            const res = await fetch('https://localhost:7193/api/Departments/merge', {
+            // 3. Sử dụng API_BASE_URL
+            const res = await fetch(`${API_BASE_URL}/api/Departments/merge`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -632,12 +542,19 @@
         clone.style.left = '-9999px';
         clone.style.overflow = 'visible';
 
-        html2canvas(clone, { scale: 2, useCORS: true }).then(canvas => {
-            const link = document.createElement('a');
-            link.download = 'orgchart.png';
-            link.href = canvas.toDataURL('image/png');
-            link.click();
-            document.body.removeChild(clone);
-        });
+        html2canvas(clone, { scale: 2, useCORS: true })
+            .then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'orgchart.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            })
+            .catch(err => {
+                console.error('Export image failed:', err);
+                alert('Không thể xuất ảnh (lỗi CSS không tương thích)');
+            })
+            .finally(() => {
+                document.body.removeChild(clone);
+            });
     });
 </script>
