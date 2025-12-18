@@ -2,14 +2,14 @@
   "Endpoints": [
     {
       "name": "Danh sách hồ sơ nhân viên",
-      "api": "https://localhost:7193/api/AIServices/list-users-profile",
+      "api": "https://api.hrmsystem.site//api/AIServices/list-users-profile",
       "method": "GET",
       "description": "Trả về danh sách toàn bộ hồ sơ nhân viên trong công ty, bao gồm tên, phòng ban, chức vụ, email, ngày sinh, và ngày vào làm.",
       "parameters": []
     },
     {
       "name": "Thông tin hồ sơ nhân viên theo ID",
-      "api": "https://localhost:7193/api/AIServices/get-user-profile/{empId}",
+      "api": "https://api.hrmsystem.site/api/AIServices/get-user-profile/{empId}",
       "method": "GET",
       "description": "Lấy thông tin chi tiết của một nhân viên bằng mã định danh (empId).",
       "parameters": [
@@ -23,7 +23,7 @@
     },
     {
       "name": "Danh sách điểm danh theo ngày",
-      "api": "https://localhost:7193/api/AIServices/attendance-by-day/{day}",
+      "api": "https://api.hrmsystem.site/api/AIServices/attendance-by-day/{day}",
       "method": "GET",
       "description": "Trả về danh sách điểm danh của tất cả nhân viên trong ngày cụ thể. Bao gồm giờ vào, giờ ra và trạng thái làm việc.",
       "parameters": [
@@ -38,7 +38,7 @@
     },
     {
       "name": "Danh sách điểm danh theo nhân viên trong khoảng thời gian",
-      "api": "https://localhost:7193/api/AIServices/attendance-list-by-emp?empId={empId}&fromDate={fromDate}&toDate={toDate}",
+      "api": "https://api.hrmsystem.site/api/AIServices/attendance-list-by-emp?empId={empId}&fromDate={fromDate}&toDate={toDate}",
       "method": "GET",
       "description": "Trả về danh sách điểm danh của một nhân viên trong khoảng thời gian cho trước (từ ngày ... đến ngày ...).",
       "parameters": [
