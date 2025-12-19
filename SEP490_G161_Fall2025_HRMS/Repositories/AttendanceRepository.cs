@@ -306,6 +306,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             var data = await GetMonthlySummary(loggedInEmpId, month, year); // Tận dụng hàm lấy dữ liệu cũ
             ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
 
+
             using (var package = new ExcelPackage())
             {
                 var sheet = package.Workbook.Worksheets.Add("BangChamCong");
@@ -405,7 +406,18 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 sheet.Cells[signRow + 1, totalCol - 1].Value = "Người lập biểu";
                 sheet.Cells[signRow + 1, 1, signRow + 1, totalCol].Style.Font.Bold = true;
 
-                sheet.Cells.AutoFitColumns();
+                // ✅ 8. SET WIDTH THAY CHO AUTOFIT (GIỮ GẦN NHƯ Y NGUYÊN)
+                sheet.Column(1).Width = 5;    // TT
+                sheet.Column(2).Width = 26;   // Họ tên
+                sheet.Column(3).Width = 32;   // Bộ phận
+
+                for (int col = 4; col < totalCol; col++)
+                {
+                    sheet.Column(col).Width = 4.2; // ngày trong tháng
+                }
+
+                sheet.Column(totalCol).Width = 10; // Tổng công
+
                 return await package.GetAsByteArrayAsync();
             }
         }
