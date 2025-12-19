@@ -42,13 +42,13 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                         Id = a.AttId,
                         EmpId = a.EmpId ?? Guid.Empty,
                         EmpNo = a.Emp != null ? a.Emp.EmpNo : "N/A",
-                        EmpFullName = a.Emp != null ? $"{a.Emp.FirstName} {a.Emp.LastName}" : "N/A",
+                        EmpFullName = a.Emp != null ? $"{a.Emp.LastName} {a.Emp.FirstName}" : "N/A",
                         CheckInTime = a.CheckIn.HasValue ? a.CheckIn.Value.ToString(@"hh\:mm") : "N/A",
                         CheckOutTime = a.CheckOut.HasValue ? a.CheckOut.Value.ToString(@"hh\:mm") : "N/A",
                         AttendanceDate = a.AttDate.HasValue ? a.AttDate.Value.ToString("MM/dd/yyyy") : "N/A",
                         TotalWorkingHour = a.TotalWorkingHours ?? 0.0,
                         WorkUnits = a.WorkDayEquivalent,
-                        CheckedByUserName = a.CheckedBy != null ? $"{a.CheckedBy.FirstName} {a.CheckedBy.LastName}" : "Null",
+                        CheckedByUserName = a.CheckedBy != null ? $"{a.CheckedBy.LastName} {a.CheckedBy.FirstName}" : "Null",
                         Reason = a.Note ?? "Null",
                         Status = a.Status ?? "Null"
                     })
@@ -71,13 +71,13 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     Id = a.AttId,
                     EmpId = a.EmpId ?? Guid.Empty,
                     EmpNo = a.Emp != null ? a.Emp.EmpNo : "N/A",
-                    EmpFullName = a.Emp != null ? $"{a.Emp.FirstName} {a.Emp.LastName}" : "N/A",
+                    EmpFullName = a.Emp != null ? $"{a.Emp.LastName} {a.Emp.FirstName}" : "N/A",
                     CheckInTime = a.CheckIn.HasValue ? a.CheckIn.Value.ToString(@"hh\:mm") : "N/A",
                     CheckOutTime = a.CheckOut.HasValue ? a.CheckOut.Value.ToString(@"hh\:mm") : "N/A",
                     AttendanceDate = a.AttDate.HasValue ? a.AttDate.Value.ToString("MM/dd/yyyy") : "N/A",
                     TotalWorkingHour = a.TotalWorkingHours ?? 0.0,
                     WorkUnits = a.WorkDayEquivalent,
-                    CheckedByUserName = a.CheckedBy != null ? $"{a.CheckedBy.FirstName} {a.CheckedBy.LastName}" : "Null",
+                    CheckedByUserName = a.CheckedBy != null ? $"{a.CheckedBy.LastName} {a.CheckedBy.FirstName}" : "Null",
                     Reason = a.Note ?? "Null"
                 })
                 .ToListAsync();
@@ -104,7 +104,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     Id = record.AttId,
                     EmpId = record.EmpId ?? Guid.Empty,
                     EmpNo = record.Emp != null ? record.Emp.EmpNo : "N/A",
-                    EmpFullName = record.Emp != null ? $"{record.Emp.FirstName} {record.Emp.LastName}" : "N/A",
+                    EmpFullName = record.Emp != null ? $"{record.Emp.LastName} {record.Emp.FirstName}" : "N/A",
                     CheckInTime = record.CheckIn.HasValue
                     ? record.CheckIn.Value.ToString("hh:mm tt")
                     : "N/A",
@@ -115,7 +115,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     AttendanceDate = record.AttDate.HasValue ? record.AttDate.Value.ToString("MM/dd/yyyy") : "N/A",
                     TotalWorkingHour = record.TotalWorkingHours ?? 0.0,
                     WorkUnits = record.WorkDayEquivalent,
-                    CheckedByUserName = checker != null ? $"{checker.FirstName} {checker.LastName}" : "N/A",
+                    CheckedByUserName = checker != null ? $"{checker.LastName} {checker.FirstName}" : "N/A",
                     Reason = record.Note ?? "N/A",
                     Status = record.Status ?? "N/A"
                 });
@@ -167,7 +167,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 {
                     EmpId = emp.EmpId,
                     EmpNo = emp.EmpNo,
-                    EmpName = $"{emp.FirstName} {emp.LastName}",
+                    EmpName = $"{emp.LastName} {emp.FirstName}",
                     DeptName = positionAndDept,
                     DailyData = new Dictionary<int, DayCellDto>()
                 };

@@ -15,7 +15,7 @@
     {
         Layout = "~/Views/Shared/_Layout_Employee.cshtml";
     }
-    else if (roles.Contains("Admin"))
+    else if (roles.Contains("Admin") || roles.Contains("BOD"))
     {
         Layout = "~/Views/Shared/_Layout_Admin.cshtml";
     }
@@ -282,6 +282,13 @@
                         }
                     </tbody>
                 </table>
+                <div class="d-flex justify-content-between align-items-center px-3 py-3">
+                    <div class="text-muted small" id="pageInfo"></div>
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0" id="pagination"></ul>
+                    </nav>
+                </div>
+
             </div>
         </div>
     </div>
@@ -920,5 +927,92 @@
             alert(msg);
             sessionStorage.removeItem("FaceRegisterMessage");
         }
+
+            const rowsPerPage = 10;
+        const tableBody = document.querySelector("#employeeTable tbody");
+        let allRows = Array.from(tableBody.querySelectorAll("tr"))
+            .filter(r => r.cells.length > 1);
+
+        let filteredRows = [...allRows];
+        let currentPage = 1;
+
+        const pagination = document.getElementById("pagination");
+        const pageInfo = document.getElementById("pageInfo");
+
+        function renderPage(page) {
+            currentPage = page;
+            const start = (page - 1) * rowsPerPage;
+            const end = start + rowsPerPage;
+
+            allRows.forEach(r => r.style.display = "none");
+            filteredRows.slice(start, end).forEach(r => r.style.display = "");
+
+            renderPagination();
+            renderPageInfo();
+        }
+
+        function renderPagination() {
+            const pageCount = Math.ceil(filteredRows.length / rowsPerPage);
+            pagination.innerHTML = "";
+
+            const createItem = (label, page, disabled = false, active = false) => `
+                <li class="page-item ${disabled ? "disabled" : ""} ${active ? "active" : ""}">
+                    <a class="page-link" href="#" data-page="${page}">${label}</a>
+                </li>`;
+
+            pagination.innerHTML += createItem("«", currentPage - 1, currentPage === 1);
+
+            for (let i = 1; i <= pageCount; i++) {
+                pagination.innerHTML += createItem(i, i, false, i === currentPage);
+            }
+
+            pagination.innerHTML += createItem("»", currentPage + 1, currentPage === pageCount);
+
+            pagination.querySelectorAll("a").forEach(a => {
+                a.addEventListener("click", e => {
+                    e.preventDefault();
+                    const page = parseInt(a.dataset.page);
+                    if (!isNaN(page) && page >= 1 && page <= pageCount) {
+                        renderPage(page);
+                    }
+                });
+            });
+        }
+
+        function renderPageInfo() {
+            const start = (currentPage - 1) * rowsPerPage + 1;
+            const end = Math.min(currentPage * rowsPerPage, filteredRows.length);
+            pageInfo.innerText = `Hiển thị ${start}–${end} / ${filteredRows.length} nhân viên`;
+        }
+
+        /* =========================
+           OVERRIDE FILTER TABLE
+           ========================= */
+
+        function filterTable() {
+            const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
+            const selectedDept = document.getElementById("deptFilter").value.trim().toLowerCase();
+
+            filteredRows = allRows.filter(row => {
+                const name = row.cells[2]?.innerText.toLowerCase() || "";
+                const empNo = row.cells[3]?.innerText.toLowerCase() || "";
+                const phone = row.cells[5]?.innerText.toLowerCase() || "";
+                const dept = row.cells[4]?.innerText.toLowerCase().trim() || "";
+
+                const matchSearch = name.includes(keyword) || empNo.includes(keyword) || phone.includes(keyword);
+                const matchDept = !selectedDept || dept === selectedDept;
+
+                return matchSearch && matchDept;
+            });
+
+            currentPage = 1;
+            renderPage(currentPage);
+        }
+
+        document.getElementById("searchInput").addEventListener("keyup", filterTable);
+        document.getElementById("deptFilter").addEventListener("change", filterTable);
+
+        // INIT
+        renderPage(1);
     </script>
 }

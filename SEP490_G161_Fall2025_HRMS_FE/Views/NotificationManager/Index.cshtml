@@ -7,7 +7,7 @@
     var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
 
     // Rút gọn logic chọn Layout
-    if (roles.Contains("Admin"))
+    if (roles.Contains("Admin") || roles.Contains("BOD"))
     {
         Layout = "~/Views/Shared/_Layout_Admin.cshtml";
     }
