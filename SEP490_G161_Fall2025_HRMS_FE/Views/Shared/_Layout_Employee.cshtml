@@ -288,7 +288,7 @@
                                 </a>
                             </li>
                           
-                            @if ( roles.Contains("BOD") || roles.Contains("HR"))
+                            @if ( roles.Contains("HR"))
                             {
                                 <li><hr class="dropdown-divider"></li>
                                 <li><h6 class="dropdown-header">Quản trị</h6></li>
@@ -307,14 +307,25 @@
                             </a>
                             <ul class="dropdown-menu">
                                 <li><h6 class="dropdown-header">Nhân sự & Chấm công</h6></li>
-                                @if (roles.Contains("Manager") || roles.Contains("Admin") || roles.Contains("Checker"))
+                                @if (roles.Contains("Manager") || roles.Contains("Checker"))
                                 {
                                     <li><a class="dropdown-item" asp-controller="Attendance" asp-action="Index"><i class="bi bi-table me-2"></i>Bảng chấm công</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Attendance" asp-action="Summary"><i class="bi bi-file-earmark-bar-graph me-2"></i>Báo cáo công</a></li>
+                                    
                                 }
-                                @if (roles.Contains("Director") || roles.Contains("Admin"))
+                            @if (roles.Contains("Manager") )
+                            {
+                                
+                                <li><a class="dropdown-item" asp-controller="Attendance" asp-action="Summary"><i class="bi bi-file-earmark-bar-graph me-2"></i>Báo cáo công phòng ban</a></li>
+                            }
+                                 
+                                @if (roles.Contains("HR"))
                                 {
-                                    <li><a class="dropdown-item" asp-controller="Attendance" asp-action="DeptSummary"><i class="bi bi-building me-2"></i>Tổng hợp công</a></li>
+                                <li>
+                                    <a class="dropdown-item @IsActive("Departments")" asp-controller="Departments" asp-action="Index">
+                                        <i class="fa fa-building me-2 text-muted"></i> Tổ chức
+                                    </a>
+                                </li>
+                                    <li><a class="dropdown-item" asp-controller="Attendance" asp-action="DeptSummary"><i class="bi bi-building me-2"></i>Tổng hợp công các phòng ban</a></li>
                                 }
                             
                                 <li><hr class="dropdown-divider"></li>
@@ -340,12 +351,12 @@
                                     </a>
                                 </li>
                                 <li><a class="dropdown-item" asp-controller="MyNotification" asp-action="MyNotification"><i class="bi bi-bell me-2"></i>Quản lý thông báo(trưởng phòng)</a></li>
-                                <li><a class="dropdown-item" asp-controller="Overtimes" asp-action="ParentOvertimeList"><i class="bi bi-clock me-2"></i>Duyệt OT (Phòng ban trực thuộc phó tổng)</a></li>
+                                <li><a class="dropdown-item" asp-controller="Overtimes" asp-action="ParentOvertimeList"><i class="bi bi-clock me-2"></i>Duyệt OT (Phòng ban trực thuộc )</a></li>
                                 <li><a class="dropdown-item" asp-controller="Overtimes" asp-action="ManagerOvertimeList"><i class="bi bi-diagram-3 me-2"></i>Duyệt OT (Cấp dưới)(trưởng phòng)</a></li>
                                 }
                             @if( roles.Contains("HR") || roles.Contains("Admin") || roles.Contains("Director"))
                                 {
-                                    <li><a class="dropdown-item" asp-controller="Leaves" asp-action="HRLeavesRequest"><i class="bi bi-people me-2"></i>Quản lý đơn nghỉ phép (HR)</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Leaves" asp-action="Hr"><i class="bi bi-people me-2"></i>Quản lý đơn nghỉ phép (HR)</a></li>
                                 <li>
                                     <a class="dropdown-item @IsActive("EmployeesManager")" asp-controller="EmployeesManager" asp-action="Index">
                                         <i class="fa fa-users me-2 text-muted"></i> Nhân viên

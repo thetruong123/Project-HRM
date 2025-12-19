@@ -14,7 +14,7 @@
            .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
            .Select(c => c.Value)
            .Distinct();
-    if (roles.Contains("Admin"))
+    if (roles.Contains("Admin") || roles.Contains("BOD"))
     {
         Layout = "_Layout_Admin";
     }

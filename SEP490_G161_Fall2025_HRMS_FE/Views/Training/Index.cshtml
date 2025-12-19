@@ -12,7 +12,7 @@
     {
         Layout = "~/Views/Shared/_Layout_Employee.cshtml";
     }
-    else if (roles.Contains("Admin"))
+    else if (roles.Contains("Admin") || roles.Contains("BOD"))
     {
         Layout = "~/Views/Shared/_Layout_Admin.cshtml";
     }

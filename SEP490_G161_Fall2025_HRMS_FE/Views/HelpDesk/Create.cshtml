@@ -2,11 +2,7 @@
 @using System.Security.Claims
 
 @{
-    // Lấy roles từ claims
-    var roles = User.Claims
-                    .Where(c => c.Type == ClaimTypes.Role)
-                    .Select(c => c.Value)
-                    .ToList();
+   
     var priorities = new List<(int Value, string Name)>
     {
         (1, "Khẩn"),
@@ -15,12 +11,17 @@
         (4, "Thấp"),
         (5, "Rất Thấp")
     };
+    // Lấy roles từ claims
+    var roles = User.Claims
+                    .Where(c => c.Type == ClaimTypes.Role)
+                    .Select(c => c.Value)
+                    .ToList();
     // Chọn layout theo role
-    if (roles.Contains("Employee"))
+    if (roles.Contains("Employee") )
     {
         Layout = "~/Views/Shared/_Layout_Employee.cshtml";
     }
-    else if (roles.Contains("Admin"))
+    else if (roles.Contains("Admin")|| roles.Contains("BOD"))
     {
         Layout = "~/Views/Shared/_Layout_Admin.cshtml";
     }

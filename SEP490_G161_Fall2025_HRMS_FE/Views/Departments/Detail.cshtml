@@ -1,9 +1,26 @@
 ﻿@model DepartmentViewModel
 @using SEP490_G161_Fall2025_HRMS_FE.Dtos
-
+@using System.Security.Claims
 @{
     ViewData["Title"] = "Chi tiết phòng ban";
-    Layout = "_Layout_Admin";
+    var roles = User.Claims
+   .Where(c => c.Type == ClaimTypes.Role)
+   .Select(c => c.Value)
+   .ToList();
+    // Lấy roles từ claims
+
+    if (roles.Contains("Employee"))
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+    else if (roles.Contains("Admin") || roles.Contains("BOD"))
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml"; // Fallback nếu role khác
+    }
 
     var allEmployees = ViewBag.Employees as List<EmployeeDetailsDto> ?? new();
     var head = ViewBag.Head as EmployeeDetailsDto;

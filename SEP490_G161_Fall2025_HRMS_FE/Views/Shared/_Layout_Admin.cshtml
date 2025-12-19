@@ -307,7 +307,7 @@
                             <li><hr class="dropdown-divider" /></li>
                             <li>
                                 <a class="dropdown-item @IsActive("Departments")" asp-controller="Departments" asp-action="Index">
-                                    <i class="fa fa-building me-2 text-muted"></i> Phòng ban
+                                    <i class="fa fa-building me-2 text-muted"></i> Tổ chức
                                 </a>
                             </li>
 
@@ -346,8 +346,6 @@
                                 <li><a class="dropdown-item @IsActive("Attendance", "Summary")" asp-controller="Attendance" asp-action="Summary"><i class="fa fa-file-invoice me-2 text-muted"></i> Báo cáo Công</a></li>
                             }
 
-                            <li><a class="dropdown-item @IsActive("Salary")" asp-controller="Salary" asp-action="Index"><i class="fa fa-money-bill-wave me-2 text-muted"></i> Bảng lương</a></li>
-                            <li><a class="dropdown-item @IsActive("Leave")" asp-controller="Leave" asp-action="Index"><i class="fa fa-plane-departure me-2 text-muted"></i> Cấu hình nghỉ phép</a></li>
                             <li><a class="dropdown-item @IsActive("Holiday")" asp-controller="Holiday" asp-action="Index"><i class="fa fa-mug-hot me-2 text-muted"></i> Ngày lễ</a></li>
                         </ul>
                     </li>
@@ -358,6 +356,7 @@
                         </a>
                     </li>
                     }
+                    <li><a class="dropdown-item @IsActive("HelpDesk")" asp-controller="HelpDesk" asp-action="Index"><i class="bi bi-headset me-2"></i>Gửi yêu cầu IT</a></li>
                     <li class="nav-item">
                         <a class="nav-link @IsActive("NotificationManager")" asp-controller="NotificationManager" asp-action="Index">
                             <i class="fa fa-bell"></i> <span>Thông báo</span>
@@ -516,7 +515,6 @@
         </div>
     </div>
 
-    @await Html.PartialAsync("_ChatWidget")
     @RenderSection("Scripts", required: false)
     @await Html.PartialAsync("_ChatWidget")
 </body>
