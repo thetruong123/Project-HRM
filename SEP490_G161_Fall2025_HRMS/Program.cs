@@ -3,8 +3,10 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using OfficeOpenXml;
 using SEP490_G161_Fall2025_HRMS.AI;
 using SEP490_G161_Fall2025_HRMS.Authorization;
 using SEP490_G161_Fall2025_HRMS.Dtos;
@@ -17,7 +19,6 @@ using SEP490_G161_Fall2025_HRMS.Repositories;
 using SEP490_G161_Fall2025_HRMS.Services;
 using SEP490_G161_Fall2025_HRMS.Services.AI;
 using System.Text;
-
 namespace SEP490_G161_Fall2025_HRMS
 {
     public class Program
@@ -96,7 +97,7 @@ namespace SEP490_G161_Fall2025_HRMS
             {
                 options.AddPolicy("AllowFrontend", policy =>
                 {
-                    policy.WithOrigins("https://localhost:7275")
+                    policy.WithOrigins("https://hrmsystem.site", "https://www.hrmsystem.site", "https://hrm-system.site", "https://www.hrm-system.site", "https://api.hrmsystem.site", "https://localhost:7275", "https://localhost:7195")
                           .AllowAnyHeader()
                           .AllowAnyMethod()
                           .AllowCredentials();
@@ -209,25 +210,27 @@ namespace SEP490_G161_Fall2025_HRMS
         }
     });
             });
-            
-
 
             // ==========================================================
             // 7️⃣ Build app
             // ==========================================================
             var app = builder.Build();
+            Console.WriteLine("ASPNETCORE_ENVIRONMENT = " + app.Environment.EnvironmentName);
 
             // ==========================================================
             // 8️⃣ Middleware pipeline
             // ==========================================================
+            app.UseSwagger();
+            app.UseSwaggerUI();
+            app.UseHttpsRedirection();
             if (app.Environment.IsDevelopment())
             {
-                app.UseSwagger();
-                app.UseSwaggerUI();
+
+                app.UseHttpsRedirection();
             }
 
-            app.UseHttpsRedirection();
 
+            app.UseRouting();
             // 🚀 Bắt buộc: Cho phép CORS trước Authentication
             app.UseCors("AllowFrontend");
 
@@ -241,8 +244,16 @@ namespace SEP490_G161_Fall2025_HRMS
             // ==========================================================
             using (var scope = app.Services.CreateScope())
             {
-                var repo = scope.ServiceProvider.GetRequiredService<IAttendanceRepository>();
-                repo.CreateTodayAttendanceForAllAsync().Wait();
+                var services = scope.ServiceProvider;
+               
+
+                // Code tạo dữ liệu chấm công mẫu
+                try
+                {
+                    var attendanceRepo = services.GetRequiredService<IAttendanceRepository>();
+                    attendanceRepo.CreateTodayAttendanceForAllAsync().Wait();
+                }
+                catch { }
             }
 
 

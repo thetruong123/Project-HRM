@@ -10,17 +10,21 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
     public class HelpDeskController : Controller
     {
         private readonly HttpClient _http;
-        private readonly string _apiBase = "https://localhost:7193/api/helpdesk";
         private readonly ILogger<HelpDeskController> _logger;
+        // Xóa dòng _apiBase vì ta sẽ dùng BaseAddress + đường dẫn tương đối
 
-        public HelpDeskController(IHttpClientFactory clientFactory, ILogger<HelpDeskController> logger)
+        // 1. Thêm IConfiguration vào Constructor
+        public HelpDeskController(IHttpClientFactory clientFactory, ILogger<HelpDeskController> logger, IConfiguration configuration)
         {
-            _http = clientFactory.CreateClient(); 
+            _http = clientFactory.CreateClient();
             _logger = logger;
 
-            _http.BaseAddress = new Uri("https://localhost:7193/");
+            // 2. Đọc BaseUrl từ file config (để Docker có thể đổi được)
+            var baseUrl = configuration["ApiSettings:InternalUrl"] ?? configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+            _http.BaseAddress = new Uri(baseUrl);
             _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         }
+
         private IActionResult? CheckAuth(HttpResponseMessage resp)
         {
             if (resp.StatusCode == System.Net.HttpStatusCode.Unauthorized)
@@ -29,8 +33,9 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             if (resp.StatusCode == System.Net.HttpStatusCode.Forbidden)
                 return RedirectToAction("AccessDenied", "Auth");
 
-            return null; // OK, không lỗi
+            return null;
         }
+
         private void AttachJwt()
         {
             var token = User.Claims.FirstOrDefault(c => c.Type == "JwtToken")?.Value;
@@ -53,9 +58,13 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             try
             {
-                var res = await _http.GetAsync($"{_apiBase}/mytickets/{empId}");
+                // 3. Sửa đường dẫn thành tương đối (bỏ _apiBase)
+                // Docker sẽ tự điền BaseUrl vào trước "api/helpdesk..."
+                var res = await _http.GetAsync($"api/helpdesk/mytickets/{empId}");
+
                 var redirect = CheckAuth(res);
                 if (redirect != null) return redirect;
+
                 if (!res.IsSuccessStatusCode)
                 {
                     TempData["Error"] = "Không thể tải danh sách yêu cầu hỗ trợ.";
@@ -89,14 +98,13 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             Guid.TryParse(empIdClaim, out Guid empId);
 
             var form = new MultipartFormDataContent
-    {
-        { new StringContent(empId.ToString()), "EmpId" },
-        { new StringContent(ticket.Title ?? ""), "Title" },
-        { new StringContent(ticket.Description ?? ""), "Description" },
-        { new StringContent("Pending"), "Status" },
-        { new StringContent(ticket.Priority.ToString()), "Priority" }
-
-    };
+            {
+                { new StringContent(empId.ToString()), "EmpId" },
+                { new StringContent(ticket.Title ?? ""), "Title" },
+                { new StringContent(ticket.Description ?? ""), "Description" },
+                { new StringContent("Pending"), "Status" },
+                { new StringContent(ticket.Priority.ToString()), "Priority" }
+            };
 
             if (ticket.File != null)
             {
@@ -106,7 +114,9 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 form.Add(fileContent, "File", ticket.File.FileName);
             }
 
-            var res = await _http.PostAsync($"{_apiBase}/create", form);
+            // 4. Sửa đường dẫn thành tương đối
+            var res = await _http.PostAsync($"api/helpdesk/create", form);
+
             var redirect = CheckAuth(res);
             if (redirect != null) return redirect;
 
@@ -133,9 +143,12 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             try
             {
-                var res = await _http.GetAsync($"{_apiBase}/detail/{id}");
+                // 5. Sửa đường dẫn thành tương đối
+                var res = await _http.GetAsync($"api/helpdesk/detail/{id}");
+
                 var redirect = CheckAuth(res);
                 if (redirect != null) return redirect;
+
                 if (!res.IsSuccessStatusCode)
                 {
                     TempData["Error"] = "Không tìm thấy yêu cầu hỗ trợ này.";

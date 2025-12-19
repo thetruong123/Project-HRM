@@ -1,10 +1,15 @@
 ﻿@model EmployeeDashboardViewModel
+@using System.Linq
+@using SEP490_G161_Fall2025_HRMS_FE.Dtos
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
 @{
     ViewData["Title"] = "Employee Dashboard";
     Layout = "_Layout_Employee";
     var emp = Model;
     var profileCompletion = 90; // Giả sử lấy từ model
     var performance = 85;
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+    var token = Context.Session.GetString("JwtToken") ?? "";
 }
 
 <div class="container-fluid py-4">
@@ -83,7 +88,7 @@
                     <span class="badge bg-light text-dark border">@DateTime.Now.ToString("dd/MM/yyyy")</span>
                 </div>
                 <div class="card-body p-0 table-responsive">
-                    @if (Model.TodayOvertimes != null && Model.TodayOvertimes.Any())
+                    @if (Model?.TodayOvertimes != null && Model.TodayOvertimes.Any())
                     {
                         <table class="table table-hover align-middle mb-0 custom-table">
                             <thead class="bg-light text-secondary small text-uppercase">
@@ -95,7 +100,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach (var ot in Model.TodayOvertimes)
+                                @foreach (var ot in (Model?.TodayOvertimes ?? Enumerable.Empty<OvertimeRecordDto>()))
                                 {
                                     <tr>
                                         <td class="ps-4 fw-semibold text-primary">@ot.Otdate?.ToString("dd/MM/yyyy")</td>
@@ -138,17 +143,34 @@
 
 @section Scripts {
     <script>
+        var API_BASE_URL = "@publicApiUrl";
+        var JWT_TOKEN = "@token"; // Lấy token vào biến JS
+
+        // Hàm chống XSS: Biến các ký tự nguy hiểm thành text thường
+        function escapeHtml(text) {
+            if (!text) return "";
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
         $(document).ready(function() {
             function loadCompanyFeed() {
                 $.ajax({
-                    url: 'https://localhost:7193/api/Notifications/UnreadCompany',
+                    url: `${API_BASE_URL}/api/Notifications/UnreadCompany`,
                     type: 'GET',
+                    headers: {
+                        "Authorization": `Bearer ${JWT_TOKEN}` // Thêm header xác thực
+                    },
                     success: function(data) {
                         const feed = $('#companyFeed');
-                        feed.empty();
 
+                        // 1. Kiểm tra dữ liệu rỗng
                         if (!data || data.length === 0) {
-                            feed.append(`
+                            feed.html(`
                                 <div class="text-center py-4">
                                     <i class="bi bi-inbox text-muted fs-1 opacity-25"></i>
                                     <div class="text-muted small mt-2">Không có thông báo mới</div>
@@ -157,18 +179,22 @@
                             return;
                         }
 
+                        // 2. Tạo một biến chuỗi HTML lớn (để tránh append nhiều lần gây giật)
+                        let htmlContent = "";
+
                         data.forEach(item => {
                             const dateObj = item.createAt ? new Date(item.createAt) : new Date();
                             const timeStr = dateObj.toLocaleTimeString('vi-VN', {hour: '2-digit', minute:'2-digit'});
                             const dateStr = dateObj.toLocaleDateString('vi-VN', {day: '2-digit', month: '2-digit'});
 
-                            // Tạo icon ngẫu nhiên hoặc dựa trên loại thông báo (nếu có)
-                            const iconHtml = '<i class="bi bi-megaphone-fill text-white"></i>';
+                            // 3. Sử dụng escapeHtml cho nội dung người dùng nhập
+                            const safeContent = escapeHtml(item.content ?? 'Thông báo');
+                            const safeDesc = item.description ? escapeHtml(item.description) : '';
 
-                            const html = `
+                            htmlContent += `
                                 <div class="timeline-item">
                                     <div class="timeline-icon bg-gradient-primary shadow-sm">
-                                        ${iconHtml}
+                                        <i class="bi bi-megaphone-fill text-white"></i>
                                     </div>
                                     <div class="timeline-content card border-0 bg-light-subtle mb-0">
                                         <div class="d-flex justify-content-between align-items-start mb-1">
@@ -176,24 +202,29 @@
                                             <small class="text-muted" style="font-size:0.75rem;">${timeStr} - ${dateStr}</small>
                                         </div>
                                         <div class="text-dark mb-1" style="font-size:0.9rem; font-weight:500;">
-                                            ${item.content ?? 'Thông báo'}
+                                            ${safeContent}
                                         </div>
-                                        ${item.description ? `<div class="text-secondary small mt-1">${item.description}</div>` : ''}
+                                        ${safeDesc ? `<div class="text-secondary small mt-1">${safeDesc}</div>` : ''}
                                     </div>
                                 </div>
                             `;
-                            feed.append(html);
                         });
+
+                        // 4. Cập nhật DOM một lần duy nhất => Mượt hơn
+                        feed.html(htmlContent);
                     },
-                    error: function(err) {
-                        console.error('Lỗi tải thông báo', err);
-                        $('#companyFeed').html('<div class="text-center p-3 text-danger small">Lỗi kết nối server</div>');
+                    error: function(xhr, status, error) {
+                        console.error('Lỗi tải thông báo:', error);
+                        // Chỉ hiện lỗi nếu feed đang trống, tránh đè lên dữ liệu cũ nếu chỉ rớt mạng tạm thời
+                        if($('#companyFeed').children().length === 0) {
+                             $('#companyFeed').html('<div class="text-center p-3 text-danger small">Lỗi kết nối server</div>');
+                        }
                     }
                 });
             }
 
             loadCompanyFeed();
-            setInterval(loadCompanyFeed, 60000); // 1 phút refresh 1 lần cho đỡ nặng
+            setInterval(loadCompanyFeed, 60000);
         });
     </script>
 }

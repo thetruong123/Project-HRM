@@ -4,7 +4,7 @@
                .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
                .Select(c => c.Value)
                .Distinct();
-    if (roles.Contains("Admin"))
+    if (roles.Contains("Admin") || roles.Contains("BOD"))
     {
         Layout = "_Layout_Admin";
     }
@@ -115,8 +115,16 @@
         top: 0;
         z-index: 20;
         background-color: #f8f9fa; /* Màu nền header sáng */
+        border: 1px solid #dee2e6;
     }
-
+    /* Dòng 2 của header sẽ nằm dưới dòng 1 (khoảng 35px - tùy độ cao dòng) */
+    #headerRowDays th {
+        top: 35px;
+    }
+    /* Cập nhật Sticky Column cho cả 2 dòng */
+    th.sticky-col, td.sticky-col {
+        z-index: 25; /* Cao hơn header bình thường */
+    }
     /* Fix màu nền Header cho Dark Mode (Ghi đè CSS cũ) */
     .dark thead th {
         background-color: #0f172a !important;
@@ -253,6 +261,11 @@
                     <i class="bi bi-search me-2"></i> Tải bảng công
                 </button>
             </div>
+            <div class="col-md-2">
+                <button class="btn btn-success w-100 fw-bold" onclick="exportExcel(this)">
+                    <i class="bi bi-file-earmark-excel me-2"></i> Xuất Excel
+                </button>
+            </div>
         </div>
     </div>
 
@@ -260,9 +273,9 @@
         <!-- Đổi class thành table-responsive-matrix để hỗ trợ sticky -->
         <div class="table-responsive-matrix">
             <table class="table table-hover align-middle mb-0 text-nowrap" id="matrixTable">
-                <thead class="bg-light">
-                    <!-- Header sẽ được JS render động tùy theo số ngày trong tháng -->
-                    <tr id="headerRow"></tr>
+                <thead class="bg-light text-center">
+                    <tr id="headerRowDates"></tr> <!-- Dòng 1: Số ngày (1, 2, 3...) -->
+                    <tr id="headerRowDays"></tr>  <!-- Dòng 2: Thứ (T2, T3... CN) -->
                 </thead>
                 <tbody id="tableBody">
                     <tr>
@@ -356,7 +369,7 @@
 
                 // Render Header & Body
                 const daysInMonth = new Date(year, month, 0).getDate();
-                renderHeader(theadRow, daysInMonth);
+                renderHeader(daysInMonth, year, month);
                 renderBody(tbody, data, daysInMonth, year, month);
 
             } catch (error) {
@@ -370,78 +383,75 @@
         }
 
         // 3. RENDER HEADER (Mã, Tên, 1->31, Tổng)
-        function renderHeader(tr, daysInMonth) {
-            let html = `
-                <th class="sticky-col text-center" style="width: 90px;">Mã NV</th>
-                <th class="sticky-col col-name" style="min-width: 180px;">Họ tên</th>
+        function renderHeader(daysInMonth, year, month) {
+            const rowDates = document.getElementById('headerRowDates');
+            const rowDays = document.getElementById('headerRowDays');
+
+            // Header dòng 1: Số ngày
+            let htmlDates = `
+                <th rowspan="2" class="sticky-col text-center" style="width: 80px;">Mã NV</th>
+                <th rowspan="2" class="sticky-col col-name" style="min-width: 180px;">Họ và tên</th>
             `;
 
-            // Render cột ngày
+            // Header dòng 2: Thứ
+            let htmlDays = ``;
+
+            const dayNames = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+
             for (let d = 1; d <= daysInMonth; d++) {
-                html += `<th class="text-center" style="min-width: 45px;">${d}</th>`;
+                const date = new Date(year, month - 1, d);
+                const dayName = dayNames[date.getDay()];
+                const isSunday = date.getDay() === 0;
+                const bgStyle = isSunday ? 'style="background-color: #ffff00; color: #000;"' : '';
+
+                htmlDates += `<th class="text-center" ${bgStyle}>${d}</th>`;
+                htmlDays += `<th class="text-center" ${bgStyle}>${dayName}</th>`;
             }
 
-            // Render cột tổng
-            html += `
-                <th class="text-center bg-light text-primary border-start">Lương</th>
-                <th class="text-center bg-light text-danger">K.Lương</th>
-                <th class="text-center bg-light text-info">BHXH</th>
+            // Cột Tổng cộng (Gộp 2 dòng)
+            htmlDates += `
+                <th rowspan="2" class="text-center bg-light text-primary border-start" style="min-width: 80px; vertical-align: middle;">
+                    Tổng cộng<br>ngày công
+                </th>
             `;
-            tr.innerHTML = html;
+
+            rowDates.innerHTML = htmlDates;
+            rowDays.innerHTML = htmlDays;
         }
 
         // 4. RENDER BODY
         function renderBody(tbody, data, daysInMonth, year, month) {
             tbody.innerHTML = '';
-
             if (!data || data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="100" class="text-center py-4">Không có dữ liệu nhân viên.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="100" class="text-center py-4">Không có dữ liệu.</td></tr>';
                 return;
             }
 
             data.forEach(emp => {
                 const tr = document.createElement('tr');
-
-                // Cột Sticky
                 let html = `
                     <td class="sticky-col fw-bold text-muted text-center">${emp.empNo}</td>
                     <td class="sticky-col col-name fw-bold">${emp.empName}</td>
                 `;
 
-                // Cột Ngày (Inputs)
                 for (let d = 1; d <= daysInMonth; d++) {
-                    // Tìm dữ liệu ngày d trong Dictionary
                     const cell = emp.dailyData[d.toString()] || { symbol: '' };
                     const dateStr = `${year}-${month.toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}`;
-
-                    // Logic màu sắc chữ
-                    let colorStyle = '';
-                    if(cell.symbol === 'KP') colorStyle = 'color: red;';
-                    else if(cell.symbol === 'X') colorStyle = 'color: green;';
+                    const isSunday = new Date(year, month - 1, d).getDay() === 0;
+                    const bgStyle = isSunday ? 'background-color: #ffffdd;' : '';
 
                     html += `
-                        <td class="p-0 text-center position-relative">
-                            <input type="text"
-                                   class="matrix-input"
-                                   value="${cell.symbol || ''}"
-                                   style="${colorStyle}"
-                                   data-emp-id="${emp.empId}"
-                                   data-date="${dateStr}"
+                        <td class="p-0 text-center" style="${bgStyle}">
+                            <input type="text" class="matrix-input" value="${cell.symbol || ''}"
+                                   data-emp-id="${emp.empId}" data-date="${dateStr}"
                                    data-old-val="${cell.symbol || ''}"
-                                   onkeydown="handleEnter(event, this)"
-                                   onchange="saveCell(this)"
-                                   autocomplete="off">
+                                   onkeydown="handleEnter(event, this)" onchange="saveCell(this)">
                         </td>
                     `;
                 }
 
-                // Cột Tổng (Static view)
-                html += `
-                    <td class="summary-cell text-primary border-start">${emp.totalSalaryPaid}</td>
-                    <td class="summary-cell text-danger">${emp.totalUnpaid}</td>
-                    <td class="summary-cell text-info">${emp.totalInsurance}</td>
-                `;
-
+                // Chỉ để lại 1 cột Tổng cộng
+                html += `<td class="summary-cell text-primary border-start">${emp.totalSalaryPaid}</td>`;
                 tr.innerHTML = html;
                 tbody.appendChild(tr);
             });
@@ -589,6 +599,51 @@
                     const nextInput = nextTd.querySelector('input');
                     if(nextInput) nextInput.focus();
                 }
+            }
+        }
+        // 6. EXPORT EXCEL
+        async function exportExcel(btn) {
+            const month = document.getElementById('monthSelect').value;
+            const year = document.getElementById('yearSelect').value;
+
+            // 1. Hiệu ứng UI: Đổi trạng thái nút bấm
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Đang xử lý...';
+
+            try {
+                // 2. Gọi Action trong MVC Controller
+                const url = `/Attendance/ExportExcel?month=${month}&year=${year}`;
+                const response = await fetch(url);
+
+                if (!response.ok) {
+                    throw new Error("Không thể xuất file. Vui lòng kiểm tra lại dữ liệu.");
+                }
+
+                // 3. Nhận dữ liệu dưới dạng Blob (Binary Large Object)
+                const blob = await response.blob();
+
+                // 4. Tạo một đường dẫn ảo (Object URL) cho file
+                const downloadUrl = window.URL.createObjectURL(blob);
+
+                // 5. Tạo một thẻ <a> ẩn để kích hoạt lệnh tải file
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = `BangChamCong_Thang${month}_${year}.xlsx`; // Tên file khi lưu
+                document.body.appendChild(a);
+                a.click(); // Kích hoạt tải xuống
+
+                // 6. Dọn dẹp
+                a.remove();
+                window.URL.revokeObjectURL(downloadUrl);
+
+            } catch (error) {
+                console.error(error);
+                alert("Lỗi: " + error.message);
+            } finally {
+                // 7. Trả lại trạng thái nút bấm
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
             }
         }
     </script>

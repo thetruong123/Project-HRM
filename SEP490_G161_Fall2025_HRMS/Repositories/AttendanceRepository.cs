@@ -1,9 +1,12 @@
 ﻿using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using OfficeOpenXml;
+using OfficeOpenXml.Style;
 using SEP490_G161_Fall2025_HRMS.Dtos;
 using SEP490_G161_Fall2025_HRMS.Helpers;
 using SEP490_G161_Fall2025_HRMS.Interfaces.Repositories;
 using SEP490_G161_Fall2025_HRMS.Models;
+using System.Drawing;
 
 namespace SEP490_G161_Fall2025_HRMS.Repositories
 {
@@ -39,13 +42,13 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                         Id = a.AttId,
                         EmpId = a.EmpId ?? Guid.Empty,
                         EmpNo = a.Emp != null ? a.Emp.EmpNo : "N/A",
-                        EmpFullName = a.Emp != null ? $"{a.Emp.FirstName} {a.Emp.LastName}" : "N/A",
+                        EmpFullName = a.Emp != null ? $"{a.Emp.LastName} {a.Emp.FirstName}" : "N/A",
                         CheckInTime = a.CheckIn.HasValue ? a.CheckIn.Value.ToString(@"hh\:mm") : "N/A",
                         CheckOutTime = a.CheckOut.HasValue ? a.CheckOut.Value.ToString(@"hh\:mm") : "N/A",
                         AttendanceDate = a.AttDate.HasValue ? a.AttDate.Value.ToString("MM/dd/yyyy") : "N/A",
                         TotalWorkingHour = a.TotalWorkingHours ?? 0.0,
                         WorkUnits = a.WorkDayEquivalent,
-                        CheckedByUserName = a.CheckedBy != null ? $"{a.CheckedBy.FirstName} {a.CheckedBy.LastName}" : "Null",
+                        CheckedByUserName = a.CheckedBy != null ? $"{a.CheckedBy.LastName} {a.CheckedBy.FirstName}" : "Null",
                         Reason = a.Note ?? "Null",
                         Status = a.Status ?? "Null"
                     })
@@ -68,13 +71,13 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     Id = a.AttId,
                     EmpId = a.EmpId ?? Guid.Empty,
                     EmpNo = a.Emp != null ? a.Emp.EmpNo : "N/A",
-                    EmpFullName = a.Emp != null ? $"{a.Emp.FirstName} {a.Emp.LastName}" : "N/A",
+                    EmpFullName = a.Emp != null ? $"{a.Emp.LastName} {a.Emp.FirstName}" : "N/A",
                     CheckInTime = a.CheckIn.HasValue ? a.CheckIn.Value.ToString(@"hh\:mm") : "N/A",
                     CheckOutTime = a.CheckOut.HasValue ? a.CheckOut.Value.ToString(@"hh\:mm") : "N/A",
                     AttendanceDate = a.AttDate.HasValue ? a.AttDate.Value.ToString("MM/dd/yyyy") : "N/A",
                     TotalWorkingHour = a.TotalWorkingHours ?? 0.0,
                     WorkUnits = a.WorkDayEquivalent,
-                    CheckedByUserName = a.CheckedBy != null ? $"{a.CheckedBy.FirstName} {a.CheckedBy.LastName}" : "Null",
+                    CheckedByUserName = a.CheckedBy != null ? $"{a.CheckedBy.LastName} {a.CheckedBy.FirstName}" : "Null",
                     Reason = a.Note ?? "Null"
                 })
                 .ToListAsync();
@@ -101,7 +104,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     Id = record.AttId,
                     EmpId = record.EmpId ?? Guid.Empty,
                     EmpNo = record.Emp != null ? record.Emp.EmpNo : "N/A",
-                    EmpFullName = record.Emp != null ? $"{record.Emp.FirstName} {record.Emp.LastName}" : "N/A",
+                    EmpFullName = record.Emp != null ? $"{record.Emp.LastName} {record.Emp.FirstName}" : "N/A",
                     CheckInTime = record.CheckIn.HasValue
                     ? record.CheckIn.Value.ToString("hh:mm tt")
                     : "N/A",
@@ -112,7 +115,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     AttendanceDate = record.AttDate.HasValue ? record.AttDate.Value.ToString("MM/dd/yyyy") : "N/A",
                     TotalWorkingHour = record.TotalWorkingHours ?? 0.0,
                     WorkUnits = record.WorkDayEquivalent,
-                    CheckedByUserName = checker != null ? $"{checker.FirstName} {checker.LastName}" : "N/A",
+                    CheckedByUserName = checker != null ? $"{checker.LastName} {checker.FirstName}" : "N/A",
                     Reason = record.Note ?? "N/A",
                     Status = record.Status ?? "N/A"
                 });
@@ -127,7 +130,8 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
             // 1. Lấy danh sách nhân viên cần hiển thị
             IQueryable<Employee> empQuery = _context.Employees
-                .Include(e => e.Dept); // Giả sử có cờ IsDeleted
+                .Include(e => e.Dept)
+                .Include(e => e.User).ThenInclude(u => u.Roles); ; // Giả sử có cờ IsDeleted
 
             // Nếu không phải Admin thì chỉ lấy nhân viên cùng phòng ban
             if (!isAdmin)
@@ -155,12 +159,16 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
             foreach (var emp in employees)
             {
+                bool isManager = emp.User?.Roles.Any(r => r.Name == "Manager") ?? false;
+                string prefix = isManager ? "TP" : "NV";
+                string positionAndDept = $"{prefix} {emp.Dept?.Name ?? ""}";
+
                 var row = new MonthlySummaryDto
                 {
                     EmpId = emp.EmpId,
                     EmpNo = emp.EmpNo,
-                    EmpName = $"{emp.FirstName} {emp.LastName}",
-                    DeptName = emp.Dept?.Name ?? "",
+                    EmpName = $"{emp.LastName} {emp.FirstName}",
+                    DeptName = positionAndDept,
                     DailyData = new Dictionary<int, DayCellDto>()
                 };
 
@@ -293,7 +301,114 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             return new OperationResult { Success = true, Message = "Lưu thành công." };
         }
 
+        public async Task<byte[]> ExportMonthlySummaryToExcel(Guid loggedInEmpId, int month, int year)
+        {
+            var data = await GetMonthlySummary(loggedInEmpId, month, year); // Tận dụng hàm lấy dữ liệu cũ
+            ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
 
+            using (var package = new ExcelPackage())
+            {
+                var sheet = package.Workbook.Worksheets.Add("BangChamCong");
+
+                // 1. Thông tin công ty (Góc trên trái)
+                sheet.Cells["A1"].Value = "Công ty: VMED Groups";
+                sheet.Cells["A2"].Value = "Địa chỉ: ...................";
+                sheet.Cells["A3"].Value = "ĐT: ........... | Web: ...........";
+
+                // 2. Tiêu đề chính (Dòng 5)
+                int daysInMonth = DateTime.DaysInMonth(year, month);
+                int lastColIndex = 3 + daysInMonth + 1; // TT(1) + Tên(2) + Bộ phận(3) + Các ngày + Tổng công
+
+                var titleCell = sheet.Cells[5, 1, 5, lastColIndex];
+                titleCell.Merge = true;
+                titleCell.Value = $"BẢNG CHẤM CÔNG THÁNG {month:D2}/{year}";
+                titleCell.Style.Font.Bold = true;
+                titleCell.Style.Font.Size = 16;
+                titleCell.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                titleCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                titleCell.Style.Fill.BackgroundColor.SetColor(Color.Yellow);
+
+                // 3. Tạo Header Bảng (Dòng 7, 8, 9)
+                // Merge các cột đầu
+                sheet.Cells["A7:A9"].Merge = true; sheet.Cells["A7"].Value = "TT";
+                sheet.Cells["B7:B9"].Merge = true; sheet.Cells["B7"].Value = "Họ và tên";
+                sheet.Cells["C7:C9"].Merge = true; sheet.Cells["C7"].Value = "Chức vụ/Bộ phận";
+
+                // Cột ngày
+                sheet.Cells[7, 4, 7, 3 + daysInMonth].Merge = true;
+                sheet.Cells[7, 4].Value = "Ngày trong tháng";
+                sheet.Cells[7, 4].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+
+                string[] dayNames = { "CN", "T2", "T3", "T4", "T5", "T6", "T7" };
+                for (int d = 1; d <= daysInMonth; d++)
+                {
+                    int col = 3 + d;
+                    DateTime date = new DateTime(year, month, d);
+
+                    sheet.Cells[8, col].Value = d; // Dòng số ngày
+                    sheet.Cells[9, col].Value = dayNames[(int)date.DayOfWeek]; // Dòng Thứ
+
+                    // Tô màu vàng nếu là Chủ Nhật
+                    if (date.DayOfWeek == DayOfWeek.Sunday)
+                    {
+                        var sundayRange = sheet.Cells[7, col, 10 + data.Count, col];
+                        sundayRange.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        sundayRange.Style.Fill.BackgroundColor.SetColor(Color.Yellow);
+                    }
+                }
+
+                // Cột Tổng công
+                int totalCol = 3 + daysInMonth + 1;
+                sheet.Cells[7, totalCol, 8, totalCol].Merge = true;
+                sheet.Cells[7, totalCol].Value = "Tổng cộng";
+                sheet.Cells[9, totalCol].Value = "ngày công";
+
+                // 4. Điền dữ liệu nhân viên (Bắt đầu từ dòng 10)
+                int currentRow = 10;
+                int stt = 1;
+                foreach (var emp in data)
+                {
+                    sheet.Cells[currentRow, 1].Value = stt++;
+                    sheet.Cells[currentRow, 2].Value = emp.EmpName;
+                    sheet.Cells[currentRow, 3].Value = emp.DeptName; // Chứa chuỗi "TP/NV + Phòng"
+
+                    for (int d = 1; d <= daysInMonth; d++)
+                    {
+                        if (emp.DailyData.ContainsKey(d))
+                        {
+                            sheet.Cells[currentRow, 3 + d].Value = emp.DailyData[d].Symbol;
+                        }
+                    }
+                    sheet.Cells[currentRow, totalCol].Value = emp.TotalSalaryPaid;
+                    currentRow++;
+                }
+
+                // 5. Dòng tổng số (Dưới cùng)
+                sheet.Cells[currentRow, 1, currentRow, 3].Merge = true;
+                sheet.Cells[currentRow, 1].Value = "Tổng số";
+                sheet.Cells[currentRow, 1].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                // (Bạn có thể thêm logic Sum các cột ngày ở đây nếu cần)
+
+                // 6. Định dạng Border cho toàn bảng
+                var tableRange = sheet.Cells[7, 1, currentRow, totalCol];
+                tableRange.Style.Border.Top.Style = ExcelBorderStyle.Thin;
+                tableRange.Style.Border.Left.Style = ExcelBorderStyle.Thin;
+                tableRange.Style.Border.Right.Style = ExcelBorderStyle.Thin;
+                tableRange.Style.Border.Bottom.Style = ExcelBorderStyle.Thin;
+                tableRange.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+
+                // 7. Chữ ký (Dòng cuối)
+                int signRow = currentRow + 2;
+                sheet.Cells[signRow, totalCol - 5].Value = $"Hà Nội, ngày {DateTime.Now.Day} tháng {DateTime.Now.Month} năm {DateTime.Now.Year}";
+                sheet.Cells[signRow + 1, 2].Value = "Giám đốc";
+                sheet.Cells[signRow + 1, (int)(totalCol / 2)].Value = "Kế toán";
+                sheet.Cells[signRow + 1, totalCol - 1].Value = "Người lập biểu";
+                sheet.Cells[signRow + 1, 1, signRow + 1, totalCol].Style.Font.Bold = true;
+
+                sheet.Cells.AutoFitColumns();
+                return await package.GetAsByteArrayAsync();
+            }
+        }
         public async Task CreateTodayAttendanceForAllAsync()
         {
             //Đánh dấu những bản ghi chưa checkout của ngày hôm trước

@@ -13,11 +13,13 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
     {
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly ILogger<AuthController> _logger;
+        private readonly IConfiguration _configuration;
 
-        public AuthController(IHttpClientFactory httpClientFactory, ILogger<AuthController> logger)
+        public AuthController(IHttpClientFactory httpClientFactory, ILogger<AuthController> logger, IConfiguration configuration)
         {
             _httpClientFactory = httpClientFactory;
             _logger = logger;
+            _configuration = configuration;
         }
 
         [HttpGet]
@@ -35,8 +37,9 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
             try
             {
                 var client = _httpClientFactory.CreateClient();
-                client.BaseAddress = new Uri("https://localhost:7193/"); // Backend API
-
+                // Use InternalUrl for server-side calls (from container to container)
+                var baseUrl = _configuration["ApiSettings:InternalUrl"] ?? _configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+                client.BaseAddress = new Uri(baseUrl);
                 var content = new FormUrlEncodedContent(new[]
                 {
             new KeyValuePair<string, string>("email", model.Email),
@@ -123,7 +126,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                 HttpContext.Session.SetString("JwtToken", userResp.Token);
 
                 // Redirect
-                if (roles.Contains("Admin"))
+                if (roles.Contains("Admin") || roles.Contains("BOD"))
                     return RedirectToAction("Index", "AdminDashboard");
 
                 if (roles.Contains("Manager") || roles.Contains("Employee"))

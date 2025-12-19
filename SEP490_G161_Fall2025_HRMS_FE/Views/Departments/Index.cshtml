@@ -1,9 +1,33 @@
-﻿@using System.Text.Json
+@using System.Text.Json
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@using System.Security.Claims
 @{
     ViewData["Title"] = "Sơ đồ tổ chức";
-    Layout = "_Layout_Admin";
+    var roles = User.Claims
+  .Where(c => c.Type == ClaimTypes.Role)
+  .Select(c => c.Value)
+  .ToList();
+    // Lấy roles từ claims
 
-    // Chuẩn hoá dữ liệu Model để chuyển sang JSON client-side dễ dùng
+    if (roles.Contains("Employee"))
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+    else if (roles.Contains("Admin") || roles.Contains("BOD"))
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml"; // Fallback nếu role khác
+    }
+
+
+    // 1. Lấy URL từ AppSettings
+    var apiBaseUrl = Configuration["ApiSettings:PublicUrl"];
+
+    // Chuẩn hoá dữ liệu Model
     var orgData = ((IEnumerable<dynamic>)Model).Select(d => new
     {
         deptID = d.DeptID,
@@ -20,7 +44,6 @@
                     .FirstOrDefault(e => e.empId == d.HeadEmpID)?.PhotoUrl ?? "")
                 : ""
     }).ToList();
-    var token = Context.Session.GetString("JwtToken") ?? "";
 
     var orgJson = JsonSerializer.Serialize(orgData);
 }
@@ -44,17 +67,22 @@
         </div>
 
         <div class="card-body">
-            <div class="mb-2 text-muted small">Nhấp vào node để chỉnh sửa phòng ban. Chọn checkbox để gộp phòng ban. Tìm kiếm sẽ làm mờ node không liên quan.</div>
+            <div class="mb-2 text-muted small">
+                <i class="bi bi-info-circle"></i> Mẹo: <b>Giữ chuột phải</b> và kéo để di chuyển xem các vùng bị khuất. Nhấp vào node để chỉnh sửa.
+            </div>
 
-            <div id="orgchart"
-                 style="
-                     width:100%;
-                     min-height:600px;
-                     overflow:auto;
-                     padding:20px;
-                     background:#f8f9fa;
-                     border-radius:8px;
-                     margin-top:40px;">
+            <!-- Wrapper để xử lý sự kiện chuột tốt hơn -->
+            <div id="orgchart-container-wrapper" style="position: relative;">
+                <div id="orgchart"
+                     style="
+                         width:100%;
+                         height:600px;
+                         overflow:auto;
+                         padding:20px;
+                         background:#f8f9fa;
+                         border-radius:8px;
+                         cursor: default;">
+                </div>
             </div>
         </div>
     </div>
@@ -174,11 +202,6 @@
     <style>
         :root {
             --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            --success-gradient: linear-gradient(135deg, #43cea2 0%, #185a9d 100%);
-            --warning-gradient: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
-            --danger-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-            --info-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
-            --card-shadow: 0 10px 40px rgba(0,0,0,0.1);
             --node-shadow: 0 8px 25px rgba(0,0,0,0.12);
         }
 
@@ -187,129 +210,21 @@
             min-height: 100vh;
         }
 
-        .page-container {
-            padding: 2rem 0;
+        #orgchart::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
         }
 
-        .main-card {
-            background: white;
-            border-radius: 2rem;
-            box-shadow: var(--card-shadow);
-            border: none;
-            overflow: hidden;
+        #orgchart::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 4px;
         }
 
-        .card-header-custom {
-            background: var(--primary-gradient);
-            color: white;
-            padding: 2rem;
-            border: none;
+        #orgchart::-webkit-scrollbar-track {
+            background: #f1f1f1;
         }
 
-            .card-header-custom h4 {
-                font-weight: 700;
-                font-size: 1.75rem;
-                margin: 0;
-            }
-
-        .header-actions {
-            display: flex;
-            gap: 0.75rem;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-
-        .search-box {
-            position: relative;
-            min-width: 280px;
-        }
-
-            .search-box input {
-                padding: 0.75rem 1rem 0.75rem 3rem;
-                border: 2px solid rgba(255,255,255,0.3);
-                border-radius: 1rem;
-                background: rgba(255,255,255,0.95);
-                transition: all 0.3s ease;
-                width: 100%;
-            }
-
-                .search-box input:focus {
-                    border-color: white;
-                    background: white;
-                    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-                    outline: none;
-                }
-
-            .search-box i {
-                position: absolute;
-                left: 1rem;
-                top: 50%;
-                transform: translateY(-50%);
-                color: #667eea;
-                font-size: 1.2rem;
-            }
-
-        .btn-header {
-            padding: 0.75rem 1.5rem;
-            border-radius: 1rem;
-            font-weight: 600;
-            border: 2px solid white;
-            transition: all 0.3s ease;
-            background: rgba(255,255,255,0.2);
-            color: white;
-            backdrop-filter: blur(10px);
-        }
-
-            .btn-header:hover {
-                background: white;
-                color: #667eea;
-                transform: translateY(-2px);
-                box-shadow: 0 6px 20px rgba(0,0,0,0.15);
-            }
-
-            .btn-header i {
-                margin-right: 0.5rem;
-            }
-
-        .card-body-custom {
-            padding: 2rem;
-        }
-
-        .info-banner {
-            background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
-            border-left: 4px solid #667eea;
-            padding: 1rem 1.5rem;
-            border-radius: 1rem;
-            margin-bottom: 1.5rem;
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-        }
-
-            .info-banner i {
-                font-size: 1.5rem;
-                color: #667eea;
-            }
-
-        .info-banner-text {
-            color: #4a5568;
-            font-size: 0.95rem;
-            line-height: 1.5;
-            margin: 0;
-        }
-
-        .orgchart-container {
-            width: 100%;
-            min-height: 600px;
-            overflow: auto;
-            padding: 2rem;
-            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-            border-radius: 1.5rem;
-            position: relative;
-            border: 2px solid #e2e8f0;
-        }
-
-        #orgchart .org-node-html {
+        .org-node-html {
             padding: 1.25rem;
             border-radius: 1.25rem;
             background: linear-gradient(145deg, #ffffff, #f0f4ff);
@@ -320,316 +235,77 @@
             transition: all 0.3s ease;
             position: relative;
             overflow: hidden;
+            user-select: none; /* Quan trọng để kéo thả mượt mà */
         }
 
-            #orgchart .org-node-html::before {
-                content: '';
-                position: absolute;
-                top: 0;
-                left: 0;
-                right: 0;
-                height: 4px;
-                background: var(--primary-gradient);
-            }
+        #orgchart .org-node-html::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--primary-gradient);
+        }
 
-            #orgchart .org-node-html:hover {
-                transform: translateY(-6px) scale(1.02);
-                box-shadow: 0 15px 35px rgba(102, 126, 234, 0.25);
-                border-color: rgba(102, 126, 234, 0.4);
-            }
+        #orgchart .org-node-html:hover {
+            transform: translateY(-6px) scale(1.02);
+            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.25);
+            z-index: 100;
+        }
 
-            #orgchart .org-node-html .name {
-                font-size: 1.1rem;
-                background: var(--primary-gradient);
-                -webkit-background-clip: text;
-                -webkit-text-fill-color: transparent;
-                background-clip: text;
-                font-weight: 800;
-                text-align: center;
-                margin-bottom: 0.5rem;
-                letter-spacing: 0.3px;
-            }
+        #orgchart .org-node-html .name a {
+            text-decoration: none;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 1.1rem;
+            font-weight: 800;
+        }
 
-                #orgchart .org-node-html .name a {
-                    text-decoration: none;
-                    background: var(--primary-gradient);
-                    -webkit-background-clip: text;
-                    -webkit-text-fill-color: transparent;
-                    background-clip: text;
-                }
+        #orgchart .org-node-html .abbr {
+            font-size: 0.85rem;
+            color: white;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 0.35rem 1rem;
+            border-radius: 2rem;
+            display: inline-block;
+            font-weight: 600;
+            margin: 0.5rem auto 0.75rem;
+        }
 
-            #orgchart .org-node-html .abbr {
-                font-size: 0.85rem;
-                color: white;
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                padding: 0.35rem 1rem;
-                border-radius: 2rem;
-                display: inline-block;
-                font-weight: 600;
-                text-align: center;
-                margin: 0 auto 0.75rem;
-                letter-spacing: 0.5px;
-            }
+        #orgchart .org-node-html .head {
+            font-size: 0.95rem;
+            color: #4a5568;
+            margin-top: 0.75rem;
+            font-weight: 500;
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: 0.75rem;
+            padding: 0.5rem;
+        }
 
-            #orgchart .org-node-html .head {
-                font-size: 0.95rem;
-                color: #4a5568;
-                margin-top: 0.75rem;
-                font-weight: 500;
-                text-align: center;
-                padding: 0.5rem;
-                background: rgba(102, 126, 234, 0.05);
-                border-radius: 0.75rem;
-            }
-
-            #orgchart .org-node-html img {
-                display: block;
-                margin: 0.75rem auto 0;
-                width: 50px;
-                height: 50px;
-                object-fit: cover;
-                border-radius: 50%;
-                border: 3px solid #e2e8f0;
-                box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-                transition: all 0.3s ease;
-            }
-
-            #orgchart .org-node-html:hover img {
-                transform: scale(1.1);
-                border-color: #667eea;
-            }
-
-            #orgchart .org-node-html .actions {
-                margin-top: 1rem;
-                text-align: center;
-                display: flex;
-                gap: 0.5rem;
-                justify-content: center;
-            }
-
-                #orgchart .org-node-html .actions button,
-                #orgchart .org-node-html .actions form button {
-                    font-size: 0.8rem;
-                    padding: 0.5rem 1rem;
-                    border-radius: 0.75rem;
-                    font-weight: 600;
-                    border: none;
-                    transition: all 0.3s ease;
-                    cursor: pointer;
-                }
-
-                #orgchart .org-node-html .actions .btn-warning {
-                    background: var(--warning-gradient);
-                    color: white;
-                    box-shadow: 0 4px 10px rgba(246, 211, 101, 0.3);
-                }
-
-                    #orgchart .org-node-html .actions .btn-warning:hover {
-                        transform: translateY(-2px);
-                        box-shadow: 0 6px 15px rgba(246, 211, 101, 0.4);
-                    }
-
-                #orgchart .org-node-html .actions .btn-danger {
-                    background: var(--danger-gradient);
-                    color: white;
-                    box-shadow: 0 4px 10px rgba(250, 112, 154, 0.3);
-                }
-
-                    #orgchart .org-node-html .actions .btn-danger:hover {
-                        transform: translateY(-2px);
-                        box-shadow: 0 6px 15px rgba(250, 112, 154, 0.4);
-                    }
-
-        .merge-checkbox {
+        #orgchart .org-node-html img {
             display: block;
             margin: 0.75rem auto 0;
-            width: 20px;
-            height: 20px;
-            cursor: pointer;
-            accent-color: #667eea;
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 3px solid #e2e8f0;
         }
 
-        #orgchart .highlighted {
-            border: 3px solid #667eea !important;
-            background: linear-gradient(145deg, #fff, #f0f4ff) !important;
-            box-shadow: 0 0 30px rgba(102, 126, 234, 0.4) !important;
-        }
-
-        #orgchart .faded {
-            opacity: 0.25;
-            filter: grayscale(100%);
-        }
-
-        /* Modal Styles */
-        .modal-content {
-            border-radius: 1.5rem;
-            border: none;
-            overflow: hidden;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-        }
-
-        .modal-header-custom {
-            padding: 1.5rem 2rem;
-            border: none;
-            color: white;
-        }
-
-        .modal-header-primary {
-            background: var(--primary-gradient);
-        }
-
-        .modal-header-warning {
-            background: var(--warning-gradient);
-        }
-
-        .modal-header-info {
-            background: var(--info-gradient);
-        }
-
-        .modal-header-custom .modal-title {
-            font-weight: 700;
-            font-size: 1.5rem;
-        }
-
-        .modal-header-custom .btn-close {
-            filter: brightness(0) invert(1);
-        }
-
-        .modal-body {
-            padding: 2rem;
-        }
-
-        .form-label {
-            font-weight: 600;
-            color: #4a5568;
-            margin-bottom: 0.5rem;
-            font-size: 0.95rem;
-        }
-
-        .form-control, .form-select {
-            border: 2px solid #e2e8f0;
-            border-radius: 0.75rem;
-            padding: 0.75rem 1rem;
-            transition: all 0.3s ease;
-            font-size: 0.95rem;
-        }
-
-            .form-control:focus, .form-select:focus {
-                border-color: #667eea;
-                box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-            }
-
-        .modal-footer {
-            padding: 1.5rem 2rem;
-            border-top: 2px solid #f0f0f0;
-        }
-
-        .btn-modal {
-            padding: 0.75rem 2rem;
-            border-radius: 0.75rem;
-            font-weight: 600;
-            border: none;
-            transition: all 0.3s ease;
-        }
-
-        .btn-modal-primary {
-            background: var(--primary-gradient);
-            color: white;
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-        }
-
-            .btn-modal-primary:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-                color: white;
-            }
-
-        .btn-modal-warning {
-            background: var(--warning-gradient);
-            color: white;
-            box-shadow: 0 4px 15px rgba(246, 211, 101, 0.3);
-        }
-
-            .btn-modal-warning:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 6px 20px rgba(246, 211, 101, 0.4);
-                color: white;
-            }
-
-        .btn-modal-secondary {
-            background: #e2e8f0;
-            color: #4a5568;
-        }
-
-            .btn-modal-secondary:hover {
-                background: #cbd5e0;
-                color: #2d3748;
-            }
-
-        @@media (max-width: 768px) {
-            .card-header-custom
-
-        {
-            padding: 1.5rem;
-        }
-
-        .card-header-custom h4 {
-            font-size: 1.5rem;
-        }
-
-        .header-actions {
-            width: 100%;
-            flex-direction: column;
-        }
-
-        .search-box {
-            width: 100%;
-        }
-
-        .btn-header {
-            width: 100%;
-            text-align: center;
-        }
-
-        .orgchart-container {
-            padding: 1rem;
-        }
-
-        }
-
-        /* Zoom controls */
-        .zoom-controls {
-            position: absolute;
-            bottom: 1.5rem;
-            right: 1.5rem;
-            background: white;
-            border-radius: 1rem;
-            padding: 0.5rem;
-            box-shadow: var(--node-shadow);
+        #orgchart .org-node-html .actions {
+            margin-top: 1rem;
             display: flex;
             gap: 0.5rem;
-            z-index: 10;
-        }
-
-        .zoom-btn {
-            width: 40px;
-            height: 40px;
-            border: none;
-            background: var(--primary-gradient);
-            color: white;
-            border-radius: 0.75rem;
-            font-size: 1.2rem;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            display: flex;
-            align-items: center;
             justify-content: center;
         }
 
-            .zoom-btn:hover {
-                transform: scale(1.1);
-                box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-            }
+        .modal-content {
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
     </style>
 }
 
@@ -637,52 +313,61 @@
 <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 
-
 <script>
-    const jwtToken = '@token';
+    // 2. Lấy biến từ Server gán vào JS
+    const API_BASE_URL = '@apiBaseUrl';
     const departments = @Html.Raw(orgJson);
+    let chart, dataTable, zoom = 1;
 
-    // --- 1. HÀM GỌI API CHUNG (WRAPPER) ---
-    // Hàm này tự động thêm Token và xử lý lỗi 401/403
-    async function secureFetch(url, options = {}) {
-        // Khởi tạo headers nếu chưa có
-        if (!options.headers) {
-            options.headers = {};
-        }
-
-        // Thêm Authorization Header
-        options.headers['Authorization'] = `Bearer ${jwtToken}`;
-
-        try {
-            const res = await fetch(url, options);
-
-            // Xử lý lỗi xác thực tập trung
-            if (res.status === 403) {
-                window.location.href = "/Account/AccessDenied";
-                return null;
-            }
-            if (res.status === 401) {
-                alert("Phiên đăng nhập hết hạn.");
-                window.location.href = "/Account/Login";
-                return null;
-            }
-
-            return res;
-        } catch (err) {
-            console.error("Network Error:", err);
-            alert("Lỗi kết nối đến máy chủ.");
-            return null;
-        }
-    }
-
-    // --- 2. CẤU HÌNH GOOGLE CHARTS ---
     google.charts.load('current', { packages: ["orgchart"] });
+
     google.charts.setOnLoadCallback(() => {
         drawChart();
         enableDragNodes();
+        enableRightClickPan();
     });
 
-    let chart, dataTable, zoom = 1;
+    // --- LOGIC KÉO CHUỘT PHẢI (PAN) ---
+    function enableRightClickPan() {
+        const slider = document.getElementById('orgchart');
+        let isDown = false;
+        let startX, startY, scrollLeft, scrollTop;
+
+        slider.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            return false;
+        });
+
+        slider.addEventListener('mousedown', (e) => {
+            if (e.button !== 2) return;
+            isDown = true;
+            slider.style.cursor = 'grabbing';
+            startX = e.pageX - slider.offsetLeft;
+            startY = e.pageY - slider.offsetTop;
+            scrollLeft = slider.scrollLeft;
+            scrollTop = slider.scrollTop;
+        });
+
+        const stopDragging = () => {
+            isDown = false;
+            slider.style.cursor = 'default';
+        };
+
+        slider.addEventListener('mouseleave', stopDragging);
+        slider.addEventListener('mouseup', stopDragging);
+
+        slider.addEventListener('mousemove', (e) => {
+            if (!isDown) return;
+            e.preventDefault();
+            const x = e.pageX - slider.offsetLeft;
+            const y = e.pageY - slider.offsetTop;
+            const walkX = (x - startX);
+            const walkY = (y - startY);
+            slider.scrollLeft = scrollLeft - walkX;
+            slider.scrollTop = scrollTop - walkY;
+        });
+    }
+    // ----------------------------------
 
     function enableDragNodes() {
         interact('.org-node-html')
@@ -712,7 +397,7 @@
         target.setAttribute('data-y', y);
     }
 
-    function buildNodeHtml(d) {
+    function buildNodeHtml(d){
         const headHtml = d.headName
             ? `<div class="head">👤 ${escapeHtml(d.headName)}${d.headPhotoUrl ? `<br/><img src="${d.headPhotoUrl}" alt="avatar">` : ''}</div>`
             : `<div class="head text-muted">— Chưa có trưởng phòng —</div>`;
@@ -722,7 +407,7 @@
         const btnDelete = `<button type="button" class="btn btn-sm btn-danger" onclick="deleteDept(${d.deptID})"><i class="bi bi-trash3-fill"></i> xoá</button>`;
 
         const nameHtml = `<a href="/Departments/Detail/${d.deptID}" class="text-decoration-none">${escapeHtml(d.name)}</a>`;
-        const checkbox = `<input type="checkbox" class="merge-checkbox" value="${d.deptID}"/>`;
+        const checkbox = `<input type="checkbox" class="merge-checkbox" value="${d.deptID}" style="display:block;margin:5px auto;"/>`;
 
         return `<div class="org-node-html" id="node-${d.deptID}">
                     <div class="name">${nameHtml}</div>
@@ -733,36 +418,31 @@
                 </div>`;
     }
 
-    function drawChart(filteredDeps) {
+    function drawChart(filteredDeps){
         dataTable = new google.visualization.DataTable();
-        dataTable.addColumn('string', 'Name'); dataTable.addColumn('string', 'Manager'); dataTable.addColumn('string', 'ToolTip');
+        dataTable.addColumn('string','Name'); dataTable.addColumn('string','Manager'); dataTable.addColumn('string','ToolTip');
         (filteredDeps || departments).forEach(d => {
             const key = String(d.deptID); const parent = d.parentID ? String(d.parentID) : null;
             let html = buildNodeHtml(d);
-            if (d.highlight) html = `<div style="border:2px solid rgba(13,110,253,0.5)">${html}</div>`;
-            else if (d.highlight !== undefined) html = `<div style="opacity:0.18">${html}</div>`;
-            dataTable.addRow([{ v: key, f: html }, parent, d.name]);
+            if(d.highlight) html = `<div style="border:3px solid #0d6efd;border-radius:20px;">${html}</div>`;
+            else if(d.highlight!==undefined && d.highlight===false) html = `<div style="opacity:0.3;filter:grayscale(1);">${html}</div>`;
+            dataTable.addRow([{v:key,f:html}, parent, d.name]);
         });
         chart = new google.visualization.OrgChart(document.getElementById('orgchart'));
-        chart.draw(dataTable, { allowHtml: true, nodeClass: 'org-node-html', allowCollapse: true });
-        setTimeout(autoScaleChart, 100);
+        chart.draw(dataTable, {allowHtml:true, nodeClass:'org-node-html', allowCollapse:true});
+        setTimeout(autoScaleChart,100);
     }
 
-    function autoScaleChart() {
+    function autoScaleChart(){
         const container = document.getElementById("orgchart");
-        const chartTable = container.querySelector("table"); if (!chartTable) return;
-        const scaleX = container.clientWidth / chartTable.offsetWidth;
-        const scaleY = container.clientHeight / chartTable.offsetHeight;
-        zoom = Math.min(scaleX, scaleY, 0.8);
-        chartTable.style.transform = `scale(${zoom})`; chartTable.style.transformOrigin = "top center";
-        const scaledWidth = chartTable.offsetWidth * zoom; container.scrollLeft = (scaledWidth - container.clientWidth) / 2;
+        const chartTable = container.querySelector("table"); if(!chartTable) return;
+        chartTable.style.transform = `scale(1)`;
+        chartTable.style.transformOrigin = "top left";
     }
-
-    // --- 3. LOGIC MODAL & API ---
 
     async function openEditModal(deptId) {
         const dept = departments.find(d => String(d.deptID) === String(deptId));
-        if (!dept) return;
+        if(!dept) return;
 
         document.getElementById('editDeptID').value = dept.deptID;
         document.getElementById('editName').value = dept.name;
@@ -772,92 +452,89 @@
         const headSelect = document.getElementById('editHeadEmp');
         headSelect.innerHTML = '<option value="">— Không có —</option>';
 
-        // SỬ DỤNG secureFetch THAY VÌ fetch THƯỜNG
-        const res = await secureFetch(`https://localhost:7193/api/Employees/get-employee-by-dep/${dept.deptID}`);
-
-        if (res && res.ok) {
-            try {
-                const employees = await res.json();
-                employees.forEach(emp => {
-                    const opt = document.createElement('option');
-                    opt.value = emp.empId;
-                    opt.textContent = `${emp.lastName?.trim()} ${emp.firstName?.trim()}`;
-                    if (String(emp.empId) === String(dept.headEmpID)) opt.selected = true;
-                    headSelect.appendChild(opt);
-                });
-            } catch (err) {
-                console.error(err);
-                alert('Lỗi xử lý dữ liệu nhân viên');
-            }
+        try {
+            // 3. Sử dụng API_BASE_URL
+            const res = await fetch(`${API_BASE_URL}/api/Employees/get-employee-by-dep/${dept.deptID}`);
+            if(!res.ok) throw new Error('Không lấy được danh sách nhân viên');
+            const employees = await res.json();
+            employees.forEach(emp => {
+                const opt = document.createElement('option');
+                opt.value = emp.empId;
+                opt.textContent = `${emp.lastName?.trim()} ${emp.firstName?.trim()}`;
+                if(String(emp.empId) === String(dept.headEmpID)) opt.selected = true;
+                headSelect.appendChild(opt);
+            });
+        } catch(err) {
+            console.error(err);
         }
-
         new bootstrap.Modal(document.getElementById('editModal')).show();
     }
 
-    // Search
-    document.getElementById('searchInput').addEventListener('input', function () {
-        const q = this.value.trim().toLowerCase(); if (!q) { drawChart(); return; }
-        const filtered = departments.map(d => ({ ...d, highlight: d.name.toLowerCase().includes(q) || (d.headName?.toLowerCase().includes(q)) }));
+    document.getElementById('searchInput').addEventListener('input', function(){
+        const q=this.value.trim().toLowerCase();
+        if(!q){ drawChart(); return; }
+        const filtered = departments.map(d=>({
+            ...d,
+            highlight: d.name.toLowerCase().includes(q) || (d.headName && d.headName.toLowerCase().includes(q))
+        }));
         drawChart(filtered);
     });
 
-    function escapeHtml(unsafe) { return (unsafe + '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;"); }
+    function escapeHtml(unsafe){return (unsafe+'').replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
 
-    window.addEventListener('resize', () => { clearTimeout(this.resizeTimer); this.resizeTimer = setTimeout(() => { chart.draw(dataTable, { allowHtml: true, nodeClass: 'org-node-html', allowCollapse: true }); setTimeout(autoScaleChart, 100); }, 220); });
-
-    document.getElementById("orgchart").addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); const chartTable = document.querySelector("#orgchart table"); if (!chartTable) return; zoom += e.deltaY * -0.001; zoom = Math.min(Math.max(0.4, zoom), 1); chartTable.style.transform = `scale(${zoom})`; chartTable.style.transformOrigin = "top center"; } });
-
-    // Merge logic
-    document.getElementById('mergeSelectedBtn').addEventListener('click', () => {
-        const selected = Array.from(document.querySelectorAll('.merge-checkbox:checked')).map(cb => parseInt(cb.value));
-        if (selected.length < 2) { alert('Chọn ít nhất 2 phòng ban để gộp'); return; }
-        window.selectedDeptsToMerge = selected;
-        const parentSelect = document.getElementById('newDeptParent');
-        parentSelect.innerHTML = '<option value="">— Không có —</option>';
-        departments.forEach(d => { if (!selected.includes(d.deptID)) { const opt = document.createElement('option'); opt.value = d.deptID; opt.textContent = d.name; parentSelect.appendChild(opt); } });
-        new bootstrap.Modal(document.getElementById('mergeMultipleModal')).show();
-    });
-
-    document.getElementById('mergeMultipleForm').addEventListener('submit', async e => {
-        e.preventDefault();
-        const newName = document.getElementById('newDeptName').value;
-        const newAbbr = document.getElementById('newDeptAbbr').value;
-        const parentId = document.getElementById('newDeptParent').value || null;
-
-        // SỬ DỤNG secureFetch THAY VÌ fetch THƯỜNG
-        const res = await secureFetch('https://localhost:7193/api/Departments/merge', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-                // secureFetch sẽ tự động thêm Authorization header vào đây
-            },
-            body: JSON.stringify({
-                SourceDeptIds: window.selectedDeptsToMerge,
-                NewDeptName: newName,
-                NewDeptAbbreviation: newAbbr,
-                ParentDeptId: parentId ? parseInt(parentId) : null
-            })
-        });
-
-        if (res) {
-            const data = await res.json();
-            if (!res.ok) {
-                alert(data.message || data || "Có lỗi xảy ra");
-                return;
-            }
-            alert(data.message);
-            window.location.reload();
+    document.getElementById("orgchart").addEventListener('wheel',e=>{
+        if(e.ctrlKey){
+            e.preventDefault();
+            const chartTable=document.querySelector("#orgchart table");
+            if(!chartTable)return;
+            zoom+=e.deltaY*-0.001;
+            zoom=Math.min(Math.max(0.1,zoom),5);
+            chartTable.style.transform=`scale(${zoom})`;
+            chartTable.style.transformOrigin="top left";
         }
     });
 
-    // Delete (Form Submit - MVC Controller)
-    async function deleteDept(deptId) {
-        if (!confirm('Xóa phòng ban này?')) return;
+    document.getElementById('mergeSelectedBtn').addEventListener('click',()=>{
+        const selected = Array.from(document.querySelectorAll('.merge-checkbox:checked')).map(cb=>parseInt(cb.value));
+        if(selected.length<2){alert('Chọn ít nhất 2 phòng ban để gộp'); return;}
+        window.selectedDeptsToMerge=selected;
+        const parentSelect = document.getElementById('newDeptParent');
+        parentSelect.innerHTML='<option value="">— Không có —</option>';
+        departments.forEach(d=>{if(!selected.includes(d.deptID)){ const opt=document.createElement('option'); opt.value=d.deptID; opt.textContent=d.name; parentSelect.appendChild(opt); }});
+        new bootstrap.Modal(document.getElementById('mergeMultipleModal')).show();
+    });
+
+    document.getElementById('mergeMultipleForm').addEventListener('submit',async e=>{
+        e.preventDefault();
+        const newName=document.getElementById('newDeptName').value;
+        const newAbbr=document.getElementById('newDeptAbbr').value;
+        const parentId=document.getElementById('newDeptParent').value||null;
+        try{
+            // 3. Sử dụng API_BASE_URL
+            const res = await fetch(`${API_BASE_URL}/api/Departments/merge`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    SourceDeptIds: window.selectedDeptsToMerge,
+                    NewDeptName: newName,
+                    NewDeptAbbreviation: newAbbr,
+                    ParentDeptId: parentId ? parseInt(parentId) : null
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) { alert(data); return; }
+            alert(data.message);
+            window.location.reload();
+        }catch(err){alert('Có lỗi xảy ra!');}
+    });
+
+    async function deleteDept(deptId){
+        if(!confirm('Xóa phòng ban này?')) return;
         const form = document.createElement('form');
         form.method = 'POST';
         form.action = `/Departments/Delete/${deptId}`;
         const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
-        if (token) {
+        if(token){
             const input = document.createElement('input');
             input.type = 'hidden';
             input.name = '__RequestVerificationToken';
@@ -868,26 +545,34 @@
         form.submit();
     }
 
-    // Export Chart
     document.getElementById('exportChartBtn').addEventListener('click', () => {
         const chartEl = document.getElementById('orgchart');
         const table = chartEl.querySelector('table');
-        if (!table) return;
+        if(!table) return;
+
         const clone = chartEl.cloneNode(true);
         document.body.appendChild(clone);
         const cloneTable = clone.querySelector('table');
         cloneTable.style.transform = 'scale(1)';
-        cloneTable.style.transformOrigin = 'top left';
         clone.style.width = cloneTable.offsetWidth + 'px';
         clone.style.height = cloneTable.offsetHeight + 'px';
         clone.style.position = 'absolute';
         clone.style.left = '-9999px';
-        html2canvas(clone, { scale: 4, useCORS: true }).then(canvas => {
-            const link = document.createElement('a');
-            link.download = 'orgchart.png';
-            link.href = canvas.toDataURL('image/png');
-            link.click();
-            document.body.removeChild(clone);
-        });
+        clone.style.overflow = 'visible';
+
+        html2canvas(clone, { scale: 2, useCORS: true })
+            .then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'orgchart.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            })
+            .catch(err => {
+                console.error('Export image failed:', err);
+                alert('Không thể xuất ảnh (lỗi CSS không tương thích)');
+            })
+            .finally(() => {
+                document.body.removeChild(clone);
+            });
     });
 </script>

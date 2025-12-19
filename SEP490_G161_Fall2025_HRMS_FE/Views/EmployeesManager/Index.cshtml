@@ -1,9 +1,28 @@
 ﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeDto>
-
+@using System.Security.Claims
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
 @{
     ViewData["Title"] = "Quản lý nhân viên";
-    Layout = "_Layout_Admin";
+ 
     var token = Context.Session.GetString("JwtToken") ?? "";
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+    ViewData["Title"] = "Quản lý Quyền hạn";
+    var roles = User.Claims
+                    .Where(c => c.Type == ClaimTypes.Role)
+                    .Select(c => c.Value)
+                    .ToList();
+    if (roles.Contains("Employee"))
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+    else if (roles.Contains("Admin") || roles.Contains("BOD"))
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml"; // Fallback nếu role khác
+    }
 }
 
 <style>
@@ -263,6 +282,13 @@
                         }
                     </tbody>
                 </table>
+                <div class="d-flex justify-content-between align-items-center px-3 py-3">
+                    <div class="text-muted small" id="pageInfo"></div>
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0" id="pagination"></ul>
+                    </nav>
+                </div>
+
             </div>
         </div>
     </div>
@@ -502,8 +528,8 @@
     <script>
         // Lấy token từ Razor (Server-side)
         // Đảm bảo biến 'token' đã được khai báo ở đầu file .cshtml (VD: var token = Context.Session.GetString("JwtToken");)
-        const jwtToken = '@token';
-
+        var jwtToken = '@token';
+        var API_BASE_URL = "@publicApiUrl";
         // Hàm kiểm tra lỗi xác thực chung
         async function handleApiResponse(res) {
             if (res.status === 403) {
@@ -576,7 +602,7 @@
             formData.append("DeptId", deptSelect.value);
 
             try {
-                const res = await fetch("https://localhost:7193/api/EmployeeOnboarding/add-from-resume", {
+                const res = await fetch(`${API_BASE_URL}/api/EmployeeOnboarding/add-from-resume`, {
                     method: "POST",
                     headers: {
                         "Authorization": `Bearer ${jwtToken}`
@@ -683,7 +709,7 @@
 
             try {
                 // Update EmpRaw
-                const updateRes = await fetch("https://localhost:7193/api/EmployeeOnboarding/update-emp-raw", {
+                const updateRes = await fetch(`${API_BASE_URL}/api/EmployeeOnboarding/update-emp-raw`, {
                     method: "PUT",
                     headers: {
                         "Content-Type": "application/json",
@@ -696,7 +722,7 @@
                 if (!updateRes.ok) throw new Error("Cập nhật thông tin thất bại");
 
                 // Add to Employee
-                const addRes = await fetch(`https://localhost:7193/api/EmployeeOnboarding/add-emp-from-raw?empRawId=${empRawData.id}`, {
+                const addRes = await fetch(`${API_BASE_URL}/api/EmployeeOnboarding/add-emp-from-raw?empRawId=${empRawData.id}`, {
                     method: "POST",
                     headers: {
                         "Authorization": `Bearer ${jwtToken}`
@@ -735,7 +761,7 @@
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
 
             try {
-                const res = await fetch(`https://localhost:7193/api/EmployeeOnboarding/reject-emp-raw/${currentEmpRawId}`, {
+                const res = await fetch(`${API_BASE_URL}/api/EmployeeOnboarding/reject-emp-raw/${currentEmpRawId}`, {
                     method: "DELETE",
                     headers: {
                         "Authorization": `Bearer ${jwtToken}`
@@ -779,7 +805,7 @@
         // Xử lý khi tắt trang/tab (Thay thế sendBeacon bằng fetch keepalive để gửi được Header)
         window.addEventListener("beforeunload", (e) => {
             if (currentEmpRawId) {
-                const url = `https://localhost:7193/api/EmployeeOnboarding/reject-emp-raw/${currentEmpRawId}`;
+                const url = `${API_BASE_URL}/api/EmployeeOnboarding/reject-emp-raw/${currentEmpRawId}`;
 
                 // Sử dụng fetch với keepalive thay vì sendBeacon để hỗ trợ Authorization Header
                 fetch(url, {
@@ -858,7 +884,7 @@
             formData.append("Image", fileInput.files[0]);
 
             try {
-                const res = await fetch("https://localhost:7193/api/Face/register", {
+                const res = await fetch(`${API_BASE_URL}/api/Face/register`, {
                     method: "POST",
                     headers: {
                         "Authorization": `Bearer ${jwtToken}`
@@ -901,5 +927,92 @@
             alert(msg);
             sessionStorage.removeItem("FaceRegisterMessage");
         }
+
+            const rowsPerPage = 10;
+        const tableBody = document.querySelector("#employeeTable tbody");
+        let allRows = Array.from(tableBody.querySelectorAll("tr"))
+            .filter(r => r.cells.length > 1);
+
+        let filteredRows = [...allRows];
+        let currentPage = 1;
+
+        const pagination = document.getElementById("pagination");
+        const pageInfo = document.getElementById("pageInfo");
+
+        function renderPage(page) {
+            currentPage = page;
+            const start = (page - 1) * rowsPerPage;
+            const end = start + rowsPerPage;
+
+            allRows.forEach(r => r.style.display = "none");
+            filteredRows.slice(start, end).forEach(r => r.style.display = "");
+
+            renderPagination();
+            renderPageInfo();
+        }
+
+        function renderPagination() {
+            const pageCount = Math.ceil(filteredRows.length / rowsPerPage);
+            pagination.innerHTML = "";
+
+            const createItem = (label, page, disabled = false, active = false) => `
+                <li class="page-item ${disabled ? "disabled" : ""} ${active ? "active" : ""}">
+                    <a class="page-link" href="#" data-page="${page}">${label}</a>
+                </li>`;
+
+            pagination.innerHTML += createItem("«", currentPage - 1, currentPage === 1);
+
+            for (let i = 1; i <= pageCount; i++) {
+                pagination.innerHTML += createItem(i, i, false, i === currentPage);
+            }
+
+            pagination.innerHTML += createItem("»", currentPage + 1, currentPage === pageCount);
+
+            pagination.querySelectorAll("a").forEach(a => {
+                a.addEventListener("click", e => {
+                    e.preventDefault();
+                    const page = parseInt(a.dataset.page);
+                    if (!isNaN(page) && page >= 1 && page <= pageCount) {
+                        renderPage(page);
+                    }
+                });
+            });
+        }
+
+        function renderPageInfo() {
+            const start = (currentPage - 1) * rowsPerPage + 1;
+            const end = Math.min(currentPage * rowsPerPage, filteredRows.length);
+            pageInfo.innerText = `Hiển thị ${start}–${end} / ${filteredRows.length} nhân viên`;
+        }
+
+        /* =========================
+           OVERRIDE FILTER TABLE
+           ========================= */
+
+        function filterTable() {
+            const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
+            const selectedDept = document.getElementById("deptFilter").value.trim().toLowerCase();
+
+            filteredRows = allRows.filter(row => {
+                const name = row.cells[2]?.innerText.toLowerCase() || "";
+                const empNo = row.cells[3]?.innerText.toLowerCase() || "";
+                const phone = row.cells[5]?.innerText.toLowerCase() || "";
+                const dept = row.cells[4]?.innerText.toLowerCase().trim() || "";
+
+                const matchSearch = name.includes(keyword) || empNo.includes(keyword) || phone.includes(keyword);
+                const matchDept = !selectedDept || dept === selectedDept;
+
+                return matchSearch && matchDept;
+            });
+
+            currentPage = 1;
+            renderPage(currentPage);
+        }
+
+        document.getElementById("searchInput").addEventListener("keyup", filterTable);
+        document.getElementById("deptFilter").addEventListener("change", filterTable);
+
+        // INIT
+        renderPage(1);
     </script>
 }

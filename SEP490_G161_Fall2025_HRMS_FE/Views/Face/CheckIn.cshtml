@@ -1,6 +1,8 @@
-﻿@{
+
+@{
     Layout = "_LayoutFace";
     ViewData["Title"] = "Chấm công vào";
+    
 }
 
 @section Styles {
@@ -139,21 +141,24 @@
         let stream = null;
         let capturedBlob = null;
 
+        video.style.transform = "scaleX(-1)";
+
         // 1. Khởi động Camera
         async function startCamera() {
             try {
                 stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
                 video.srcObject = stream;
-                // Reset UI trạng thái
+
                 video.classList.remove('d-none');
                 canvas.classList.add('d-none');
-                scanLine.style.display = 'block'; // Hiện tia quét
+                scanLine.style.display = 'block';
 
                 captureBtn.classList.remove('d-none');
                 submitBtn.classList.add('d-none');
                 retryBtn.classList.add('d-none');
+                message.innerHTML = '';
 
-                checkInput(); // Kiểm tra lại nút chụp
+                checkInput();
             } catch (err) {
                 showMessage(`❌ Không thể truy cập camera: ${err.message}`, 'text-danger');
             }
@@ -169,10 +174,8 @@
 
         // 3. Xử lý Input
         function checkInput() {
-            // Chỉ cho phép chụp khi có nhập mã
             captureBtn.disabled = empNoInput.value.trim() === '';
         }
-
         empNoInput.addEventListener('input', checkInput);
 
         // 4. Chụp ảnh
@@ -186,17 +189,15 @@
             canvas.width = video.videoWidth;
             canvas.height = video.videoHeight;
 
-            // Vẽ ảnh từ video sang canvas
-            // Lưu ý: Do CSS có transform: scaleX(-1), canvas cũng cần vẽ lật ngược để ảnh output đúng chiều
-            ctx.save();
-            ctx.scale(-1, 1);
-            ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
-            ctx.restore();
+            // Vẽ ảnh gốc (không lật) lên canvas để gửi đi
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-            // Chuyển đổi UI
             video.classList.add('d-none');
             canvas.classList.remove('d-none');
-            scanLine.style.display = 'none'; // Ẩn tia quét khi đã chụp
+            scanLine.style.display = 'none';
+
+            // CSS lật canvas để người dùng thấy giống gương
+            canvas.style.transform = "scaleX(-1)";
 
             captureBtn.classList.add('d-none');
             submitBtn.classList.remove('d-none');
@@ -204,10 +205,9 @@
 
             stopCamera();
 
-            // Tạo blob sẵn sàng gửi
             canvas.toBlob(blob => {
                 capturedBlob = blob;
-            }, 'image/jpeg', 0.9);
+            }, 'image/jpeg', 0.95);
 
             showMessage('📸 Đã chụp ảnh. Nhấn Xác nhận để chấm công.', 'text-info');
         });
@@ -219,57 +219,63 @@
             startCamera();
         });
 
-        // 6. Gửi dữ liệu (Sử dụng Loading Overlay của Layout)
+        // 6. Gửi dữ liệu (GỌI VỀ CONTROLLER FE)
         submitBtn.addEventListener('click', async () => {
             const empNo = empNoInput.value.trim();
             if (!capturedBlob || !empNo) return;
 
-            // Gọi hàm loading từ Layout
             if (typeof showLoading === 'function') showLoading(true);
 
             const formData = new FormData();
-            formData.append("EmpNo", empNo);
-            formData.append("Image", capturedBlob, "checkin.jpg");
+            formData.append("empNo", empNo);
+            formData.append("image", capturedBlob, "checkin.jpg");
 
             try {
-                // Thay đổi URL API cho phù hợp với môi trường của bạn
-                const res = await fetch('https://localhost:7193/api/Face/check-in', {
+                const res = await fetch('/Face/CheckInAction', {
                     method: 'POST',
                     body: formData
                 });
 
+                // 1. Lấy text raw trước để tránh lỗi parse nếu server trả về HTML lỗi
                 const rawText = await res.text();
-                let apiMessage = rawText;
-                try {
-                    const data = JSON.parse(rawText);
-                    apiMessage = data.message || data.error || data.Response || rawText;
-                } catch {}
+                let data = {};
 
-                if (res.ok) {
-                    showMessage(`✅ ${apiMessage}`, 'text-success fw-bold');
-                    // Tùy chọn: Reset form sau khi thành công
+                try {
+                    data = JSON.parse(rawText);
+                } catch (e) {
+                    console.error("Lỗi parse JSON:", e);
+                    showMessage(`❌ Lỗi hệ thống: Không đọc được phản hồi JSON.`, 'text-danger fw-bold');
+                    return;
+                }
+
+                // 2. CHECK DỰA TRÊN BIẾN SUCCESS CỦA API
+                if (data.success === true) {
+                    // Trường hợp THÀNH CÔNG
+                    showMessage(`✅ ${data.message}`, 'text-success fw-bold');
+
+                    // Reset form sau 2 giây
                     setTimeout(() => {
                         empNoInput.value = '';
-                        retryBtn.click(); // Reset camera
-                    }, 3000);
+                        retryBtn.click(); // Gọi nút chụp lại để reset cam
+                    }, 2000);
                 } else {
-                    showMessage(`❌ ${apiMessage}`, 'text-danger fw-bold');
+                    // Trường hợp THẤT BẠI (success = false hoặc undefined)
+                    // Ưu tiên lấy message, nếu không có thì báo lỗi chung
+                    const errorMsg = data.message || "Chấm công thất bại (Lỗi không xác định)";
+                    showMessage(`❌ ${errorMsg}`, 'text-danger fw-bold');
                 }
 
             } catch (err) {
                 showMessage(`❌ Lỗi kết nối: ${err.message}`, 'text-danger');
             } finally {
-                // Tắt loading
                 if (typeof showLoading === 'function') showLoading(false);
             }
         });
 
-        // Helper: Hiển thị thông báo đẹp hơn
         function showMessage(msg, cssClass) {
             message.innerHTML = `<div class="status-badge ${cssClass}">${msg}</div>`;
         }
 
-        // Start
         startCamera();
     </script>
 }

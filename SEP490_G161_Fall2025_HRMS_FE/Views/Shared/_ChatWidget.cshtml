@@ -1,4 +1,8 @@
-﻿<!-- 💬 Chat AI Widget -->
+﻿@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+}
+<!-- 💬 Chat AI Widget -->
 <div id="chat-widget">
     <div id="chat-toggle">💬</div>
 
@@ -211,7 +215,8 @@
         userInput.value = '';
 
         try {
-            const res = await fetch(`https://localhost:7193/api/AIChat/chat?message=${encodeURIComponent(message)}`);
+            const apiUrl = '@publicApiUrl';
+            const res = await fetch(`${apiUrl}/api/AIChat/chat?message=${encodeURIComponent(message)}`);
             const data = await res.json();
             appendMessage('ai', data.response);
         } catch {

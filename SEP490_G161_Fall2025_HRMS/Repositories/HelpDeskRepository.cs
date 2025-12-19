@@ -14,9 +14,11 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 	{
 		private readonly HrmContext _context;
         private readonly Cloudinary _cloudinary;
-        public HelpDeskRepository(HrmContext context, IOptions<CloudinarySettings> config)
+        private readonly EmailHelper _emailHelper;
+        public HelpDeskRepository(HrmContext context, IOptions<CloudinarySettings> config, EmailHelper emailHelper)
 		{
 			_context = context;
+            _emailHelper = emailHelper;
             var acc = new Account(
             config.Value.Name,
             config.Value.API_Key,
@@ -249,7 +251,37 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
                 _context.HelpDeskTickets.Add(entity);
                 await _context.SaveChangesAsync();
+                try
+                {
+                    var emp = await _context.Employees
+                        .FirstOrDefaultAsync(e => e.EmpId == dto.EmpId);
 
+                    var emails = await GetITManagerEmailsAsync();
+
+                    if (emp != null && emails.Any())
+                    {
+                        string subject = $"[IT HelpDesk] Ticket mới từ {emp.EmpNo}";
+                        string body =
+        $@"Nhân viên: {emp.LastName} {emp.FirstName}
+Mã NV: {emp.EmpNo}
+
+Tiêu đề: {dto.Title}
+Mức ưu tiên: {dto.Priority}
+Thời gian tạo: {DateTime.Now:dd/MM/yyyy HH:mm}
+
+Vui lòng đăng nhập HRMS để xử lý ticket.";
+
+                        foreach (var email in emails)
+                        {
+                            await _emailHelper.SendEmailAsync(email, subject, body);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Send IT email error: " + ex.Message);
+                    // ❗ Không throw để không ảnh hưởng tạo ticket
+                }
                 return MessageProvider.GetContent("MSG093");
             }
             catch (Exception ex)
@@ -307,6 +339,40 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
                 _context.HelpDeskLogs.Add(log);
                 await _context.SaveChangesAsync();
+                try
+                {
+                    if (ticket.Emp?.Email != null)
+                    {
+                        string subject = $"[IT HelpDesk] Ticket #{ticket.TicketId} cập nhật trạng thái";
+
+                        string body =
+        $@"Xin chào {ticket.Emp.FirstName} {ticket.Emp.LastName},
+
+Ticket của bạn đã được cập nhật trạng thái.
+
+Tiêu đề: {ticket.Title}
+Trạng thái cũ: {oldStatus}
+Trạng thái mới: {newStatus}
+
+Ghi chú từ IT:
+{(string.IsNullOrWhiteSpace(note) ? "Không có" : note)}
+
+Thời gian cập nhật: {DateTime.Now:dd/MM/yyyy HH:mm}
+
+Vui lòng đăng nhập HRMS để xem chi tiết.";
+
+                        await _emailHelper.SendEmailAsync(
+                            ticket.Emp.Email,
+                            subject,
+                            body
+                        );
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // ❗ Email lỗi KHÔNG làm hỏng flow update
+                    Console.WriteLine("Send ticket status email error: " + ex.Message);
+                }
 
                 return MessageProvider.GetContent("MSG096");
             }
@@ -369,5 +435,22 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
 
             return uploadResult.SecureUrl.AbsoluteUri;
         }
+
+        private async Task<List<string>> GetITManagerEmailsAsync()
+        {
+            var itManagerRoleId = 1002; // ⚠️ chỉnh theo DB
+
+            return await _context.Employees
+                .Where(e =>
+                    e.Status == "Active" &&
+                    e.Email != null &&
+                    e.User != null &&
+                    e.User.Roles.Any(r => r.RoleId == itManagerRoleId)
+                )
+                .Select(e => e.Email!)
+                .Distinct()
+                .ToListAsync();
+        }
+
     }
 }

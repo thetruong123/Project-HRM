@@ -478,12 +478,13 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     ? new OperationResult { Success = true, Message = "" }
                     : new OperationResult { Success = false, Message = MessageProvider.GetContent("MSG41") };
             }
-            catch
+            catch (Exception ex)
             {
+                // Tạm thời return nguyên văn lỗi để debug
                 return new OperationResult()
                 {
                     Success = false,
-                    Message = MessageProvider.GetContent("MSG00")
+                    Message = $"{ex.Message}"
                 };
             }
             finally

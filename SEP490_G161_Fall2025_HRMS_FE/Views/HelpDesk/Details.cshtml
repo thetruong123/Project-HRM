@@ -1,9 +1,11 @@
 ﻿@model SEP490_G161_Fall2025_HRMS_FE.Models.HelpDeskTicketDetailVM
 @using System.Security.Claims
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
     var roles = User.Claims.Where(c => c.Type == ClaimTypes.Role).Select(c => c.Value).ToList();
     if (roles.Contains("Employee")) { Layout = "~/Views/Shared/_Layout_Employee.cshtml"; }
-    else if (roles.Contains("Admin")) { Layout = "~/Views/Shared/_Layout_Admin.cshtml"; }
+    else if (roles.Contains("Admin") || roles.Contains("BOD")) { Layout = "~/Views/Shared/_Layout_Admin.cshtml"; }
     else { Layout = "~/Views/Shared/_Layout_Employee.cshtml"; }
 
     ViewData["Title"] = "Chi tiết yêu cầu hỗ trợ";
@@ -294,7 +296,7 @@
 
 <script>
     let selectedRating = 0;
-
+    const baseUrl = '@publicApiUrl';
     // Chọn sao
     document.querySelectorAll("#starRating i").forEach(star => {
         star.addEventListener("click", function () {
@@ -322,7 +324,7 @@
         };
 
         try {
-            const response = await fetch(`https://localhost:7193/api/HelpDesk/rate-ticket/${ticketId}?empId=${empId}`, {
+            const response = await fetch(`${baseUrl}/api/HelpDesk/rate-ticket/${ticketId}?empId=${empId}`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(ratingDto)

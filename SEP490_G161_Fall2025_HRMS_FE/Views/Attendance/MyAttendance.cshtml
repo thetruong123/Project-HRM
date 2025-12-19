@@ -4,7 +4,7 @@
                 .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
                 .Select(c => c.Value)
                 .Distinct();
-    if (roles.Contains("Admin"))
+    if (roles.Contains("Admin") || roles.Contains("BOD"))
     {
         Layout = "_Layout_Admin";
     }
@@ -245,7 +245,11 @@
                 <td><span class="time-badge">${item.checkInTime || 'N/A'}</span></td>
                 <td><span class="time-badge">${item.checkOutTime || 'N/A'}</span></td>
                 <td class="${hoursClass}">${displayHours.toFixed(2)}</td>
-                <td class="work-units-value">${item.workUnits !== null && item.workUnits !== undefined ? item.workUnits.toFixed(3) : '<span class="null-value">N/A</span>'}</td>
+                        <td class="work-units-value">
+            ${item.workUnits !== null && item.workUnits !== undefined
+                ? item.workUnits.toFixed(3).replace('.', ',')
+                : '<span class="null-value">N/A</span>'}
+        </td>
                 <td>${getStatusBadge(item.status)}</td>
                 <td>${item.checkedByUserName && item.checkedByUserName.trim() !== '' && item.checkedByUserName !== 'N/A' ? item.checkedByUserName : '<span class="null-value">N/A</span>'}</td>
                 <td>${item.reason && item.reason.trim() !== '' && item.reason !== 'N/A' ? item.reason : '<span class="null-value">N/A</span>'}</td>

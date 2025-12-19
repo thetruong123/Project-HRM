@@ -19,7 +19,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         protected HttpClient GetAuthorizedClient()
         {
             var client = _httpClientFactory.CreateClient();
-            string? baseUrl = _configuration["ApiSettings:BaseUrl"];
+            // Use InternalUrl for server-side calls (from container to container)
+            string? baseUrl = _configuration["ApiSettings:InternalUrl"] ?? _configuration["ApiSettings:PublicUrl"];
             if (!string.IsNullOrEmpty(baseUrl))
             {
                 if (!baseUrl.EndsWith("/")) baseUrl += "/";

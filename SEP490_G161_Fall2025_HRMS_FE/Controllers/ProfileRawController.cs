@@ -9,10 +9,11 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
     public class ProfileRawController : Controller
     {
         private readonly IHttpClientFactory _httpClientFactory;
-
-        public ProfileRawController(IHttpClientFactory httpClientFactory)
+        private readonly IConfiguration _configuration;
+        public ProfileRawController(IHttpClientFactory httpClientFactory, IConfiguration configuration)
         {
             _httpClientFactory = httpClientFactory;
+            _configuration = configuration;
         }
 
         // =============================
@@ -21,8 +22,9 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         private HttpClient GetAuthorizedClient()
         {
             var client = _httpClientFactory.CreateClient();
-            client.BaseAddress = new Uri("https://localhost:7193/");
-
+            //client.BaseAddress = new Uri("https://localhost:7193/");
+            var baseUrl = _configuration["ApiSettings:InternalUrl"] ?? _configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+            client.BaseAddress = new Uri(baseUrl);
             client.DefaultRequestHeaders.Accept.Clear();
             client.DefaultRequestHeaders.Accept.Add(
                 new MediaTypeWithQualityHeaderValue("application/json"));

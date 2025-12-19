@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "Docker Compose": {
+      "commandName": "DockerCompose",
+      "commandVersion": "1.0",
+      "serviceActions": {
+        "sep490_g161_fall2025_hrms": "StartDebugging",
+        "sep490_g161_fall2025_hrms_fe": "StartDebugging"
+      }
+    }
+  }
+}

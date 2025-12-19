@@ -1,0 +1,31 @@
+# Production docker-compose file
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+services:
+  backend:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__MyCnn=${DB_CONNECTION_STRING}
+    restart: always
+    # Uncomment to use pre-built images from registry
+    # image: ghcr.io/your-org/hrms-backend:latest
+    # build:
+    #   context: .
+    #   dockerfile: SEP490_G161_Fall2025_HRMS/Dockerfile
+
+  frontend:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ApiSettings__PublicUrl=${BACKEND_URL:-http://backend:8080}
+    restart: always
+    # Uncomment to use pre-built images from registry
+    # image: ghcr.io/your-org/hrms-frontend:latest
+    # build:
+    #   context: .
+    #   dockerfile: SEP490_G161_Fall2025_HRMS_FE/Dockerfile
+
+  sqlserver:
+    environment:
+      - SA_PASSWORD=${SA_PASSWORD:-YourStrong@Passw0rd}
+    restart: always
+

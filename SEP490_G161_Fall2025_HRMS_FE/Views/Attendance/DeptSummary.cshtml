@@ -1,7 +1,31 @@
-﻿@{
-    ViewData["Title"] = "Department Summary";
+﻿@using System.Security.Claims
+@{
+    ViewData["Title"] = "Công phòng ban";
     Layout = "_Layout_Admin";
+
+    var roles = User.Claims
+       .Where(c => c.Type == ClaimTypes.Role)
+       .Select(c => c.Value)
+       .ToList();
+       // Lấy roles từ claims
+   
+    if (roles.Contains("Employee"))
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+    else if (roles.Contains("Admin")|| roles.Contains("BOD"))
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml"; // Fallback nếu role khác
+    }
+
+
+    bool isHR = roles.Contains("HR");
 }
+
 
 <style>
     * {
@@ -510,6 +534,7 @@
 
 @section Scripts {
     <script>
+        const isHR = @isHR.ToString().ToLower();
         // --- 1. INIT ---
         document.addEventListener('DOMContentLoaded', () => {
             initializeSelectors();
@@ -561,8 +586,15 @@
 
         function calculateTotal() {
             let total = 0;
-            document.querySelectorAll('.total-wu').forEach(td => total += parseFloat(td.textContent) || 0);
-            document.getElementById('totalWU').textContent = total.toFixed(3);
+                document.querySelectorAll('.total-wu').forEach(td => {
+            // BƯỚC 1: Lấy text từ các dòng, đổi dấu phẩy (,) thành dấu chấm (.) để tính toán
+            // Nếu không replace, parseFloat sẽ bỏ qua phần thập phân khi gặp dấu phẩy
+            let textVal = td.textContent.replace(',', '.');
+            total += parseFloat(textVal) || 0;
+        });
+
+        // BƯỚC 2: Khi hiển thị tổng, đổi lại dấu chấm (.) thành dấu phẩy (,)
+        document.getElementById('totalWU').textContent = total.toFixed(3).replace('.', ',');
         }
 
         // --- 3. CREATE ROW (LOGIC QUAN TRỌNG Ở ĐÂY) ---
@@ -585,8 +617,16 @@
             // Chỉ hiện nút khi đã Submitted. Nếu Approved/Rejected thì vẫn hiện để sửa lại (Re-evaluate).
             // Nếu Draft thì disable.
             const isDraft = status === 'Draft';
-            const btnApprove = `<button class="btn-approve" onclick="handleApproval(${item.id}, true)" ${isDraft || status === 'Approved' ? 'disabled' : ''}>✓ Duyệt</button>`;
-            const btnReject = `<button class="btn-reject" onclick="handleApproval(${item.id}, false)" ${isDraft || status === 'Rejected' || item.isLocked ? 'disabled' : ''}>✗ Từ chối</button>`;
+                    let btnApprove = '';
+        let btnReject = '';
+
+        if (isHR) {
+            btnApprove = `<button class="btn-approve" disabled title="HR chỉ có quyền xem">✓ Duyệt</button>`;
+            btnReject  = `<button class="btn-reject" disabled title="HR chỉ có quyền xem">✗ Từ chối</button>`;
+        } else {
+            btnApprove = `<button class="btn-approve" onclick="handleApproval(${item.id}, true)" ${isDraft || status === 'Approved' ? 'disabled' : ''}>✓ Duyệt</button>`;
+            btnReject  = `<button class="btn-reject" onclick="handleApproval(${item.id}, false)" ${isDraft || status === 'Rejected' || item.isLocked ? 'disabled' : ''}>✗ Từ chối</button>`;
+        }
 
             // c. Xử lý Nút Khóa (Lock/Unlock)
             // Chỉ khóa được khi đã Approved.
@@ -597,15 +637,24 @@
                 lockHtml = `<span class="text-muted small">🔓 Mở</span>`;
             }
 
-            const btnLock = `<button class="btn-lock" onclick="handleLock(${item.id}, true)" ${status !== 'Approved' || item.isLocked ? 'disabled' : ''}>🔒 Khóa</button>`;
-            const btnUnlock = `<button class="btn-unlock" onclick="handleLock(${item.id}, false)" ${!item.isLocked ? 'disabled' : ''}>🔓 Mở</button>`;
+                    let btnLock = '';
+        let btnUnlock = '';
+
+        if (isHR) {
+            btnLock   = `<button class="btn-lock" disabled title="HR chỉ có quyền xem">🔒 Khóa</button>`;
+            btnUnlock = `<button class="btn-unlock" disabled title="HR chỉ có quyền xem">🔓 Mở</button>`;
+        } else {
+            btnLock   = `<button class="btn-lock" onclick="handleLock(${item.id}, true)" ${status !== 'Approved' || item.isLocked ? 'disabled' : ''}>🔒 Khóa</button>`;
+            btnUnlock = `<button class="btn-unlock" onclick="handleLock(${item.id}, false)" ${!item.isLocked ? 'disabled' : ''}>🔓 Mở</button>`;
+        }
+
 
             tr.innerHTML = `
                 <td hidden>${item.deptId}</td>
                 <td><strong>${item.abbreviation}</strong></td>
                 <td>${item.deptName}</td>
                 <td>${item.month}/${item.year}</td>
-                <td class="total-wu fw-bold text-primary">${item.totalWorkUnits.toFixed(3)}</td>
+               <td class="total-wu fw-bold text-primary">${(item.totalWorkUnits || 0).toFixed(3).replace('.', ',')}</td>
                 <td>${statusHtml}</td>
                 <td>${lockHtml}</td>
                 <td>

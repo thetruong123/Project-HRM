@@ -4,7 +4,8 @@
     ViewData["Title"] = "Quản Lý Tổng Hợp Công";
     // ... (Giữ nguyên phần check Role của bạn)
     var roles = User.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value).Distinct();
-    if (roles.Contains("Admin")) { Layout = "_Layout_Admin"; } else { Layout = "_Layout_Employee"; }
+    bool isHR = roles.Contains("HR");
+    if (roles.Contains("Admin") || roles.Contains("BOD")) { Layout = "_Layout_Admin"; } else { Layout = "_Layout_Employee"; }
 }
 
 <div class="summary-container">
@@ -299,7 +300,7 @@
                 <td>${item.empFullName}</td>
                 <td><span class="dept-badge">${item.deptAbbreviation || "DEPT"}</span></td>
                 <td>${item.month}/${item.year}</td>
-                <td class="work-units-cell">${item.totalWorkUnits.toFixed(2)}</td>
+                <td class="work-units-cell">${item.totalWorkUnits.toFixed(2).replace('.', ',')}</td>
                 <td><span class="status-badge ${getStatusClass(item.acceptedByManager)}">${managerStatus}</span></td>
                 <td>${item.acceptedByManagerName || "-"}</td>
                 <td><span class="status-badge ${getStatusClass(item.acceptedByDirector)}">${directorStatus}</span></td>
@@ -356,8 +357,7 @@
             document.getElementById('deptName').textContent = deptName || 'N/A';
 
             const totalApproved = summaries.filter(s => s.acceptedByManager === true).reduce((sum, s) => sum + s.totalWorkUnits, 0);
-            document.getElementById('totalApprovedWU').textContent = totalApproved.toFixed(2);
-
+            document.getElementById('totalApprovedWU').textContent = totalApproved.toFixed(2).replace('.', ',');
             const badge = document.getElementById('deptStatusBadge');
             const btnSend = document.getElementById('btnSendDirector');
             const btnApproveAll = document.getElementById('btnApproveAll'); // Lấy nút Approve All

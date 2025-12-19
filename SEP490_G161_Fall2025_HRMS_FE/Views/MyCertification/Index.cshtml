@@ -1,8 +1,10 @@
 ﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeCertificationDtos>
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
 @{
     ViewData["Title"] = "Chứng chỉ của tôi";
     Layout = "_Layout_Employee";
     var token = Context.Session.GetString("JwtToken") ?? "";
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
 }
 
 <style>
@@ -344,7 +346,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.9.179/pdf.min.js"></script>
     <script>
         // ================= PREVIEW =================
-        const jwtToken = '@token';
+        var API_BASE_URL = "@publicApiUrl";
+        var jwtToken = '@token';
         const certModal = new bootstrap.Modal(document.getElementById("certPreviewModal"));
         const certTitle = document.getElementById("certPreviewTitle");
         const canvas = document.getElementById("certPreviewCanvas");
@@ -445,7 +448,7 @@
             }
 
             try {
-                const res = await fetch("https://localhost:7193/api/EmployeeCertificationRaw/create", {
+                const res = await fetch(`${API_BASE_URL}/api/EmployeeCertificationRaw/create`, {
                     method: "POST",
                     body: formData,
                             headers: {
@@ -532,7 +535,7 @@
                     formData.append("File", fileInput.files[0]);
                 }
 
-                const res = await fetch("https://localhost:7193/api/EmployeeCertificationRaw/create", {
+                const res = await fetch(`${API_BASE_URL}/api/EmployeeCertificationRaw/create`, {
                     method: "POST",
                     body: formData,
                             headers: {

@@ -179,7 +179,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
         }
         private bool HasPermission(Employee emp)
         {
-            return emp.User.Roles.Any(r => r.Name == "Admin" || r.Name == "Director");
+            return emp.User.Roles.Any(r => r.Name == "Admin" || r.Name == "Director" || r.Name == "HR");
         }
     }
 }

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Net.Http;
+using System.Net.Http.Headers; // Cần thêm cái này
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -12,13 +13,34 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
     public class HolidayController : Controller
     {
         private readonly IHttpClientFactory _httpFactory;
+        private readonly IConfiguration _configuration; // <--- 1. Thêm Config
 
-        public HolidayController(IHttpClientFactory httpFactory)
+        // 2. Inject Configuration vào Constructor
+        public HolidayController(IHttpClientFactory httpFactory, IConfiguration configuration)
         {
             _httpFactory = httpFactory;
+            _configuration = configuration;
         }
 
-        private HttpClient CreateClient() => _httpFactory.CreateClient("HRMSApi");
+        // 3. Sửa hàm tạo Client: Tự đọc URL và gắn Token
+        private HttpClient CreateClient()
+        {
+            var client = _httpFactory.CreateClient(); // Không cần tên "HRMSApi" nữa
+
+            // Đọc BaseUrl từ Config
+            var baseUrl = _configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+            if (!baseUrl.EndsWith("/")) baseUrl += "/";
+            client.BaseAddress = new Uri(baseUrl);
+
+            // Gắn Token (cho đồng bộ với các Controller khác)
+            var token = HttpContext.Session.GetString("JwtToken");
+            if (!string.IsNullOrEmpty(token))
+            {
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            }
+
+            return client;
+        }
 
         private IActionResult? CheckAuth(HttpResponseMessage resp)
         {
@@ -40,9 +62,10 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             try
             {
-                var resp = await client.GetAsync("Holidays");
+                // Sửa đường dẫn thành tương đối (bỏ chữ api/ nếu bên API không có, hoặc thêm vào tùy route của bạn)
+                // Giả sử route bên backend là: api/Holidays
+                var resp = await client.GetAsync("api/Holidays");
 
-                // Kiểm tra 401/403
                 var authCheck = CheckAuth(resp);
                 if (authCheck != null) return authCheck;
 
@@ -80,9 +103,8 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                     Description = model.Description
                 };
 
-                var resp = await client.PostAsJsonAsync("Holidays", payload);
+                var resp = await client.PostAsJsonAsync("api/Holidays", payload);
 
-                // Check quyền
                 var authCheck = CheckAuth(resp);
                 if (authCheck != null) return authCheck;
 
@@ -107,7 +129,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             try
             {
-                var resp = await client.GetAsync($"Holidays/{id}");
+                var resp = await client.GetAsync($"api/Holidays/{id}");
 
                 var authCheck = CheckAuth(resp);
                 if (authCheck != null) return authCheck;
@@ -145,7 +167,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
                     Description = model.Description
                 };
 
-                var resp = await client.PutAsJsonAsync($"Holidays/{id}", payload);
+                var resp = await client.PutAsJsonAsync($"api/Holidays/{id}", payload);
 
                 var authCheck = CheckAuth(resp);
                 if (authCheck != null) return authCheck;
@@ -171,7 +193,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             try
             {
-                var resp = await client.GetAsync($"Holidays/{id}");
+                var resp = await client.GetAsync($"api/Holidays/{id}");
 
                 var authCheck = CheckAuth(resp);
                 if (authCheck != null) return authCheck;
@@ -200,7 +222,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             try
             {
-                var resp = await client.DeleteAsync($"Holidays/{id}");
+                var resp = await client.DeleteAsync($"api/Holidays/{id}");
 
                 var authCheck = CheckAuth(resp);
                 if (authCheck != null) return authCheck;
@@ -228,7 +250,7 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
 
             try
             {
-                var resp = await client.PostAsync("Holidays/import", null);
+                var resp = await client.PostAsync("api/Holidays/import", null);
 
                 var authCheck = CheckAuth(resp);
                 if (authCheck != null) return authCheck;

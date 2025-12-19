@@ -1,4 +1,5 @@
-﻿@{
+
+@{
     Layout = "_LayoutFace";
     ViewData["Title"] = "Chấm công ra";
 }
@@ -136,6 +137,7 @@
 
 @section Scripts {
     <script>
+        // Không cần API_BASE_URL, gọi trực tiếp về Controller nội bộ
         const video = document.getElementById('camera');
         const canvas = document.getElementById('photoCanvas');
         const scanLine = document.getElementById('scanLine');
@@ -148,13 +150,14 @@
         let stream = null;
         let capturedBlob = null;
 
+        video.style.transform = "scaleX(-1)";
+
         // 1. Start Camera
         async function startCamera() {
             try {
                 stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
                 video.srcObject = stream;
 
-                // Reset UI
                 video.classList.remove('d-none');
                 canvas.classList.add('d-none');
                 scanLine.style.display = 'block';
@@ -162,6 +165,7 @@
                 captureBtn.classList.remove('d-none');
                 submitBtn.classList.add('d-none');
                 retryBtn.classList.add('d-none');
+                message.innerHTML = '';
 
                 checkInput();
             } catch (err) {
@@ -193,16 +197,15 @@
             canvas.width = video.videoWidth;
             canvas.height = video.videoHeight;
 
-            // Lật ảnh để khi gửi lên server không bị ngược (do css đã mirror video)
-            ctx.save();
-            ctx.scale(-1, 1);
-            ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
-            ctx.restore();
+            // Vẽ ảnh gốc (không lật)
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-            // Chuyển UI
             video.classList.add('d-none');
             canvas.classList.remove('d-none');
-            scanLine.style.display = 'none'; // Tắt tia quét
+
+            // CSS lật canvas để hiển thị đẹp
+            canvas.style.transform = "scaleX(-1)";
+            scanLine.style.display = 'none';
 
             captureBtn.classList.add('d-none');
             submitBtn.classList.remove('d-none');
@@ -212,7 +215,7 @@
 
             canvas.toBlob(blob => {
                 capturedBlob = blob;
-            }, 'image/jpeg', 0.9);
+            }, 'image/jpeg', 0.95);
 
             showMessage('📸 Đã chụp. Nhấn xác nhận để Check Out.', 'text-info');
         });
@@ -224,41 +227,46 @@
             startCamera();
         });
 
-        // 4. Submit (API Check Out)
+        // 4. Submit (GỌI VỀ CONTROLLER FE)
         submitBtn.addEventListener('click', async () => {
             const empNo = empNoInput.value.trim();
             if (!capturedBlob || !empNo) return;
 
-            // Hiển thị loading overlay từ Layout
             if (typeof showLoading === 'function') showLoading(true);
 
             const formData = new FormData();
-            formData.append("EmpNo", empNo);
-            formData.append("Image", capturedBlob, "checkout.jpg");
+            formData.append("empNo", empNo);
+            formData.append("image", capturedBlob, "checkout.jpg");
 
             try {
-                // Gửi tới API Check Out
-                const res = await fetch('https://localhost:7193/api/Face/check-out', {
+                const res = await fetch('/Face/CheckOutAction', {
                     method: 'POST',
                     body: formData
                 });
 
                 const rawText = await res.text();
-                let apiMessage = rawText;
-                try {
-                    const data = JSON.parse(rawText);
-                    apiMessage = data.message || data.error || data.Response || rawText;
-                } catch {}
+                let data = {};
 
-                if (res.ok) {
-                    showMessage(`👋 ${apiMessage}`, 'text-success fw-bold');
-                    // Reset sau 3s
+                try {
+                    data = JSON.parse(rawText);
+                } catch (e) {
+                    showMessage(`❌ Lỗi hệ thống: Server trả về dữ liệu không hợp lệ.`, 'text-danger fw-bold');
+                    return;
+                }
+
+                // CHECK DỰA TRÊN BIẾN SUCCESS
+                if (data.success === true) {
+                    // Thành công
+                    showMessage(`👋 ${data.message}`, 'text-success fw-bold');
+
                     setTimeout(() => {
                         empNoInput.value = '';
                         retryBtn.click();
                     }, 3000);
                 } else {
-                    showMessage(`❌ ${apiMessage}`, 'text-danger fw-bold');
+                    // Thất bại
+                    const errorMsg = data.message || "Check-out thất bại.";
+                    showMessage(`❌ ${errorMsg}`, 'text-danger fw-bold');
                 }
 
             } catch (err) {

@@ -1,10 +1,22 @@
 ﻿@model SEP490_G161_Fall2025_HRMS_FE.Dtos.EmployeeProfileRawResponseDto
-
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
 @{
     ViewData["Title"] = "Duyệt hồ sơ nhân viên";
-    Layout = "_Layout_Admin";
+    var roles = User.Claims
+           .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
+           .Select(c => c.Value)
+           .Distinct();
+    if (roles.Contains("Admin") || roles.Contains("BOD"))
+    {
+        Layout = "_Layout_Admin";
+    }
+    else
+    {
+        Layout = "_Layout_Employee";
+    }
     var reviewerId = User.FindFirst("EmpId")?.Value;
     var token = Context.Session.GetString("JwtToken") ?? "";
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
 }
 
 <style>
@@ -283,8 +295,8 @@
 <script>
     document.addEventListener("DOMContentLoaded", function () {
         // 2. Truyền token vào biến JavaScript
-        const jwtToken = '@token';
-
+        var jwtToken = '@token';
+        var API_BASE_URL = "@publicApiUrl";
         const id = document.getElementById("reqId").value;
         const reviewerId = document.getElementById("reviewerId").value;
 
@@ -319,7 +331,7 @@
             };
 
             try {
-                const res = await fetch(`https://localhost:7193/api/EmployeesProfileRaw/review/${id}`, {
+                const res = await fetch(`${API_BASE_URL}/api/EmployeesProfileRaw/review/${id}`, {
                     method: "PUT",
                     headers: {
                         "Content-Type": "application/json",

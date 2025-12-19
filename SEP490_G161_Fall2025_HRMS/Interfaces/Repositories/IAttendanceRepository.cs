@@ -12,6 +12,7 @@ namespace SEP490_G161_Fall2025_HRMS.Interfaces.Repositories
         Task<OperationResult> SaveWorkUnit(Guid loggedInUser, Guid targetEmpId, DateOnly date, float workUnits, string symbol, string reason);
         Task CreateTodayAttendanceForAllAsync();
         Task MarkNotCheckedOutAsync();
+        Task<byte[]> ExportMonthlySummaryToExcel(Guid loggedInEmpId, int month, int year);
         Task<(string EmpNo, TimeOnly CheckInTime)> CheckIn(string empNo);
         Task<(string EmpNo, TimeOnly CheckOutTime,float TotalHours)> CheckOut(string empNo);
     }

@@ -3,8 +3,9 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
-using SEP490_G161_Fall2025_HRMS_FE.Middlewares;
+
 using SEP490_G161_Fall2025_HRMS_FE.Sevices;
 using System.Text;
 namespace SEP490_G161_Fall2025_HRMS_FE
@@ -25,11 +26,9 @@ namespace SEP490_G161_Fall2025_HRMS_FE
 
 
 
-            builder.Services.AddHttpClient("HRMSApi", client =>
-			{
-				client.BaseAddress = new Uri("https://localhost:7193/api/");
-			});
-			builder.Services.AddHttpContextAccessor();
+           
+
+            builder.Services.AddHttpContextAccessor();
 
             builder.Services.AddAuthentication(options =>
             {
@@ -40,34 +39,37 @@ namespace SEP490_G161_Fall2025_HRMS_FE
             {
                 options.LoginPath = "/Account/Login";
                 options.AccessDeniedPath = "/Account/AccessDenied";
-            })
-            .AddJwtBearer(options =>
-            {
-                options.Events = new JwtBearerEvents
-                {
-                    OnMessageReceived = context =>
-                    {
-                        // Lấy token từ session (hoặc cookie nếu muốn)
-                        var token = context.HttpContext.Session.GetString("JwtToken");
-                        if (!string.IsNullOrEmpty(token))
-                        {
-                            context.Token = token;
-                        }
-                        return Task.CompletedTask;
-                    }
-                };
-                options.TokenValidationParameters = new TokenValidationParameters
-                {
-                    ValidateIssuer = true,
-                    ValidIssuer = "HRMS",
-                    ValidateAudience = true,
-                    ValidAudience = "HRMSClients",
-                    ValidateLifetime = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(
-                        Encoding.UTF8.GetBytes(builder.Configuration["Jwt:SecretKey"])),
-                    ValidateIssuerSigningKey = true
-                };
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                options.Cookie.SameSite = SameSiteMode.Lax;
             });
+            //.AddJwtBearer(options =>
+            //{
+            //    options.Events = new JwtBearerEvents
+            //    {
+            //        OnMessageReceived = context =>
+            //        {
+            //            // Lấy token từ session (hoặc cookie nếu muốn)
+            //            var token = context.HttpContext.Session.GetString("JwtToken");
+            //            if (!string.IsNullOrEmpty(token))
+            //            {
+            //                context.Token = token;
+            //            }
+            //            return Task.CompletedTask;
+            //        }
+            //    };
+            //    options.TokenValidationParameters = new TokenValidationParameters
+            //    {
+            //        ValidateIssuer = true,
+            //        ValidIssuer = "HRMS",
+            //        ValidateAudience = true,
+            //        ValidAudience = "HRMSClients",
+            //        ValidateLifetime = true,
+            //        IssuerSigningKey = new SymmetricSecurityKey(
+            //            Encoding.UTF8.GetBytes(builder.Configuration["Jwt:SecretKey"])),
+            //        ValidateIssuerSigningKey = true
+            //    };
+            //});
 
 
             builder.Services.AddSession(options =>
@@ -88,10 +90,9 @@ namespace SEP490_G161_Fall2025_HRMS_FE
             if (!app.Environment.IsDevelopment())
             {
                 app.UseExceptionHandler("/Home/Error");
-                app.UseHsts();
+                //app.UseHsts();
+                //app.UseHttpsRedirection();
             }
-
-            app.UseHttpsRedirection();
             app.UseStaticFiles();
 
             app.UseRouting();
@@ -100,12 +101,16 @@ namespace SEP490_G161_Fall2025_HRMS_FE
             app.UseAuthentication();
             app.UseAuthorization();
             // Middleware xử lý token và redirect
-            app.UseMiddleware<ApiAuthMiddleware>();
+
+
+            app.MapControllerRoute(
+                name: "auth",
+                pattern: "",
+                defaults: new { controller = "Auth", action = "Login" });
 
             app.MapControllerRoute(
                 name: "default",
-                pattern: "{controller=Auth}/{action=Login}/{id?}");
-
+                pattern: "{controller}/{action=Index}/{id?}");
             app.Run();
 
         }

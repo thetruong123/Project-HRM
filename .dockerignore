@@ -21,6 +21,13 @@
 **/obj
 **/secrets.dev.yaml
 **/values.dev.yaml
+**/publish
+**/TestResults
+**/*.sln
+**/*.slnLaunch.user
+**/launchSettings.json
+**/https
+**/duybk.txt
 LICENSE
 README.md
 !**/.gitignore
@@ -28,3 +35,9 @@ README.md
 !.git/config
 !.git/packed-refs
 !.git/refs/heads/**
+
+
+
+
+
+

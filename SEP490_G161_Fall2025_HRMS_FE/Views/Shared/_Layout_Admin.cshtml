@@ -1,9 +1,10 @@
-﻿@{
+﻿@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
+@{
     var roles = User.Claims
         .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
         .Select(c => c.Value)
         .Distinct();
-    
+    var publicApiUrl = Configuration["ApiSettings:InternalUrl"] ?? Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
     var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
     // Helper check active menu
     string IsActive(string controller, string action = null)
@@ -272,7 +273,7 @@
                                     <i class="fa fa-business-time me-2 text-muted"></i> Duyệt tăng ca
                                 </a>
                             </li>
-
+                            @if (roles.Contains("Admin")){
                             <li>
                                 <a class="dropdown-item @IsActive("Groups")"
                                    asp-controller="Groups" asp-action="Index">
@@ -302,11 +303,11 @@
                                     <i class="fa fa-users me-2 text-muted"></i> Tài khoản
                                 </a>
                             </li>
-
+                            }
                             <li><hr class="dropdown-divider" /></li>
                             <li>
                                 <a class="dropdown-item @IsActive("Departments")" asp-controller="Departments" asp-action="Index">
-                                    <i class="fa fa-building me-2 text-muted"></i> Phòng ban
+                                    <i class="fa fa-building me-2 text-muted"></i> Tổ chức
                                 </a>
                             </li>
 
@@ -317,11 +318,7 @@
                             </li>
                             @if (roles.Contains("Manager") || roles.Contains("Admin") || roles.Contains("Checker"))
                             {
-                                <li>
-                                    <a class="dropdown-item @IsActive("Overtimes", "ManagerOvertimeList")" asp-controller="Overtimes" asp-action="ManagerOvertimeList">
-                                        <i class="fa fa-clock me-2 text-muted"></i> Quản lý OT
-                                    </a>
-                                </li>
+                                
                                 <li>
                                     <a class="dropdown-item @IsActive("Attendance", "Index")" asp-controller="Attendance" asp-action="Index">
                                         <i class="fa fa-clipboard-check me-2 text-muted"></i> Điểm danh
@@ -349,18 +346,17 @@
                                 <li><a class="dropdown-item @IsActive("Attendance", "Summary")" asp-controller="Attendance" asp-action="Summary"><i class="fa fa-file-invoice me-2 text-muted"></i> Báo cáo Công</a></li>
                             }
 
-                            <li><a class="dropdown-item @IsActive("Salary")" asp-controller="Salary" asp-action="Index"><i class="fa fa-money-bill-wave me-2 text-muted"></i> Bảng lương</a></li>
-                            <li><a class="dropdown-item @IsActive("Leave")" asp-controller="Leave" asp-action="Index"><i class="fa fa-plane-departure me-2 text-muted"></i> Cấu hình nghỉ phép</a></li>
                             <li><a class="dropdown-item @IsActive("Holiday")" asp-controller="Holiday" asp-action="Index"><i class="fa fa-mug-hot me-2 text-muted"></i> Ngày lễ</a></li>
                         </ul>
                     </li>
-
+                    @if (roles.Contains("Admin")){
                     <li class="nav-item">
                         <a class="nav-link @IsActive("SystemLog")" asp-controller="SystemLog" asp-action="Index">
                             <i class="fa fa-file-contract"></i> <span>Nhật ký hệ thống</span>
                         </a>
                     </li>
-
+                    }
+                    <li><a class="dropdown-item @IsActive("HelpDesk")" asp-controller="HelpDesk" asp-action="Index"><i class="bi bi-headset me-2"></i>Gửi yêu cầu IT</a></li>
                     <li class="nav-item">
                         <a class="nav-link @IsActive("NotificationManager")" asp-controller="NotificationManager" asp-action="Index">
                             <i class="fa fa-bell"></i> <span>Thông báo</span>
@@ -519,12 +515,12 @@
         </div>
     </div>
 
-
     @RenderSection("Scripts", required: false)
- 
+    @await Html.PartialAsync("_ChatWidget")
 </body>
 </html>
 <script>
+    const API = "@publicApiUrl";
     $(document).ready(function() {
         // --- 1. Logic ẩn hiện mật khẩu (Giữ nguyên) ---
         $('.toggle-password').click(function() {
@@ -581,7 +577,7 @@
             btnSubmit.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i>Đang xử lý...');
 
             $.ajax({
-                url: 'https://localhost:7193/api/Users/ChangePassword', // Đổi về đường dẫn tương đối (Relative path) để tránh lỗi CORS hoặc sai port
+                url: `${API}/api/Users/ChangePassword`, // Đổi về đường dẫn tương đối (Relative path) để tránh lỗi CORS hoặc sai port
                 type: 'PUT',
                 contentType: 'application/json',
                 data: JSON.stringify({

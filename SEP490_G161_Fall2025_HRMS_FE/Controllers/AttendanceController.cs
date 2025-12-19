@@ -210,6 +210,19 @@ public class AttendanceController : Controller
 
         return Json(attendances);
     }
+    [HttpGet]
+    public async Task<IActionResult> ExportExcel(int month, int year)
+    {
+        var client = GetAuthorizedClient();
+        var response = await client.GetAsync($"api/Attendances/export-excel?month={month}&year={year}");
+
+        if (response.IsSuccessStatusCode)
+        {
+            var fileBytes = await response.Content.ReadAsByteArrayAsync();
+            return File(fileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"BangChamCong_{month}_{year}.xlsx");
+        }
+        return BadRequest("Không thể xuất file Excel.");
+    }
 
     // =================================================================================
     // PRIVATE METHODS 
@@ -220,7 +233,7 @@ public class AttendanceController : Controller
         var client = _httpClientFactory.CreateClient();
 
         // 1. Lấy BaseUrl từ Config thay vì Hardcode
-        string? baseUrl = _configuration["ApiSettings:BaseUrl"];
+        string? baseUrl = _configuration["ApiSettings:PublicUrl"];
         if (!string.IsNullOrEmpty(baseUrl))
         {
             // Đảm bảo URL kết thúc bằng dấu /

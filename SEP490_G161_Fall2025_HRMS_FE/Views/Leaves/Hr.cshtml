@@ -1,8 +1,29 @@
 ﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.LeaveDtos>
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
+@using System.Security.Claims
+
 @{
     ViewData["Title"] = "Quản lý duyệt đơn nghỉ";
-    Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    var roles = User.Claims
+    .Where(c => c.Type == ClaimTypes.Role)
+    .Select(c => c.Value)
+    .ToList();
+    // Lấy roles từ claims
+
+    if (roles.Contains("Employee"))
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml";
+    }
+    else if (roles.Contains("Admin") || roles.Contains("BOD"))
+    {
+        Layout = "~/Views/Shared/_Layout_Admin.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_Layout_Employee.cshtml"; // Fallback nếu role khác
+    }
     var token = Context.Session.GetString("JwtToken") ?? "";
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
 }
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
@@ -185,8 +206,9 @@
     <script>
         // ================= CONFIG =================
         const approverId = '@User.Claims.FirstOrDefault(c => c.Type == "EmpId")?.Value';
-        const API_BASE = "https://localhost:7193/api/leaves";
-        const jwtToken = '@token';
+        var API_BASE_URL = "@publicApiUrl";
+        const API_BASE = `${API_BASE_URL}/api/leaves`;
+        var jwtToken = '@token';
 
         // --- Hàm helper tạo Header ---
         function getAuthHeaders() {

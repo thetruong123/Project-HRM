@@ -14,10 +14,12 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
     {
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly ILogger<ProfileController> _logger;
-        public ProfileController(IHttpClientFactory httpClientFactory, ILogger<ProfileController> logger)
+        private readonly IConfiguration _configuration;
+        public ProfileController(IHttpClientFactory httpClientFactory, ILogger<ProfileController> logger, IConfiguration configuration)
         {
             _httpClientFactory = httpClientFactory;
             _logger = logger;
+            _configuration = configuration;
         }
 
         // =============================
@@ -26,7 +28,10 @@ namespace SEP490_G161_Fall2025_HRMS_FE.Controllers
         private HttpClient GetAuthorizedClient()
         {
             var client = _httpClientFactory.CreateClient();
-            client.BaseAddress = new Uri("https://localhost:7193/");
+            //client.BaseAddress = new Uri("https://localhost:7193/");
+            var baseUrl = _configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
+
+            client.BaseAddress = new Uri(baseUrl);
             client.DefaultRequestHeaders.Accept.Clear();
             client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 

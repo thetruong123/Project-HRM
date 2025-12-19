@@ -1,9 +1,9 @@
 ﻿@model IEnumerable<SEP490_G161_Fall2025_HRMS_FE.Dtos.HelpDeskTicketProgessDto>
-
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration﻿
 @{
     ViewData["Title"] = "Xử lý yêu cầu hỗ trợ";
     Layout = "_Layout_Employee";
-
+    var publicApiUrl = Configuration["ApiSettings:PublicUrl"] ?? "https://localhost:7193";
     var total = Model?.Count() ?? 0;
     var pending = Model?.Count(x => x.Status == "Pending") ?? 0;
     var processing = Model?.Count(x => x.Status == "InProgress") ?? 0;
