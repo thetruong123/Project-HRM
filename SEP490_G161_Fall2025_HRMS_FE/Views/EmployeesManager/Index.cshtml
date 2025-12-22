@@ -754,9 +754,11 @@
         async function rejectEmpRaw() {
             if (!currentEmpRawId) return;
 
+            if (!confirm("Bạn chắc chắn muốn từ chối hồ sơ này?")) return;
+
             const btn = document.getElementById("btnRejectEmpRaw");
             const respDiv = document.getElementById("reviewResponse");
-            document.getElementById("btnRejectEmpRaw").onclick = rejectEmpRaw;
+
             btn.disabled = true;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
 
@@ -789,7 +791,8 @@
                 btn.innerHTML = '<i class="bi bi-x-circle me-2"></i>Từ chối';
             }
         }
-
+        document.getElementById("btnRejectEmpRaw")
+                .addEventListener("click", rejectEmpRaw);
         // --- 7. XỬ LÝ ĐÓNG MODAL (AUTO REJECT) ---
         document.getElementById("btnCloseReviewModal").addEventListener("click", async () => {
             if (currentEmpRawId) {
