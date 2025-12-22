@@ -52,13 +52,18 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
                     return Ok(new
                     {
+                        Success = true,
                         message = MessageProvider.GetContent("MSG42", empNo, time)
                     });
                 }
                 catch (Exception ex)
                 {
-                    return BadRequest(new { error = ex.Message });
-                }
+                return Ok(new
+                {
+                    Success = false,
+                    message = ex.Message
+                });
+            }
                 finally
                 {
                     if (System.IO.File.Exists(filePath))
@@ -95,13 +100,18 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 
                     return Ok(new
                     {
+                        Success = true,
                         message = MessageProvider.GetContent("MSG43", empNo, time, totalHours)
                     });
                 }
                 catch (Exception ex)
                 {
-                    return BadRequest(new { error = ex.Message });
-                }
+                return Ok(new
+                {
+                    Success = false,
+                    message = ex.Message
+                });
+            }
                 finally
                 {
                     if (System.IO.File.Exists(filePath))
