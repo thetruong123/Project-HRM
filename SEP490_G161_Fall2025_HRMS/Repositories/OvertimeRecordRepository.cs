@@ -26,6 +26,10 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             {
                 throw new InvalidOperationException(MessageProvider.GetContent("MSG146"));
             }
+            if(dto.Otdate < DateOnly.FromDateTime(DateTime.Today))
+            {
+                throw new InvalidOperationException(MessageProvider.GetContent("MSG23"));
+            }
 
             var record = new OvertimeRecord
             {
