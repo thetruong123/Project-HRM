@@ -78,14 +78,22 @@ namespace SEP490_G161_Fall2025_HRMS.Controllers
 		[HttpPost("create")]
 		public async Task<IActionResult> Create([FromBody] CreateLeaveDto dto)
 		{
-			if (dto == null)
-				return BadRequest(MessageProvider.GetContent("MSG113"));
+            try
+            {
+                if (dto == null)
+                    return BadRequest(MessageProvider.GetContent("MSG113"));
 
-			var result = await _repo.AddLeaveAsync(dto);
-			if (!result)
-				return StatusCode(500, MessageProvider.GetContent("MSG118"));
+                var result = await _repo.AddLeaveAsync(dto);
+                if (!result)
+                    return StatusCode(500, MessageProvider.GetContent("MSG118"));
 
-			return Ok(new { message = MessageProvider.GetContent("MSG144") });
+                return Ok(new { message = MessageProvider.GetContent("MSG144") });
+            }
+            catch(Exception ex)
+            {
+                return StatusCode(500, ex.Message);
+            }
+
 		}
 
         [HttpPost("approve/{id}")]
