@@ -230,6 +230,12 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                 throw new Exception(MessageProvider.GetContent("MSG142"));
 
             // KHÔNG trừ phép ở đây
+            if(dto.StartDate < DateOnly.FromDateTime(DateTime.Now))
+                throw new Exception(MessageProvider.GetContent("MSG23"));
+            if (dto.EndDate < DateOnly.FromDateTime(DateTime.Now))
+                throw new Exception(MessageProvider.GetContent("MSG23"));
+            if (dto.EndDate < dto.StartDate)
+                throw new Exception(MessageProvider.GetContent("MSG135"));
 
             var entity = new Leaf
             {
