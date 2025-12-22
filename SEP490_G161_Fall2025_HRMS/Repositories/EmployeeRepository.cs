@@ -222,7 +222,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
                     emp.Email = email;
                     emp.Status = "Active";
                     emp.User = user;
-
+                    emp.remainingLeaveDays = 0; // Mặc định 12 ngày phép/năm
                     // Set Role
                     var role = await _context.Roles.FirstOrDefaultAsync(r => r.Name == "Employee");
                     if (role == null) throw new Exception("Role Employee not found");
