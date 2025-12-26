@@ -203,7 +203,7 @@ namespace SEP490_G161_Fall2025_HRMS.Repositories
             var branch = "main";
             var path = $"certs/{file.FileName}";
 
-            var token = "YOUR_GITHUB_PERSONAL_ACCESS_TOKEN";
+            var token = "YOUR_GITHUB_PERSONAL_ACCESS_TOKEN"; // TODO: Move to appsettings.json or environment variable
 
             using var client = new HttpClient();
             client.DefaultRequestHeaders.Authorization =
