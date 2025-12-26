@@ -197,3 +197,58 @@ publish/
 *.tmp
 *.temp
 duybk.txt
+temp/
+
+# Test reports and artifacts
+TestReport/
+[Tt]est[Rr]esult*/
+
+# Configuration files with sensitive data
+**/appsettings.json
+**/appsettings.Development.json
+**/appsettings.Production.json
+**/appsettings.*.json
+!**/appsettings.json.example
+!**/appsettings.Development.json.example
+
+# API Keys and Config files
+**/gemini_config.json
+!**/gemini_config.json.example
+**/ai_endpoints.json
+
+# Launch settings (may contain local paths)
+launchSettings.json
+**/Properties/launchSettings.json
+
+# Secrets folder (already covered but ensuring)
+Secrets/
+!Secrets/.gitkeep
+
+# Compiled assets (if generated)
+wwwroot/lib/
+wwwroot/css/*.min.css
+wwwroot/js/*.min.js
+*.min.css
+*.min.js
+*.map
+
+# Database files
+*.mdf
+*.ldf
+*.db
+*.sqlite
+*.sqlite3
+
+# Machine Learning model files (too large for GitHub)
+*.onnx
+*.h5
+*.pkl
+*.pb
+*.pt
+*.pth
+*.model
+
+# User-specific files
+*.user
+*.suo
+*.userosscache

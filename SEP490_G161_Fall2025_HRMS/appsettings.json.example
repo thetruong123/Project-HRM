@@ -1,0 +1,40 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+  "ConnectionStrings": {
+    "MyCnn": "Server=YOUR_SERVER;Database=HRM;User=YOUR_USER;Password=YOUR_PASSWORD;TrustServerCertificate=True;"
+  },
+  "GeminiConfig": {
+    "Model": "gemini-2.5-flash",
+    "ApiKey": "YOUR_GEMINI_API_KEY_1"
+  },
+  "Gemini2Config": {
+    "Model": "gemini-2.5-flash",
+    "ApiKey": "YOUR_GEMINI_API_KEY_2"
+  },
+  "GoogleDrive": {
+    "CredentialPath": "PATH_TO_YOUR_GOOGLE_SERVICE_ACCOUNT_JSON",
+    "FolderId": "YOUR_GOOGLE_DRIVE_FOLDER_ID"
+  },
+  "Cloudinary": {
+    "Name": "YOUR_CLOUDINARY_CLOUD_NAME",
+    "API_Key": "YOUR_CLOUDINARY_API_KEY",
+    "API_Secret": "YOUR_CLOUDINARY_API_SECRET"
+  },
+  "Jwt": {
+    "Key": "YOUR_SECURE_JWT_SECRET_KEY_AT_LEAST_32_CHARACTERS_LONG",
+    "Issuer": "HRMS",
+    "Audience": "HRMSClients",
+    "ExpiresMinutes": 120
+  },
+  "EmailSettings": {
+    "Email": "YOUR_EMAIL@gmail.com",
+    "AppPassword": "YOUR_EMAIL_APP_PASSWORD"
+  }
+}
+
